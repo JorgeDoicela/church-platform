@@ -3,14 +3,7 @@
 @use '@fontsource/pinyon-script';
 
 /*
- * Shelley Script es una tipografia comercial (Linotype).
- * Si cuentas con el archivo licenciado, colocalo en: frontend/public/fonts/shelley-script.woff2
- * Mientras tanto se usa Pinyon Script como respaldo caligrafico formal (nunca cursive del sistema).
+ * Pinyon Script se carga localmente como fuente caligrafica formal (.font-script).
+ * Si en el futuro cuentas con el archivo licenciado de Shelley Script en
+ * frontend/public/fonts/shelley-script.woff2, descomenta el bloque @font-face.
  */
-@font-face {
-  font-family: 'Shelley Script';
-  src: url('/fonts/shelley-script.woff2') format('woff2');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
