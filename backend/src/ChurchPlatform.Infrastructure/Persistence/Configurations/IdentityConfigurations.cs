@@ -1,0 +1,109 @@
+using ChurchPlatform.Domain.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace ChurchPlatform.Infrastructure.Persistence.Configurations;
+
+public sealed class UserConfiguration : IEntityTypeConfiguration<User>
+{
+    public void Configure(EntityTypeBuilder<User> builder)
+    {
+        builder.ToTable("users", "identity");
+        builder.HasKey(x => x.Id);
+
+        builder.Property(x => x.Email).HasMaxLength(256).IsRequired();
+        builder.Property(x => x.FullName).HasMaxLength(200).IsRequired();
+        builder.Property(x => x.PasswordHash).HasMaxLength(512).IsRequired();
+
+        builder.HasIndex(x => x.Email).IsUnique();
+
+        builder.HasMany(x => x.MinistryRoles)
+            .WithOne(x => x.User)
+            .HasForeignKey(x => x.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public sealed class MinistryConfiguration : IEntityTypeConfiguration<Ministry>
+{
+    public void Configure(EntityTypeBuilder<Ministry> builder)
+    {
+        builder.ToTable("ministries", "identity");
+        builder.HasKey(x => x.Id);
+
+        builder.Property(x => x.Code).HasMaxLength(80).IsRequired();
+        builder.Property(x => x.Name).HasMaxLength(150).IsRequired();
+        builder.Property(x => x.Description).HasMaxLength(500).IsRequired();
+
+        builder.HasIndex(x => x.Code).IsUnique();
+    }
+}
+
+public sealed class PermissionConfiguration : IEntityTypeConfiguration<Permission>
+{
+    public void Configure(EntityTypeBuilder<Permission> builder)
+    {
+        builder.ToTable("permissions", "identity");
+        builder.HasKey(x => x.Id);
+
+        builder.Property(x => x.Code).HasMaxLength(120).IsRequired();
+        builder.Property(x => x.Module).HasMaxLength(80).IsRequired();
+        builder.Property(x => x.Description).HasMaxLength(300).IsRequired();
+
+        builder.HasIndex(x => x.Code).IsUnique();
+    }
+}
+
+public sealed class RoleConfiguration : IEntityTypeConfiguration<Role>
+{
+    public void Configure(EntityTypeBuilder<Role> builder)
+    {
+        builder.ToTable("roles", "identity");
+        builder.HasKey(x => x.Id);
+
+        builder.Property(x => x.Name).HasMaxLength(100).IsRequired();
+        builder.Property(x => x.Description).HasMaxLength(300).IsRequired();
+
+        builder.HasIndex(x => x.Name).IsUnique();
+    }
+}
+
+public sealed class RolePermissionConfiguration : IEntityTypeConfiguration<RolePermission>
+{
+    public void Configure(EntityTypeBuilder<RolePermission> builder)
+    {
+        builder.ToTable("role_permissions", "identity");
+        builder.HasKey(x => new { x.RoleId, x.PermissionId });
+
+        builder.HasOne(x => x.Role)
+            .WithMany(x => x.RolePermissions)
+            .HasForeignKey(x => x.RoleId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasOne(x => x.Permission)
+            .WithMany()
+            .HasForeignKey(x => x.PermissionId)
+            .OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public sealed class UserMinistryRoleConfiguration : IEntityTypeConfiguration<UserMinistryRole>
+{
+    public void Configure(EntityTypeBuilder<UserMinistryRole> builder)
+    {
+        builder.ToTable("user_ministry_roles", "identity");
+        builder.HasKey(x => x.Id);
+
+        builder.HasIndex(x => new { x.UserId, x.RoleId, x.MinistryId }).IsUnique();
+
+        builder.HasOne(x => x.Role)
+            .WithMany()
+            .HasForeignKey(x => x.RoleId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne(x => x.Ministry)
+            .WithMany()
+            .HasForeignKey(x => x.MinistryId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}

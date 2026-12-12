@@ -1,0 +1,120 @@
+using ChurchPlatform.Application.Common.Interfaces;
+using ChurchPlatform.Domain.Identity;
+using Microsoft.EntityFrameworkCore;
+
+namespace ChurchPlatform.Infrastructure.Persistence.Repositories;
+
+public sealed class UserRepository(ApplicationDbContext dbContext) : IUserRepository
+{
+    public Task<User?> GetByIdWithRolesAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        return dbContext.Users
+            .Include(u => u.MinistryRoles)
+                .ThenInclude(mr => mr.Role)
+            .Include(u => u.MinistryRoles)
+                .ThenInclude(mr => mr.Ministry)
+            .FirstOrDefaultAsync(u => u.Id == userId, cancellationToken);
+    }
+
+    public Task<User?> GetByEmailWithRolesAsync(string email, CancellationToken cancellationToken = default)
+    {
+        return dbContext.Users
+            .Include(u => u.MinistryRoles)
+                .ThenInclude(mr => mr.Role)
+            .Include(u => u.MinistryRoles)
+                .ThenInclude(mr => mr.Ministry)
+            .FirstOrDefaultAsync(u => u.Email == email, cancellationToken);
+    }
+
+    public async Task<IReadOnlyCollection<string>> GetEffectivePermissionsAsync(Guid userId, Guid? ministryId, CancellationToken cancellationToken = default)
+    {
+        var isSuperAdmin = await dbContext.Users
+            .AsNoTracking()
+            .Where(u => u.Id == userId && u.IsActive)
+            .Select(u => u.IsSuperAdmin)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (isSuperAdmin)
+        {
+            return await dbContext.Permissions
+                .AsNoTracking()
+                .Select(p => p.Code)
+                .ToArrayAsync(cancellationToken);
+        }
+
+        var query = dbContext.UserMinistryRoles
+            .AsNoTracking()
+            .Where(umr => umr.UserId == userId);
+
+        if (ministryId.HasValue)
+        {
+            query = query.Where(umr => umr.MinistryId == null || umr.MinistryId == ministryId.Value);
+        }
+
+        return await query
+            .SelectMany(umr => umr.Role.RolePermissions)
+            .Select(rp => rp.Permission.Code)
+            .Distinct()
+            .ToArrayAsync(cancellationToken);
+    }
+
+    public async Task<bool> HasPermissionAsync(Guid userId, string permissionCode, Guid? ministryId, CancellationToken cancellationToken = default)
+    {
+        var user = await dbContext.Users
+            .AsNoTracking()
+            .Where(u => u.Id == userId && u.IsActive)
+            .Select(u => new { u.IsSuperAdmin })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (user is null)
+        {
+            return false;
+        }
+
+        if (user.IsSuperAdmin)
+        {
+            return true;
+        }
+
+        var query = dbContext.UserMinistryRoles
+            .AsNoTracking()
+            .Where(umr => umr.UserId == userId);
+
+        if (ministryId.HasValue)
+        {
+            query = query.Where(umr => umr.MinistryId == null || umr.MinistryId == ministryId.Value);
+        }
+
+        return await query
+            .SelectMany(umr => umr.Role.RolePermissions)
+            .AnyAsync(rp => rp.Permission.Code == permissionCode, cancellationToken);
+    }
+
+    public Task AddAsync(User user, CancellationToken cancellationToken = default)
+    {
+        return dbContext.Users.AddAsync(user, cancellationToken).AsTask();
+    }
+}
+
+public sealed class MinistryRepository(ApplicationDbContext dbContext) : IMinistryRepository
+{
+    public Task<Ministry?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        return dbContext.Ministries.FirstOrDefaultAsync(m => m.Id == id, cancellationToken);
+    }
+
+    public Task<Ministry?> GetByCodeAsync(string code, CancellationToken cancellationToken = default)
+    {
+        var normalized = code.Trim().ToLowerInvariant();
+        return dbContext.Ministries.AsNoTracking().FirstOrDefaultAsync(m => m.Code == normalized, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Ministry>> ListActiveAsync(CancellationToken cancellationToken = default)
+    {
+        return await dbContext.Ministries
+            .AsNoTracking()
+            .Where(m => m.IsActive)
+            .OrderBy(m => m.Name)
+            .ToArrayAsync(cancellationToken);
+    }
+}

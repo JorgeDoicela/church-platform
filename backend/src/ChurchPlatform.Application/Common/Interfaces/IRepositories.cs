@@ -1,0 +1,48 @@
+using ChurchPlatform.Domain.Communications;
+using ChurchPlatform.Domain.Identity;
+
+namespace ChurchPlatform.Application.Common.Interfaces;
+
+public interface IUserRepository
+{
+    Task<User?> GetByIdWithRolesAsync(Guid userId, CancellationToken cancellationToken = default);
+    Task<User?> GetByEmailWithRolesAsync(string email, CancellationToken cancellationToken = default);
+    Task<IReadOnlyCollection<string>> GetEffectivePermissionsAsync(Guid userId, Guid? ministryId, CancellationToken cancellationToken = default);
+    Task<bool> HasPermissionAsync(Guid userId, string permissionCode, Guid? ministryId, CancellationToken cancellationToken = default);
+    Task AddAsync(User user, CancellationToken cancellationToken = default);
+}
+
+public interface IMinistryRepository
+{
+    Task<Ministry?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<Ministry?> GetByCodeAsync(string code, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Ministry>> ListActiveAsync(CancellationToken cancellationToken = default);
+}
+
+public interface IMediaProjectRepository
+{
+    Task<MediaProject?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<MediaProject>> ListByMinistryAsync(Guid ministryId, bool includeArchived, CancellationToken cancellationToken = default);
+    Task AddAsync(MediaProject project, CancellationToken cancellationToken = default);
+}
+
+public interface IMediaAssetRepository
+{
+    Task<MediaAsset?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<MediaAsset>> ListByMinistryAsync(Guid ministryId, Guid? projectId, MediaAssetType? assetType, CancellationToken cancellationToken = default);
+    Task AddAsync(MediaAsset asset, CancellationToken cancellationToken = default);
+}
+
+public interface IMediaJobRepository
+{
+    Task<MediaJob?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<MediaJob>> ListByMinistryAsync(Guid ministryId, Guid? projectId, CancellationToken cancellationToken = default);
+    Task AddAsync(MediaJob job, CancellationToken cancellationToken = default);
+}
+
+public interface ICoordinationTaskRepository
+{
+    Task<CoordinationTask?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<CoordinationTask>> ListByMinistryAsync(Guid ministryId, Guid? projectId, CancellationToken cancellationToken = default);
+    Task AddAsync(CoordinationTask task, CancellationToken cancellationToken = default);
+}

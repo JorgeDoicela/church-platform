@@ -1,0 +1,51 @@
+using ChurchPlatform.Application.Common.Interfaces;
+using ChurchPlatform.Domain.Common;
+using ChurchPlatform.Domain.Communications;
+using ChurchPlatform.Domain.Identity;
+using Microsoft.EntityFrameworkCore;
+
+namespace ChurchPlatform.Infrastructure.Persistence;
+
+public sealed class ApplicationDbContext(
+    DbContextOptions<ApplicationDbContext> options,
+    ICurrentUserService currentUserService,
+    IDateTimeProvider dateTimeProvider) : DbContext(options), IUnitOfWork
+{
+    public DbSet<User> Users => Set<User>();
+    public DbSet<Ministry> Ministries => Set<Ministry>();
+    public DbSet<Role> Roles => Set<Role>();
+    public DbSet<Permission> Permissions => Set<Permission>();
+    public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
+    public DbSet<UserMinistryRole> UserMinistryRoles => Set<UserMinistryRole>();
+
+    public DbSet<MediaProject> MediaProjects => Set<MediaProject>();
+    public DbSet<MediaAsset> MediaAssets => Set<MediaAsset>();
+    public DbSet<MediaJob> MediaJobs => Set<MediaJob>();
+    public DbSet<CoordinationTask> CoordinationTasks => Set<CoordinationTask>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
+    }
+
+    public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        var now = dateTimeProvider.UtcNow;
+        var userId = currentUserService.UserId;
+
+        foreach (var entry in ChangeTracker.Entries<AuditableEntity>())
+        {
+            if (entry.State == EntityState.Added)
+            {
+                entry.Entity.SetCreatedAudit(now, userId);
+            }
+            else if (entry.State == EntityState.Modified)
+            {
+                entry.Entity.SetUpdatedAudit(now, userId);
+            }
+        }
+
+        return base.SaveChangesAsync(cancellationToken);
+    }
+}

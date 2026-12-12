@@ -1,0 +1,14 @@
+@use '@fontsource-variable/montserrat';
+@use '@fontsource-variable/inter';
+
+/*
+ * Shelley Script es una tipografia comercial (Linotype).
+ * Colocar el archivo licenciado en: frontend/public/fonts/shelley-script.woff2
+ */
+@font-face {
+  font-family: 'Shelley Script';
+  src: url('/fonts/shelley-script.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}

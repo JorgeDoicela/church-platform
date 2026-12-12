@@ -1,14 +1,54 @@
 # Visión General de Arquitectura
 
-[Volver al Índice General](../00-indice-general.md)
+## 1. Propósito del Sistema
 
-## Propósito
+**Church Platform** centraliza la operación digital de los distintos ministerios de la iglesia bajo una única plataforma extensible con control de acceso granular (RBAC contextual). Cada ministerio opera sobre su propio dominio funcional manteniendo un núcleo común de identidad, autorización y observabilidad.
 
-**Church Platform** es una plataforma de software destinada a centralizar la gestión operativa y comunitaria de la iglesia.
+## 2. Decisiones Arquitectónicas Principales
 
-## Estado Actual
+| Decisión | Elección | Justificación técnica |
+| :--- | :--- | :--- |
+| Arquitectura Backend | **Clean Architecture pura (.NET 10)** | Aislamiento estricto en 4 proyectos (`Domain`, `Application`, `Infrastructure`, `Api`) verificado en tiempo de compilación, evitando acoplar reglas de negocio al ORM o a HTTP. |
+| Arquitectura Frontend | **Feature-Based Architecture pura (Angular 21)** | Separación nativa en `core/`, `shared/` y `features/` con carga diferida (`lazy loading`) por ministerio, estado nativo con Signals y detección de cambios Zoneless. |
+| Persistencia Relacional | **PostgreSQL 17 con schemas por dominio** | Uso de schemas separados (`identity`, `communications`, y futuros ministerios) dentro de una única instancia transaccional ACID. |
+| Almacenamiento Multimedia | **Almacenamiento efímero local con limpieza horaria** | En la fase inicial los videos/audios solo se transforman y descargan (no se archivan permanentemente). `LocalEphemeralFileStorageService` guarda archivos temporales en disco con retención configurable y limpieza automática vía `BackgroundService` + `PeriodicTimer`, detrás de `IFileStorageService` para poder conectar almacenamiento externo en el futuro sin cambiar el dominio. |
+| Procesamiento Pesado | **`Channel<T>` + `BackgroundService` nativos + FFmpeg** | Desacopla el corte de videos, alineación de audio y descargas externas del ciclo HTTP sin librerías de colas ni tablas adicionales en PostgreSQL. |
+| Control de Acceso | **RBAC basado en permisos con alcance por ministerio** | Permite asignar roles distintos a un mismo usuario según el ministerio sin hardcodear nombres de roles en el código. |
 
-El repositorio contiene únicamente la estructura base de control de versiones y el esquema inicial de documentación técnica (Docs-as-Code).
+## 3. Diagrama de Arquitectura Integrada
 
-> [!NOTE]
-> El stack tecnológico, el modelo de datos, los módulos funcionales y la estrategia de despliegue se documentarán en secciones dedicadas (`02-`, `03-`, ...) a medida que se definan e implementen.
+```mermaid
+flowchart LR
+    subgraph Client ["Frontend (Angular 21 - Feature-Based)"]
+        Shell["Core Shell + RBAC Guards"]
+        CommsUI["Feature: Communications (Lazy Loaded)"]
+    end
+
+    subgraph Backend ["Backend (.NET 10 - Clean Architecture)"]
+        Api["ChurchPlatform.Api (REST + RFC 7807)"]
+        App["ChurchPlatform.Application (Use Cases + DTOs)"]
+        Dom["ChurchPlatform.Domain (Entities + Value Objects)"]
+        Infra["ChurchPlatform.Infrastructure (EF Core + BackgroundService + Local Storage + FFmpeg)"]
+    end
+
+    subgraph Data ["Infraestructura de Datos y Medios"]
+        PG[("PostgreSQL 17 (identity, communications)")]
+        Disk[("Disco Efímero Local (Retención automática)")]
+    end
+
+    Shell --> CommsUI
+    CommsUI -->|"REST + JWT + Streaming"| Api
+    Api --> App
+    Api -.->|"Composición DI"| Infra
+    App --> Dom
+    Infra --> App
+    Infra --> PG
+    Infra --> Disk
+```
+
+## 4. Documentos Relacionados
+
+- [Backend: Clean Architecture](02-backend-clean-architecture.md)
+- [Frontend: Feature-Based Architecture](03-frontend-feature-based.md)
+- [Seguridad y RBAC](../02-backend-servicios/01-seguridad-y-rbac.md)
+- [Modelo de Datos](../03-base-de-datos/01-modelo-de-datos.md)

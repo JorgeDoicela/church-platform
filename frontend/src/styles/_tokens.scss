@@ -1,0 +1,97 @@
+:root {
+  /* Canonical Brand Palette */
+  --brand-navy: #071a3f;
+  --brand-sky: #73c6f0;
+  --brand-gold: #d9b158;
+  --brand-white: #ffffff;
+
+  /* Color Palette - Light Theme (WCAG AA compliant) */
+  --surface-canvas: #f4f7fb;
+  --surface-card: #ffffff;
+  --surface-elevated: #eaf0f8;
+  --surface-sidebar: #071a3f;
+  --surface-brand-banner: #071a3f;
+
+  --border-subtle: #dce4ef;
+  --border-strong: #bcc9dc;
+
+  --text-primary: #071a3f;
+  --text-secondary: #4a5970;
+  --text-on-dark: #ffffff;
+  --text-muted-on-dark: #b9cde6;
+
+  --accent-primary: #071a3f;
+  --accent-primary-hover: #0d295e;
+  --accent-on-primary: #ffffff;
+  --accent-sky: #73c6f0;
+  --accent-soft: #e8f6fd;
+  --accent-gold: #d9b158;
+  --accent-gold-hover: #c99e42;
+  --accent-gold-soft: #fbf4e4;
+
+  --status-live: #df4a5d;
+  --status-success-bg: #e7f6ee;
+  --status-success-text: #155d38;
+  --status-warning-bg: #fbf4e4;
+  --status-warning-text: #6e5010;
+  --status-danger-bg: #fdecef;
+  --status-danger-text: #9e2235;
+  --status-info-bg: #e8f6fd;
+  --status-info-text: #071a3f;
+
+  /* Typography */
+  --font-heading: 'Montserrat Variable', 'Montserrat', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Inter Variable', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-script: 'Shelley Script', 'Snell Roundhand', 'Apple Chancery', cursive;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Spacing Scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+
+  /* Radii & Shadows */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-pill: 9999px;
+  --shadow-sm: 0 2px 8px rgba(7, 26, 63, 0.06);
+  --shadow-md: 0 12px 32px rgba(7, 26, 63, 0.10);
+
+  /* Motion */
+  --transition-fast: 180ms ease;
+}
+
+[data-theme='dark'] {
+  --surface-canvas: #041029;
+  --surface-card: #0a1f4a;
+  --surface-elevated: #112a5e;
+  --surface-sidebar: #030b1d;
+  --surface-brand-banner: #0a1f4a;
+
+  --border-subtle: #18346b;
+  --border-strong: #284b8f;
+
+  --text-primary: #ffffff;
+  --text-secondary: #b9cde6;
+
+  --accent-primary: #73c6f0;
+  --accent-primary-hover: #5ab6e6;
+  --accent-on-primary: #071a3f;
+  --accent-soft: rgba(115, 198, 240, 0.16);
+  --accent-gold-soft: rgba(217, 177, 88, 0.18);
+
+  --status-live: #f06576;
+  --status-success-bg: rgba(34, 160, 95, 0.22);
+  --status-success-text: #8ce5b4;
+  --status-warning-bg: rgba(217, 177, 88, 0.22);
+  --status-warning-text: #f3d794;
+  --status-danger-bg: rgba(223, 74, 93, 0.22);
+  --status-danger-text: #ff9eaa;
+  --status-info-bg: rgba(115, 198, 240, 0.20);
+  --status-info-text: #a5dcf7;
+}

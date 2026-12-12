@@ -1,0 +1,91 @@
+using System.Text;
+using ChurchPlatform.Application.Common.Interfaces;
+using ChurchPlatform.Infrastructure.Auth;
+using ChurchPlatform.Infrastructure.Media;
+using ChurchPlatform.Infrastructure.Persistence;
+using ChurchPlatform.Infrastructure.Persistence.Repositories;
+using ChurchPlatform.Infrastructure.Storage;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.Tokens;
+
+namespace ChurchPlatform.Infrastructure;
+
+public sealed class SystemDateTimeProvider : IDateTimeProvider
+{
+    public DateTimeOffset UtcNow => DateTimeOffset.UtcNow;
+}
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
+    {
+        var connectionString = configuration.GetConnectionString("DefaultConnection")
+            ?? throw new InvalidOperationException("Connection string 'DefaultConnection' is not configured.");
+
+        services.AddDbContext<ApplicationDbContext>(options =>
+            options.UseNpgsql(connectionString, npgsql =>
+                npgsql.MigrationsAssembly(typeof(ApplicationDbContext).Assembly.FullName)));
+
+        services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<ApplicationDbContext>());
+        services.AddScoped<DbInitializer>();
+
+        services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IMinistryRepository, MinistryRepository>();
+        services.AddScoped<IMediaProjectRepository, MediaProjectRepository>();
+        services.AddScoped<IMediaAssetRepository, MediaAssetRepository>();
+        services.AddScoped<IMediaJobRepository, MediaJobRepository>();
+        services.AddScoped<ICoordinationTaskRepository, CoordinationTaskRepository>();
+
+        services.AddSingleton<IDateTimeProvider, SystemDateTimeProvider>();
+        services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
+        services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
+        services.AddHttpContextAccessor();
+        services.AddScoped<ICurrentUserService, CurrentUserService>();
+
+        services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
+        services.Configure<StorageOptions>(configuration.GetSection(StorageOptions.SectionName));
+        services.Configure<MediaProcessingOptions>(configuration.GetSection(MediaProcessingOptions.SectionName));
+
+        services.AddSingleton<IFileStorageService, LocalEphemeralFileStorageService>();
+        services.AddSingleton<InProcessMediaJobQueue>();
+        services.AddSingleton<IMediaJobQueue>(sp => sp.GetRequiredService<InProcessMediaJobQueue>());
+        services.AddScoped<MediaJobProcessor>();
+
+        services.AddHostedService<MediaJobBackgroundService>();
+        services.AddHostedService<EphemeralStorageCleanupService>();
+
+        services.AddHttpClient("ExternalMediaDownload", client =>
+        {
+            client.Timeout = TimeSpan.FromMinutes(15);
+        });
+
+        var jwtOptions = configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
+            ?? throw new InvalidOperationException("Jwt configuration section is missing.");
+
+        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+            .AddJwtBearer(options =>
+            {
+                options.TokenValidationParameters = new TokenValidationParameters
+                {
+                    ValidateIssuer = true,
+                    ValidateAudience = true,
+                    ValidateLifetime = true,
+                    ValidateIssuerSigningKey = true,
+                    ValidIssuer = jwtOptions.Issuer,
+                    ValidAudience = jwtOptions.Audience,
+                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.SecretKey)),
+                    ClockSkew = TimeSpan.FromSeconds(30)
+                };
+            });
+
+        services.AddSingleton<IAuthorizationPolicyProvider, PermissionAuthorizationPolicyProvider>();
+        services.AddSingleton<IAuthorizationHandler, PermissionAuthorizationHandler>();
+        services.AddAuthorization();
+
+        return services;
+    }
+}
