@@ -30,10 +30,15 @@ export const problemDetailsInterceptor: HttpInterceptorFn = (req, next) => {
         authService.logout();
       }
 
+      const validationErrors = error.error?.errors as Record<string, string[]> | undefined;
+      const firstValidationMessage = validationErrors
+        ? Object.values(validationErrors).flat()[0]
+        : undefined;
+
       const normalized: ProblemDetailsError = {
         status: error.status,
         title: error.error?.title ?? 'Request.Error',
-        detail: error.error?.detail ?? error.message ?? 'Unexpected network error.',
+        detail: error.error?.detail ?? firstValidationMessage ?? error.message ?? 'Error de red inesperado.',
         instance: error.error?.instance,
         traceId: error.error?.traceId
       };

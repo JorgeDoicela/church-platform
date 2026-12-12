@@ -6,9 +6,11 @@ import {
   CoordinationTaskStatus,
   CreateCoordinationTaskRequest,
   EnqueueAudioAlignRequest,
+  EnqueueBatchAudioNormalizeRequest,
   EnqueueExternalDownloadRequest,
   EnqueueVideoCutRequest,
   MediaAsset,
+  MediaAssetType,
   MediaJob,
   MediaProject
 } from '../models/communications.models';
@@ -25,6 +27,7 @@ export class CommunicationsStateService {
   private readonly _jobs = signal<MediaJob[]>([]);
   private readonly _tasks = signal<CoordinationTask[]>([]);
   private readonly _loading = signal(false);
+  private readonly _uploadingCount = signal(0);
   private readonly _error = signal<string | null>(null);
 
   private pollingHandle: ReturnType<typeof setInterval> | null = null;
@@ -35,6 +38,7 @@ export class CommunicationsStateService {
   readonly jobs = this._jobs.asReadonly();
   readonly tasks = this._tasks.asReadonly();
   readonly loading = this._loading.asReadonly();
+  readonly uploadingCount = this._uploadingCount.asReadonly();
   readonly error = this._error.asReadonly();
 
   readonly hasActiveJobs = computed(() =>
@@ -47,6 +51,10 @@ export class CommunicationsStateService {
 
   readonly audioAssets = computed(() =>
     this._assets().filter((a) => a.assetType === 'Audio' && a.status === 'Ready')
+  );
+
+  readonly normalizableAssets = computed(() =>
+    this._assets().filter((a) => (a.assetType === 'Video' || a.assetType === 'Audio') && a.status === 'Ready')
   );
 
   loadWorkspace(ministryId: string, projectId: string | null = null): void {
@@ -70,7 +78,7 @@ export class CommunicationsStateService {
         this.syncPolling();
       },
       error: (err: ProblemDetailsError) => {
-        this._error.set(err.detail || 'Failed to load communications workspace.');
+        this._error.set(err.detail || 'No se pudo cargar el espacio de trabajo de comunicaciones.');
         this._loading.set(false);
       }
     });
@@ -82,9 +90,28 @@ export class CommunicationsStateService {
 
     this.api.listJobs(ministryId, this._selectedProjectId()).subscribe({
       next: (jobs) => {
+        const knownAssetIds = new Set(this._assets().map((a) => a.id));
+        const hasNewOutput = jobs.some(
+          (j) => j.status === 'Completed' && j.outputAssetId !== null && !knownAssetIds.has(j.outputAssetId)
+        );
+
         this._jobs.set(jobs);
         this.syncPolling();
+
+        if (hasNewOutput) {
+          this.refreshAssets();
+        }
       },
+      error: (err: ProblemDetailsError) => this._error.set(err.detail)
+    });
+  }
+
+  refreshAssets(): void {
+    const ministryId = this._ministryId();
+    if (!ministryId) return;
+
+    this.api.listAssets(ministryId, this._selectedProjectId()).subscribe({
+      next: (assets) => this._assets.set(assets),
       error: (err: ProblemDetailsError) => this._error.set(err.detail)
     });
   }
@@ -119,6 +146,21 @@ export class CommunicationsStateService {
       next: (job) => {
         this._jobs.update((list) => [job, ...list]);
         this.syncPolling();
+      },
+      error: (err: ProblemDetailsError) => this._error.set(err.detail)
+    });
+  }
+
+  enqueueBatchAudioNormalize(request: EnqueueBatchAudioNormalizeRequest, onQueued?: () => void): void {
+    const ministryId = this._ministryId();
+    if (!ministryId) return;
+
+    this._error.set(null);
+    this.api.enqueueBatchAudioNormalize(ministryId, request).subscribe({
+      next: (response) => {
+        this._jobs.update((list) => [...response.jobs, ...list]);
+        this.syncPolling();
+        onQueued?.();
       },
       error: (err: ProblemDetailsError) => this._error.set(err.detail)
     });
@@ -161,15 +203,39 @@ export class CommunicationsStateService {
     });
   }
 
-  uploadAsset(file: File, assetType: 'Video' | 'Audio' | 'Image' | 'Document'): void {
+  uploadAsset(file: File, assetType: MediaAssetType): void {
+    this.uploadAssets([file], assetType);
+  }
+
+  uploadAssets(files: readonly File[], explicitType?: MediaAssetType): void {
     const ministryId = this._ministryId();
-    if (!ministryId) return;
+    if (!ministryId || files.length === 0) return;
 
     this._error.set(null);
-    this.api.uploadAsset(ministryId, file, assetType, this._selectedProjectId()).subscribe({
-      next: (asset) => this._assets.update((list) => [asset, ...list]),
-      error: (err: ProblemDetailsError) => this._error.set(err.detail)
-    });
+    this._uploadingCount.update((count) => count + files.length);
+
+    for (const file of files) {
+      const assetType: MediaAssetType =
+        explicitType ??
+        (file.type.startsWith('video/')
+          ? 'Video'
+          : file.type.startsWith('audio/')
+            ? 'Audio'
+            : file.type.startsWith('image/')
+              ? 'Image'
+              : 'Document');
+
+      this.api.uploadAsset(ministryId, file, assetType, this._selectedProjectId()).subscribe({
+        next: (asset) => {
+          this._assets.update((list) => [asset, ...list]);
+          this._uploadingCount.update((count) => Math.max(0, count - 1));
+        },
+        error: (err: ProblemDetailsError) => {
+          this._error.set(err.detail);
+          this._uploadingCount.update((count) => Math.max(0, count - 1));
+        }
+      });
+    }
   }
 
   downloadAsset(assetId: string): void {
@@ -179,16 +245,29 @@ export class CommunicationsStateService {
     const fileName = this._assets().find((a) => a.id === assetId)?.fileName ?? `media-${assetId}`;
 
     this.api.downloadAssetBlob(ministryId, assetId).subscribe({
-      next: (blob) => {
-        const objectUrl = URL.createObjectURL(blob);
-        const anchor = document.createElement('a');
-        anchor.href = objectUrl;
-        anchor.download = fileName;
-        anchor.click();
-        URL.revokeObjectURL(objectUrl);
-      },
+      next: (blob) => this.triggerBlobDownload(blob, fileName),
       error: (err: ProblemDetailsError) => this._error.set(err.detail)
     });
+  }
+
+  downloadAssetsZip(assetIds: readonly string[], archiveName = 'videos-normalizados.zip'): void {
+    const ministryId = this._ministryId();
+    if (!ministryId || assetIds.length === 0) return;
+
+    this._error.set(null);
+    this.api.downloadAssetsZipBlob(ministryId, assetIds, archiveName).subscribe({
+      next: (blob) => this.triggerBlobDownload(blob, archiveName),
+      error: (err: ProblemDetailsError) => this._error.set(err.detail)
+    });
+  }
+
+  private triggerBlobDownload(blob: Blob, fileName: string): void {
+    const objectUrl = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = objectUrl;
+    anchor.download = fileName;
+    anchor.click();
+    URL.revokeObjectURL(objectUrl);
   }
 
   private syncPolling(): void {

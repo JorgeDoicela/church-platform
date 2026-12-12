@@ -9,16 +9,16 @@ import { EnqueueAudioAlignRequest, MediaAsset } from '../models/communications.m
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="card" aria-labelledby="audio-align-heading">
-      <h2 id="audio-align-heading" class="panel-title">Audio Alignment & Loudness</h2>
+      <h2 id="audio-align-heading" class="panel-title">Sincronizar audio externo</h2>
       <p class="panel-description">
-        Synchronize an external audio track against a video asset using millisecond offset and optional EBU R128 loudness normalization.
+        Reemplaza el audio de un video con una pista externa y ajusta su desfase en milisegundos.
       </p>
 
       <form [formGroup]="form" (ngSubmit)="submit()" class="form-stack">
         <div class="field">
-          <label for="align-video">Video asset</label>
+          <label for="align-video">Video</label>
           <select id="align-video" formControlName="videoAssetId">
-            <option value="">Select video...</option>
+            <option value="">Selecciona un video...</option>
             @for (asset of videoAssets(); track asset.id) {
               <option [value]="asset.id">{{ asset.fileName }}</option>
             }
@@ -26,9 +26,9 @@ import { EnqueueAudioAlignRequest, MediaAsset } from '../models/communications.m
         </div>
 
         <div class="field">
-          <label for="align-audio">External audio track</label>
+          <label for="align-audio">Pista de audio externa</label>
           <select id="align-audio" formControlName="audioAssetId">
-            <option value="">Select audio...</option>
+            <option value="">Selecciona un audio...</option>
             @for (asset of audioAssets(); track asset.id) {
               <option [value]="asset.id">{{ asset.fileName }}</option>
             }
@@ -37,27 +37,27 @@ import { EnqueueAudioAlignRequest, MediaAsset } from '../models/communications.m
 
         <div class="grid-2">
           <div class="field">
-            <label for="align-offset">Offset (milliseconds)</label>
+            <label for="align-offset">Desfase (ms)</label>
             <input id="align-offset" type="number" formControlName="offsetMilliseconds" />
           </div>
           <div class="field">
-            <label for="align-lufs">Target LUFS</label>
+            <label for="align-lufs">Volumen objetivo (LUFS)</label>
             <input id="align-lufs" type="number" step="0.5" formControlName="targetLufs" />
           </div>
         </div>
 
         <label class="checkbox-row">
           <input type="checkbox" formControlName="normalizeLoudness" />
-          <span>Normalize loudness (recommended -14 LUFS for streaming)</span>
+          <span>Igualar volumen automáticamente (-14 LUFS recomendado)</span>
         </label>
 
         <div class="field">
-          <label for="align-output">Output file name</label>
-          <input id="align-output" type="text" formControlName="outputFileName" placeholder="sunday-aligned.mp4" />
+          <label for="align-output">Nombre de salida</label>
+          <input id="align-output" type="text" formControlName="outputFileName" placeholder="domingo-sincronizado.mp4" />
         </div>
 
         <button type="submit" class="btn btn-primary" [disabled]="form.invalid">
-          Enqueue Audio Alignment
+          Sincronizar audio
         </button>
       </form>
     </section>
@@ -77,7 +77,7 @@ export class AudioAlignerPanelComponent {
     offsetMilliseconds: [0, [Validators.required, Validators.min(-600000), Validators.max(600000)]],
     normalizeLoudness: [true],
     targetLufs: [-14, [Validators.required, Validators.min(-36), Validators.max(-6)]],
-    outputFileName: ['aligned-output.mp4', [Validators.required, Validators.maxLength(255)]]
+    outputFileName: ['video-sincronizado.mp4', [Validators.required, Validators.maxLength(255)]]
   });
 
   protected submit(): void {

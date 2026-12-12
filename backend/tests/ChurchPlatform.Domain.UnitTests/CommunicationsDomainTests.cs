@@ -30,6 +30,46 @@ public sealed class CommunicationsDomainTests
         Assert.Throws<DomainException>(() => AudioAlignmentOptions.Create(250, normalizeLoudness: true, targetLufs: -2.0));
     }
 
+    [Theory]
+    [InlineData(-40.0, -1.5, 11.0, 192)]
+    [InlineData(-14.0, 1.0, 11.0, 192)]
+    [InlineData(-14.0, -1.5, 0.5, 192)]
+    [InlineData(-14.0, -1.5, 11.0, 64)]
+    public void AudioNormalizationOptions_Create_WithInvalidParameters_ThrowsDomainException(
+        double targetLufs,
+        double truePeakDb,
+        double loudnessRange,
+        int bitrateKbps)
+    {
+        Assert.Throws<DomainException>(() =>
+            AudioNormalizationOptions.Create(targetLufs, truePeakDb, loudnessRange, bitrateKbps));
+    }
+
+    [Fact]
+    public void MediaJob_CreateAudioNormalize_SerializesBatchAndTwoPassParameters()
+    {
+        var ministryId = Guid.NewGuid();
+        var sourceAssetId = Guid.NewGuid();
+        var batchId = Guid.NewGuid();
+        var options = AudioNormalizationOptions.Create(-14.0, -1.5, 11.0, 192);
+
+        var job = MediaJob.CreateAudioNormalize(
+            ministryId,
+            mediaProjectId: null,
+            sourceAssetId,
+            "domingo-01.mp4",
+            options,
+            "domingo-01-norm.mp4",
+            batchId);
+
+        Assert.Equal(MediaJobType.AudioNormalize, job.JobType);
+        Assert.Equal(MediaJobStatus.Queued, job.Status);
+        Assert.Equal(sourceAssetId, job.SourceAssetId);
+        Assert.Null(job.SecondaryAssetId);
+        Assert.Contains(batchId.ToString("N"), job.ParametersJson);
+        Assert.Contains("\"twoPass\":true", job.ParametersJson);
+    }
+
     [Fact]
     public void MediaJob_Lifecycle_TransitionsCleanlyFromQueuedToCompleted()
     {

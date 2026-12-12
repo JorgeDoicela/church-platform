@@ -82,6 +82,29 @@
   background-color: rgba(255, 255, 255, 0.14);
 }
 
+.icon-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background-color: transparent;
+  color: var(--text-secondary);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.icon-btn:hover:not(:disabled) {
+  background-color: var(--surface-elevated);
+  color: var(--text-primary);
+}
+
+.icon-btn svg {
+  width: 17px;
+  height: 17px;
+}
+
 /* Forms */
 .form-stack {
   display: flex;
@@ -133,8 +156,8 @@
 .badge {
   display: inline-flex;
   align-items: center;
-  padding: 0.2rem 0.6rem;
-  border-radius: var(--radius-sm);
+  padding: 0.28rem 0.78rem;
+  border-radius: var(--radius-pill);
   font-family: var(--font-heading);
   font-size: 0.7rem;
   font-weight: 700;

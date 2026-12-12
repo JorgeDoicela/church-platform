@@ -4,7 +4,7 @@ description: Estándares de diseño UI/UX, identidad visual institucional (#071a
 ---
 # Sistema de Diseño UI/UX — Church Platform
 
-Esta skill define la identidad visual, los tokens CSS y los patrones de interfaz de **Church Platform** (Angular 21, SCSS nativo sin frameworks CSS externos). Combina una **estética editorial luminosa, limpia y sobria** (espacio en blanco generoso, botones pill, badges rectangulares compactos y tarjetas con sombra difusa) con la **paleta oficial de la iglesia**.
+Esta skill define la identidad visual, los tokens CSS y los patrones de interfaz de **Church Platform** (Angular 21, SCSS nativo sin frameworks CSS externos). Combina una **estética editorial luminosa, orgánica y amigable** (espacio en blanco generoso, botones e iconos circulares/pill, badges pill suaves y tarjetas con esquinas ampliamente redondeadas y sombra difusa) con la **paleta oficial de la iglesia**.
 
 ---
 
@@ -24,12 +24,17 @@ Toda la plataforma utiliza exactamente estos cuatro colores base y sus derivacio
 ## 2. Principios de Identidad Visual
 
 1. **Estética Luminosa y Editorial:** Predominio de blanco puro (`#ffffff`) sobre un lienzo azul-gris muy suave (`#f4f7fb`), generando descanso visual y jerarquía inmediata.
-2. **Geometría Diferenciada por Función:**
-   - **Botones (Primario y Secundario):** Forma **pill** (`border-radius: 9999px`) con padding horizontal generoso (`0.55rem 1.4rem`).
-   - **Badges / Etiquetas de categoría:** Rectangulares con radio pequeño (`4px`), texto en mayúsculas compacto (`0.7rem`, `font-weight: 700`, `letter-spacing: 0.07em`).
-   - **Tarjetas (Cards):** Esquinas sobrias (`8px`), fondo `#ffffff` y sombra difusa suave.
+2. **Geometría Amigable, Suave y Orgánica (Prohibido el aspecto "caja cuadrada"):**
+   - **Botones (`.btn*`) y Botones de Icono (`.icon-btn`):** Siempre formato **pill o circular** (`border-radius: var(--radius-pill)`), con padding horizontal generoso (`0.55rem 1.4rem`) en botones de texto y forma circular perfecta en botones de icono (`36px–44px`).
+   - **Badges / Etiquetas de categoría (`.badge*`):** Formato **pill suave** (`border-radius: var(--radius-pill)`), padding equilibrado (`0.28rem 0.78rem`), texto en mayúsculas compacto (`0.7rem`, `font-weight: 700`, `letter-spacing: 0.07em`).
+   - **Tarjetas estándar (`.card`):** Esquinas generosamente redondeadas (`var(--radius-lg)` = `20px`), fondo `#ffffff`, borde muy sutil y sombra difusa suave.
+   - **Tarjetas destacadas, fotográficas y contenedores inmersivos:** Esquinas amplias (`var(--radius-xl)` = `28px`) para bloques de alto impacto visual (tarjetas fotográficas, prédica destacada, panel de mapa, tarjeta de acceso).
+   - **Controles e ítems internos (`.input`, `.list-row`, navegación móvil/sidebar, alertas):** Esquinas suaves (`var(--radius-md)` = `14px`).
+   - **Cápsulas de icono y botones Play sobre fotografía:** Circulares (`var(--radius-pill)`) para una sensación cálida y acogedora.
+   - **Armonía concéntrica:** Todo elemento anidado dentro de una tarjeta redondeada debe usar un radio menor o `var(--radius-pill)` para mantener continuidad visual.
 3. **Cero Emojis en la Interfaz:** No utilizar emojis como iconos de navegación, botones, estados o encabezados. Emplear texto claro, badges semánticos, punto de estado (`8px` circular) o iconos SVG finos de trazo uniforme (`stroke-width: 1.5`).
 4. **Jerarquía en Menos de 3 Segundos:** Combinar títulos en `#071a3f` con subtítulos en mayúsculas espaciadas (*eyebrows*) y párrafos con interlineado generoso (`1.6`).
+5. **Cero Líneas Decorativas de Acento:** Queda estrictamente prohibido añadir bordes o franjas decorativas de color llamativo (como `border-top`, `border-bottom` o `border-left` en dorado `--brand-gold` u otros colores de acento) para separar secciones, footers, banners o tarjetas. Las transiciones entre secciones se resuelven mediante contraste limpio de superficies (`--surface-card`, `--surface-canvas`, `--brand-navy`) y espaciado generoso.
 
 ---
 
@@ -63,7 +68,7 @@ Queda prohibido usar colores arbitrarios o `!important` dentro de componentes. T
 | Acento celeste | `--accent-sky` / `--accent-soft` | `#73c6f0` / `#e8f6fd` | Enlaces en oscuro, estados activos, relleno suave |
 | Acento dorado | `--accent-gold` / `--accent-gold-soft` | `#d9b158` / `#fbf4e4` | Destacados, badges cálidos, alertas de énfasis |
 | Tipografía | `--font-heading`, `--font-sans`, `--font-script`, `--font-mono` | `'Montserrat Variable'`, `'Inter Variable'`, `'Shelley Script'`, `monospace` | Encabezados/botones, cuerpo/formularios, acentos ceremoniales y datos técnicos |
-| Radios | `--radius-sm`, `--radius-md`, `--radius-lg`, `--radius-pill` | `4px`, `6px`, `8px`, `9999px` | Badges, inputs, tarjetas y botones pill |
+| Radios | `--radius-sm`, `--radius-md`, `--radius-lg`, `--radius-xl`, `--radius-pill` | `8px`, `14px`, `20px`, `28px`, `9999px` | Elementos compactos, inputs/filas, tarjetas, contenedores destacados y botones/badges/iconos circulares |
 | Sombras | `--shadow-sm`, `--shadow-md` | Difusas en base `#071a3f` (6%-10% opacidad) | Elevación sutil de tarjetas y paneles |
 
 ### Modo Oscuro (`[data-theme='dark']`)
@@ -85,9 +90,9 @@ Se construye sobre `#071a3f` y un fondo más profundo (`#041029`), usando `#73c6
 - **Shelley Script (`--font-script` / `.font-script`):** Uso estrictamente puntual para citas bíblicas, frases destacadas, invitaciones o acentos ceremoniales. Prohibido en botones, etiquetas de formulario, tablas o párrafos extensos.
 - **Título de sección principal:** Color `--accent-primary` (`#071a3f` en claro, `#73c6f0` en oscuro), `font-size: 1.65rem`, `font-weight: 700`, `letter-spacing: -0.02em`.
 - **Eyebrow / Subtítulo:** Mayúsculas, `font-size: 0.75rem`, `font-weight: 700`, `letter-spacing: 0.08em`.
-- **Tarjeta Destacada (Split 2 columnas):** Columna izquierda con badge rectangular (`#071a3f` texto `#ffffff` o `#d9b158` texto `#071a3f`) + fecha + título + resumen + botones pill; columna derecha con media 16:9 y sombra `--shadow-md`.
-- **Grilla de Tarjetas (3 columnas):** Imagen superior 16:9, cuerpo limpio, divisor inferior sutil y pie con metadatos + acción textual (`Ver detalle →`).
-- **Componentes obligatorios en `shared/components/`:** `<app-page-header>`, `<app-status-badge>`, `<app-empty-state>`, `<app-error-banner>`.
+- **Tarjeta Destacada (Split 2 columnas):** Radio amplio (`--radius-xl`), columna izquierda con badge pill (`#071a3f` texto `#ffffff` o `#d9b158` texto `#071a3f`) + fecha + título + resumen + botones pill; columna derecha con media 16:9, botón Play circular y sombra `--shadow-md`.
+- **Grilla de Tarjetas (3 columnas):** Radio generoso (`--radius-lg`), imagen superior 16:9, cuerpo limpio, divisor inferior sutil y pie con metadatos + acción textual (`Ver detalle →`).
+- **Componentes obligatorios en `shared/components/`:** `<app-top-navbar>`, `<app-page-header>`, `<app-scroll-area>`, `<app-status-badge>`, `<app-empty-state>`, `<app-error-banner>`.
 
 ---
 

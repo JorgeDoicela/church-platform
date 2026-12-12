@@ -11,6 +11,7 @@ public interface IMediaJobService
     Task<Result<MediaJobDto>> GetByIdAsync(Guid ministryId, Guid jobId, CancellationToken cancellationToken = default);
     Task<Result<MediaJobDto>> EnqueueVideoCutAsync(Guid ministryId, EnqueueVideoCutRequest request, CancellationToken cancellationToken = default);
     Task<Result<MediaJobDto>> EnqueueAudioAlignAsync(Guid ministryId, EnqueueAudioAlignRequest request, CancellationToken cancellationToken = default);
+    Task<Result<BatchMediaJobsResponse>> EnqueueBatchAudioNormalizeAsync(Guid ministryId, EnqueueBatchAudioNormalizeRequest request, CancellationToken cancellationToken = default);
     Task<Result<MediaJobDto>> EnqueueExternalDownloadAsync(Guid ministryId, EnqueueExternalDownloadRequest request, CancellationToken cancellationToken = default);
 }
 
@@ -81,6 +82,80 @@ public sealed class MediaJobService(
         return MapToDto(job);
     }
 
+    public async Task<Result<BatchMediaJobsResponse>> EnqueueBatchAudioNormalizeAsync(
+        Guid ministryId,
+        EnqueueBatchAudioNormalizeRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var distinctIds = request.SourceAssetIds
+            .Where(id => id != Guid.Empty)
+            .Distinct()
+            .ToArray();
+
+        if (distinctIds.Length == 0)
+        {
+            return Error.Validation("Communications.Batch.Empty", "Debes seleccionar al menos un archivo de video o audio.");
+        }
+
+        var options = AudioNormalizationOptions.Create(
+            request.TargetLufs,
+            request.TruePeakDb,
+            request.LoudnessRange,
+            request.AudioBitrateKbps);
+
+        var sanitizedSuffix = SanitizeSuffix(request.OutputSuffix);
+        var resolvedAssets = new List<MediaAsset>(distinctIds.Length);
+
+        foreach (var assetId in distinctIds)
+        {
+            var asset = await assetRepository.GetByIdAsync(assetId, cancellationToken);
+            if (asset is null || asset.MinistryId != ministryId || asset.Status != MediaAssetStatus.Ready)
+            {
+                return Error.NotFound(
+                    "Communications.Asset.SourceNotReady",
+                    $"El archivo '{assetId}' no existe o aún no está listo para procesarse.");
+            }
+
+            if (asset.AssetType is not (MediaAssetType.Video or MediaAssetType.Audio))
+            {
+                return Error.Validation(
+                    "Communications.Asset.UnsupportedType",
+                    $"El archivo '{asset.FileName}' debe ser de tipo Video o Audio para normalizar su volumen.");
+            }
+
+            resolvedAssets.Add(asset);
+        }
+
+        var batchId = Guid.NewGuid();
+        var createdJobs = new List<MediaJob>(resolvedAssets.Count);
+
+        foreach (var asset in resolvedAssets)
+        {
+            var outputFileName = BuildNormalizedFileName(asset.FileName, asset.AssetType, sanitizedSuffix);
+            var job = MediaJob.CreateAudioNormalize(
+                ministryId,
+                request.MediaProjectId,
+                asset.Id,
+                asset.FileName,
+                options,
+                outputFileName,
+                batchId);
+
+            await jobRepository.AddAsync(job, cancellationToken);
+            createdJobs.Add(job);
+        }
+
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+
+        foreach (var job in createdJobs)
+        {
+            await jobQueue.EnqueueAsync(job.Id, cancellationToken);
+        }
+
+        var dtos = createdJobs.Select(MapToDto).ToArray();
+        return new BatchMediaJobsResponse(batchId, dtos.Length, dtos);
+    }
+
     public async Task<Result<MediaJobDto>> EnqueueExternalDownloadAsync(Guid ministryId, EnqueueExternalDownloadRequest request, CancellationToken cancellationToken = default)
     {
         if (!Uri.TryCreate(request.SourceUrl, UriKind.Absolute, out var sourceUri))
@@ -95,6 +170,26 @@ public sealed class MediaJobService(
         await jobQueue.EnqueueAsync(job.Id, cancellationToken);
 
         return MapToDto(job);
+    }
+
+    private static string SanitizeSuffix(string? suffix)
+    {
+        var raw = string.IsNullOrWhiteSpace(suffix) ? "-norm" : suffix.Trim();
+        var invalidChars = Path.GetInvalidFileNameChars();
+        var cleaned = new string(raw.Where(c => !invalidChars.Contains(c)).ToArray());
+        return string.IsNullOrWhiteSpace(cleaned) ? "-norm" : cleaned;
+    }
+
+    private static string BuildNormalizedFileName(string sourceFileName, MediaAssetType assetType, string suffix)
+    {
+        var baseName = Path.GetFileNameWithoutExtension(sourceFileName);
+        if (string.IsNullOrWhiteSpace(baseName))
+        {
+            baseName = "media";
+        }
+
+        var targetExtension = assetType == MediaAssetType.Video ? ".mp4" : ".m4a";
+        return $"{baseName}{suffix}{targetExtension}";
     }
 
     private static MediaJobDto MapToDto(MediaJob job) => new(

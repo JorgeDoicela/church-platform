@@ -40,6 +40,10 @@ public sealed record MediaAssetDto(
 
 public sealed record AssetFileDownload(Stream Content, string FileName, string ContentType);
 
+public sealed record DownloadAssetsZipRequest(
+    [Required, MinLength(1), MaxLength(50)] IReadOnlyList<Guid> AssetIds,
+    [MaxLength(120)] string? ArchiveName = null);
+
 public sealed record EnqueueVideoCutRequest(
     Guid? MediaProjectId,
     [Required] Guid SourceAssetId,
@@ -61,6 +65,20 @@ public sealed record EnqueueExternalDownloadRequest(
     Guid? MediaProjectId,
     [Required, Url] string SourceUrl,
     [Required, MaxLength(255)] string OutputFileName);
+
+public sealed record EnqueueBatchAudioNormalizeRequest(
+    Guid? MediaProjectId,
+    [Required, MinLength(1), MaxLength(50)] IReadOnlyList<Guid> SourceAssetIds,
+    [Range(-36.0, -6.0)] double TargetLufs = -14.0,
+    [Range(-9.0, 0.0)] double TruePeakDb = -1.5,
+    [Range(1.0, 20.0)] double LoudnessRange = 11.0,
+    [Range(96, 320)] int AudioBitrateKbps = 192,
+    [MaxLength(64)] string OutputSuffix = "-norm");
+
+public sealed record BatchMediaJobsResponse(
+    Guid BatchId,
+    int TotalQueued,
+    IReadOnlyList<MediaJobDto> Jobs);
 
 public sealed record MediaJobDto(
     Guid Id,

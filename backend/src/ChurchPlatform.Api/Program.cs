@@ -39,7 +39,7 @@ var app = builder.Build();
 
 app.UseExceptionHandler();
 
-if (app.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("Database:AutoMigrateOnStartup"))
+if (builder.Configuration.GetValue<bool>("Database:AutoMigrateOnStartup"))
 {
     using var scope = app.Services.CreateScope();
     var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();

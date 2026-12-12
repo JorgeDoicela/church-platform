@@ -5,6 +5,11 @@ import { PERMISSIONS } from './core/rbac/permissions.constants';
 
 export const routes: Routes = [
   {
+    path: '',
+    pathMatch: 'full',
+    loadChildren: () => import('./features/landing/landing.routes').then((m) => m.LANDING_ROUTES)
+  },
+  {
     path: 'auth',
     loadChildren: () => import('./features/auth/auth.routes').then((m) => m.AUTH_ROUTES)
   },
@@ -28,8 +33,7 @@ export const routes: Routes = [
         ],
         loadChildren: () =>
           import('./features/communications/communications.routes').then((m) => m.COMMUNICATIONS_ROUTES)
-      },
-      { path: '', redirectTo: 'communications', pathMatch: 'full' }
+      }
     ]
   },
   { path: '**', redirectTo: '' }

@@ -4,7 +4,7 @@ namespace ChurchPlatform.Application.Identity;
 
 public sealed record LoginRequest(
     [Required, EmailAddress, MaxLength(256)] string Email,
-    [Required, MinLength(8)] string Password);
+    [Required, MaxLength(256)] string Password);
 
 public sealed record MinistryRoleSummaryDto(Guid? MinistryId, string? MinistryCode, string? MinistryName, string RoleName);
 

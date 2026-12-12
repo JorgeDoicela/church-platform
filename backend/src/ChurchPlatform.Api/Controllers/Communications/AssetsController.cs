@@ -80,4 +80,24 @@ public sealed class AssetsController(IMediaAssetService assetService) : ApiContr
         var file = result.Value;
         return File(file.Content, file.ContentType, file.FileName, enableRangeProcessing: true);
     }
+
+    [HttpPost("download-zip")]
+    [HasPermission(Permissions.Communications.AssetsDownload)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DownloadZip(
+        Guid ministryId,
+        [FromBody] DownloadAssetsZipRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await assetService.CreateBatchZipAsync(ministryId, request, cancellationToken);
+        if (result.IsFailure)
+        {
+            return HandleFailure(result.Error);
+        }
+
+        var file = result.Value;
+        return File(file.Content, file.ContentType, file.FileName);
+    }
 }

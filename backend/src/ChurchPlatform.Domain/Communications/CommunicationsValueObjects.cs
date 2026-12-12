@@ -58,3 +58,48 @@ public sealed record AudioAlignmentOptions
         return new AudioAlignmentOptions(offsetMilliseconds, normalizeLoudness, targetLufs);
     }
 }
+
+public sealed record AudioNormalizationOptions
+{
+    public double TargetLufs { get; }
+    public double TruePeakDb { get; }
+    public double LoudnessRange { get; }
+    public int AudioBitrateKbps { get; }
+
+    private AudioNormalizationOptions(double targetLufs, double truePeakDb, double loudnessRange, int audioBitrateKbps)
+    {
+        TargetLufs = targetLufs;
+        TruePeakDb = truePeakDb;
+        LoudnessRange = loudnessRange;
+        AudioBitrateKbps = audioBitrateKbps;
+    }
+
+    public static AudioNormalizationOptions Create(
+        double targetLufs = -14.0,
+        double truePeakDb = -1.5,
+        double loudnessRange = 11.0,
+        int audioBitrateKbps = 192)
+    {
+        if (double.IsNaN(targetLufs) || double.IsInfinity(targetLufs) || targetLufs < -36.0 || targetLufs > -6.0)
+        {
+            throw new DomainException("AudioNormalization.InvalidTargetLufs", "Target loudness must be between -36 LUFS and -6 LUFS.");
+        }
+
+        if (double.IsNaN(truePeakDb) || double.IsInfinity(truePeakDb) || truePeakDb < -9.0 || truePeakDb > 0.0)
+        {
+            throw new DomainException("AudioNormalization.InvalidTruePeak", "True peak ceiling must be between -9.0 dBTP and 0.0 dBTP.");
+        }
+
+        if (double.IsNaN(loudnessRange) || double.IsInfinity(loudnessRange) || loudnessRange < 1.0 || loudnessRange > 20.0)
+        {
+            throw new DomainException("AudioNormalization.InvalidLoudnessRange", "Loudness range (LRA) must be between 1.0 LU and 20.0 LU.");
+        }
+
+        if (audioBitrateKbps is < 96 or > 320)
+        {
+            throw new DomainException("AudioNormalization.InvalidBitrate", "Audio bitrate must be between 96 kbps and 320 kbps.");
+        }
+
+        return new AudioNormalizationOptions(targetLufs, truePeakDb, loudnessRange, audioBitrateKbps);
+    }
+}

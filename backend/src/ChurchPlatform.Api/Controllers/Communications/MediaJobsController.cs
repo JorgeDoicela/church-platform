@@ -65,6 +65,22 @@ public sealed class MediaJobsController(IMediaJobService jobService) : ApiContro
             : HandleFailure(result.Error);
     }
 
+    [HttpPost("audio-normalize/batch")]
+    [HasPermission(Permissions.Communications.MediaAlignAudio)]
+    [ProducesResponseType(typeof(BatchMediaJobsResponse), StatusCodes.Status202Accepted)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> EnqueueBatchAudioNormalize(
+        Guid ministryId,
+        [FromBody] EnqueueBatchAudioNormalizeRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await jobService.EnqueueBatchAudioNormalizeAsync(ministryId, request, cancellationToken);
+        return result.IsSuccess
+            ? Accepted(result.Value)
+            : HandleFailure(result.Error);
+    }
+
     [HttpPost("external-download")]
     [HasPermission(Permissions.Communications.MediaDownloadExternal)]
     [ProducesResponseType(typeof(MediaJobDto), StatusCodes.Status202Accepted)]

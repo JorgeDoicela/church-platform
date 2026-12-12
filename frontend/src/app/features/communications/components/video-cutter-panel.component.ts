@@ -9,16 +9,16 @@ import { EnqueueVideoCutRequest, MediaAsset } from '../models/communications.mod
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="card" aria-labelledby="video-cut-heading">
-      <h2 id="video-cut-heading" class="panel-title">Video Cutter</h2>
+      <h2 id="video-cut-heading" class="panel-title">Cortar video</h2>
       <p class="panel-description">
-        Define start and end timestamps in seconds. Processing executes asynchronously via FFmpeg on the server.
+        Indica el segundo de inicio y fin para extraer un fragmento del video.
       </p>
 
       <form [formGroup]="form" (ngSubmit)="submit()" class="form-stack">
         <div class="field">
-          <label for="cut-source">Source video asset</label>
+          <label for="cut-source">Video de origen</label>
           <select id="cut-source" formControlName="sourceAssetId">
-            <option value="">Select a ready video...</option>
+            <option value="">Selecciona un video...</option>
             @for (asset of videoAssets(); track asset.id) {
               <option [value]="asset.id">{{ asset.fileName }}</option>
             }
@@ -27,27 +27,27 @@ import { EnqueueVideoCutRequest, MediaAsset } from '../models/communications.mod
 
         <div class="grid-2">
           <div class="field">
-            <label for="cut-start">Start (seconds)</label>
+            <label for="cut-start">Inicio (segundos)</label>
             <input id="cut-start" type="number" min="0" step="0.5" formControlName="startSeconds" />
           </div>
           <div class="field">
-            <label for="cut-end">End (seconds)</label>
+            <label for="cut-end">Fin (segundos)</label>
             <input id="cut-end" type="number" min="0.5" step="0.5" formControlName="endSeconds" />
           </div>
         </div>
 
         <div class="field">
-          <label for="cut-output">Output file name</label>
-          <input id="cut-output" type="text" formControlName="outputFileName" placeholder="sunday-sermon-clip.mp4" />
+          <label for="cut-output">Nombre de salida</label>
+          <input id="cut-output" type="text" formControlName="outputFileName" placeholder="clip-domingo.mp4" />
         </div>
 
         <label class="checkbox-row">
           <input type="checkbox" formControlName="losslessCopy" />
-          <span>Stream copy (lossless, fast cut without re-encoding)</span>
+          <span>Corte rápido sin perder calidad de imagen</span>
         </label>
 
         <button type="submit" class="btn btn-primary" [disabled]="form.invalid || !isRangeValid()">
-          Enqueue Video Cut
+          Cortar video
         </button>
       </form>
     </section>
@@ -65,7 +65,7 @@ export class VideoCutterPanelComponent {
     startSeconds: [0, [Validators.required, Validators.min(0)]],
     endSeconds: [60, [Validators.required, Validators.min(0.5)]],
     losslessCopy: [true],
-    outputFileName: ['clip-output.mp4', [Validators.required, Validators.maxLength(255)]]
+    outputFileName: ['clip-salida.mp4', [Validators.required, Validators.maxLength(255)]]
   });
 
   protected isRangeValid(): boolean {

@@ -100,6 +100,46 @@ public sealed class MediaJob : AuditableEntity
         };
     }
 
+    public static MediaJob CreateAudioNormalize(
+        Guid ministryId,
+        Guid? mediaProjectId,
+        Guid sourceAssetId,
+        string sourceFileName,
+        AudioNormalizationOptions options,
+        string outputFileName,
+        Guid? batchId = null)
+    {
+        ValidateBase(ministryId, sourceAssetId);
+
+        if (string.IsNullOrWhiteSpace(outputFileName))
+        {
+            throw new DomainException("MediaJob.InvalidOutputFileName", "Output file name is required.");
+        }
+
+        var parameters = JsonSerializer.Serialize(new
+        {
+            batchId = batchId?.ToString("N"),
+            sourceFileName = sourceFileName.Trim(),
+            outputFileName = outputFileName.Trim(),
+            targetLufs = options.TargetLufs,
+            truePeakDb = options.TruePeakDb,
+            loudnessRange = options.LoudnessRange,
+            audioBitrateKbps = options.AudioBitrateKbps,
+            twoPass = true
+        });
+
+        return new MediaJob
+        {
+            MinistryId = ministryId,
+            MediaProjectId = mediaProjectId,
+            JobType = MediaJobType.AudioNormalize,
+            Status = MediaJobStatus.Queued,
+            ProgressPercentage = 0,
+            SourceAssetId = sourceAssetId,
+            ParametersJson = parameters
+        };
+    }
+
     public static MediaJob CreateExternalDownload(
         Guid ministryId,
         Guid? mediaProjectId,

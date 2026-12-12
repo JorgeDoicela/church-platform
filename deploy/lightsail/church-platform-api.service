@@ -1,0 +1,24 @@
+[Unit]
+Description=Church Platform API (.NET 10)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=churchapp
+Group=churchapp
+WorkingDirectory=/opt/church-platform/backend
+EnvironmentFile=/etc/church-platform/api.env
+ExecStart=/usr/bin/dotnet /opt/church-platform/backend/ChurchPlatform.Api.dll
+Restart=on-failure
+RestartSec=5
+KillSignal=SIGINT
+SyslogIdentifier=church-platform-api
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/church-platform/media-temp
+
+[Install]
+WantedBy=multi-user.target

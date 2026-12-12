@@ -9,10 +9,10 @@ import {
 import { BadgeTone, StatusBadgeComponent } from '../../../shared/components/status-badge.component';
 
 const COLUMNS: readonly { status: CoordinationTaskStatus; label: string }[] = [
-  { status: 'Backlog', label: 'Backlog' },
-  { status: 'InProgress', label: 'In Progress' },
-  { status: 'InReview', label: 'In Review' },
-  { status: 'Done', label: 'Done' }
+  { status: 'Backlog', label: 'Pendientes' },
+  { status: 'InProgress', label: 'En progreso' },
+  { status: 'InReview', label: 'En revisión' },
+  { status: 'Done', label: 'Completadas' }
 ];
 
 @Component({
@@ -23,16 +23,21 @@ const COLUMNS: readonly { status: CoordinationTaskStatus; label: string }[] = [
   template: `
     <section class="stack" aria-labelledby="board-heading">
       <div class="card stack-sm">
-        <h2 id="board-heading" class="panel-title">Team Coordination</h2>
+        <h2 id="board-heading" class="panel-title">Coordinación del equipo</h2>
         <form [formGroup]="form" (ngSubmit)="submitTask()" class="board-create-form">
-          <input class="input" type="text" formControlName="title" placeholder="New task title (e.g., Cut Sunday sermon reel)" aria-label="Task title" />
-          <select class="input" formControlName="priority" aria-label="Task priority">
-            <option value="Low">Low</option>
-            <option value="Medium">Medium</option>
-            <option value="High">High</option>
-            <option value="Urgent">Urgent</option>
+          <input
+            class="input"
+            type="text"
+            formControlName="title"
+            placeholder="Nueva tarea (ej. Recortar resumen del domingo)"
+            aria-label="Título de la tarea" />
+          <select class="input" formControlName="priority" aria-label="Prioridad de la tarea">
+            <option value="Low">Baja</option>
+            <option value="Medium">Media</option>
+            <option value="High">Alta</option>
+            <option value="Urgent">Urgente</option>
           </select>
-          <button type="submit" class="btn btn-primary" [disabled]="form.invalid">Add Task</button>
+          <button type="submit" class="btn btn-primary" [disabled]="form.invalid">Agregar tarea</button>
         </form>
       </div>
 
@@ -49,7 +54,7 @@ const COLUMNS: readonly { status: CoordinationTaskStatus; label: string }[] = [
                 <article class="task-card stack-sm">
                   <div class="task-top">
                     <span class="task-title">{{ task.title }}</span>
-                    <app-status-badge [label]="task.priority" [tone]="priorityTone(task.priority)" />
+                    <app-status-badge [label]="priorityLabel(task.priority)" [tone]="priorityTone(task.priority)" />
                   </div>
                   @if (task.description) {
                     <p class="text-muted">{{ task.description }}</p>
@@ -57,7 +62,7 @@ const COLUMNS: readonly { status: CoordinationTaskStatus; label: string }[] = [
                   <select
                     class="input"
                     [value]="task.status"
-                    aria-label="Move task status"
+                    aria-label="Cambiar estado de la tarea"
                     (change)="onStatusChange(task.id, $event)">
                     @for (target of columns; track target.status) {
                       <option [value]="target.status">{{ target.label }}</option>
@@ -136,6 +141,15 @@ export class CoordinationBoardComponent {
   protected onStatusChange(taskId: string, event: Event): void {
     const status = (event.target as HTMLSelectElement).value as CoordinationTaskStatus;
     this.moveTask.emit({ taskId, status });
+  }
+
+  protected priorityLabel(priority: TaskPriority): string {
+    switch (priority) {
+      case 'Urgent': return 'Urgente';
+      case 'High': return 'Alta';
+      case 'Medium': return 'Media';
+      default: return 'Baja';
+    }
   }
 
   protected priorityTone(priority: TaskPriority): BadgeTone {

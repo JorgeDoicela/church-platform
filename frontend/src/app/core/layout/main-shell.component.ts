@@ -4,6 +4,7 @@ import { AuthService } from '../auth/auth.service';
 import { PermissionService } from '../rbac/permission.service';
 import { PERMISSIONS } from '../rbac/permissions.constants';
 import { ThemeService } from '../services/theme.service';
+import { ScrollAreaComponent } from '../../shared/components/scroll-area.component';
 
 interface NavItem {
   label: string;
@@ -14,38 +15,51 @@ interface NavItem {
 @Component({
   selector: 'app-main-shell',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, ScrollAreaComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="shell">
-      <aside class="sidebar" aria-label="Primary navigation">
-        <div class="brand">
-          <span class="brand-title">Church Platform</span>
-          <span class="brand-subtitle">Operations Suite</span>
-        </div>
+      <aside class="sidebar" aria-label="Navegación principal">
+        <a class="brand" routerLink="/" aria-label="Ir a la página principal">
+          <span class="brand-logo-badge">
+            <img
+              class="brand-logo"
+              src="/images/brand/logo.webp"
+              alt="Logo oficial Iglesia Bautista Soberano Señor (IBSS)"
+              width="36"
+              height="42"
+              decoding="async" />
+          </span>
+          <span class="brand-copy">
+            <span class="brand-title">IBSS</span>
+            <span class="brand-subtitle">Iglesia Bautista Soberano Señor</span>
+          </span>
+        </a>
 
-        <nav class="nav-list">
-          @for (item of visibleNavItems(); track item.route) {
-            <a
-              class="nav-link"
-              [routerLink]="item.route"
-              routerLinkActive="active">
-              {{ item.label }}
-            </a>
-          }
-        </nav>
+        <app-scroll-area class="nav-scroll" tone="dark" size="compact">
+          <nav class="nav-list">
+            @for (item of visibleNavItems(); track item.route) {
+              <a
+                class="nav-link"
+                [routerLink]="item.route"
+                routerLinkActive="active">
+                {{ item.label }}
+              </a>
+            }
+          </nav>
+        </app-scroll-area>
 
         <div class="sidebar-footer">
           <div class="user-summary">
-            <span class="user-name">{{ user()?.fullName ?? 'Guest' }}</span>
+            <span class="user-name">{{ user()?.fullName ?? 'Invitado' }}</span>
             <span class="user-email">{{ user()?.email ?? '' }}</span>
           </div>
           <div class="footer-actions">
             <button type="button" class="btn btn-outline-light btn-sm footer-btn" (click)="themeService.toggle()">
-              {{ themeService.theme() === 'light' ? 'Dark mode' : 'Light mode' }}
+              {{ themeService.theme() === 'light' ? 'Modo oscuro' : 'Modo claro' }}
             </button>
             <button type="button" class="btn btn-outline-light btn-sm footer-btn" (click)="authService.logout()">
-              Sign out
+              Cerrar sesión
             </button>
           </div>
         </div>
@@ -74,10 +88,35 @@ interface NavItem {
 
     .brand {
       display: flex;
-      flex-direction: column;
-      gap: var(--space-1);
+      align-items: center;
+      gap: var(--space-3);
       padding-bottom: var(--space-4);
       border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--text-on-dark);
+      text-decoration: none;
+    }
+
+    .brand-logo-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background-color: var(--brand-white);
+      border-radius: var(--radius-md);
+      padding: var(--space-1);
+      flex-shrink: 0;
+    }
+
+    .brand-logo {
+      height: 40px;
+      width: auto;
+      object-fit: contain;
+      display: block;
+    }
+
+    .brand-copy {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-1);
     }
 
     .brand-title {
@@ -93,18 +132,22 @@ interface NavItem {
       letter-spacing: 0.06em;
     }
 
+    .nav-scroll {
+      flex: 1;
+      min-height: 0;
+    }
+
     .nav-list {
       display: flex;
       flex-direction: column;
       gap: var(--space-1);
-      flex: 1;
     }
 
     .nav-link {
       color: var(--text-muted-on-dark);
       text-decoration: none;
-      padding: var(--space-2) var(--space-3);
-      border-radius: var(--radius-md);
+      padding: var(--space-2) var(--space-4);
+      border-radius: var(--radius-pill);
       font-size: 0.9rem;
       font-weight: 500;
       transition: background-color var(--transition-fast), color var(--transition-fast);
@@ -150,7 +193,6 @@ interface NavItem {
 
     .content {
       padding: var(--space-6);
-      max-width: 1440px;
       width: 100%;
     }
 
@@ -174,7 +216,7 @@ export class MainShellComponent {
 
   private readonly navItems: readonly NavItem[] = [
     {
-      label: 'Communications',
+      label: 'Comunicaciones',
       route: '/communications',
       requiredPermissions: [
         PERMISSIONS.communications.projectsRead,

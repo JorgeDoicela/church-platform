@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using ChurchPlatform.Application.Common.Interfaces;
 using ChurchPlatform.Application.Communications.DTOs;
 using ChurchPlatform.Domain.Common;
@@ -10,6 +11,7 @@ public interface IMediaAssetService
     Task<Result<IReadOnlyList<MediaAssetDto>>> ListAsync(Guid ministryId, Guid? projectId, MediaAssetType? assetType, CancellationToken cancellationToken = default);
     Task<Result<MediaAssetDto>> UploadAsync(Guid ministryId, UploadAssetStreamRequest request, Stream fileStream, CancellationToken cancellationToken = default);
     Task<Result<AssetFileDownload>> OpenDownloadAsync(Guid ministryId, Guid assetId, CancellationToken cancellationToken = default);
+    Task<Result<AssetFileDownload>> CreateBatchZipAsync(Guid ministryId, DownloadAssetsZipRequest request, CancellationToken cancellationToken = default);
 }
 
 public sealed class MediaAssetService(
@@ -84,6 +86,115 @@ public sealed class MediaAssetService(
         }
 
         return new AssetFileDownload(stream, asset.FileName, asset.ContentType);
+    }
+
+    public async Task<Result<AssetFileDownload>> CreateBatchZipAsync(
+        Guid ministryId,
+        DownloadAssetsZipRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var distinctIds = request.AssetIds
+            .Where(id => id != Guid.Empty)
+            .Distinct()
+            .ToArray();
+
+        if (distinctIds.Length == 0)
+        {
+            return Error.Validation("Communications.Asset.EmptyBatch", "Debes indicar al menos un archivo para descargar.");
+        }
+
+        var assets = new List<MediaAsset>(distinctIds.Length);
+        foreach (var assetId in distinctIds)
+        {
+            var asset = await assetRepository.GetByIdAsync(assetId, cancellationToken);
+            if (asset is null || asset.MinistryId != ministryId || asset.Status != MediaAssetStatus.Ready)
+            {
+                return Error.NotFound("Communications.Asset.NotFound", $"El archivo '{assetId}' no está disponible.");
+            }
+
+            assets.Add(asset);
+        }
+
+        var tempZipPath = Path.Combine(Path.GetTempPath(), $"ibss-batch-{Guid.NewGuid():N}.zip");
+        var usedEntryNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        try
+        {
+            await using (var writeStream = new FileStream(tempZipPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, useAsync: true))
+            using (var archive = new ZipArchive(writeStream, ZipArchiveMode.Create, leaveOpen: false))
+            {
+                foreach (var asset in assets)
+                {
+                    await using var sourceStream = await fileStorageService.OpenReadStreamAsync(asset.StorageKey, cancellationToken);
+                    if (sourceStream is null)
+                    {
+                        return Error.NotFound(
+                            "Communications.Asset.Expired",
+                            $"El archivo temporal '{asset.FileName}' expiró o ya fue purgado.");
+                    }
+
+                    var entryName = EnsureUniqueEntryName(Path.GetFileName(asset.FileName), usedEntryNames);
+                    var entry = archive.CreateEntry(entryName, CompressionLevel.NoCompression);
+                    await using var entryStream = entry.Open();
+                    await sourceStream.CopyToAsync(entryStream, cancellationToken);
+                }
+            }
+
+            var readStream = new FileStream(
+                tempZipPath,
+                FileMode.Open,
+                FileAccess.Read,
+                FileShare.Read,
+                81920,
+                FileOptions.Asynchronous | FileOptions.DeleteOnClose);
+
+            var archiveName = SanitizeArchiveName(request.ArchiveName);
+            return new AssetFileDownload(readStream, archiveName, "application/zip");
+        }
+        catch
+        {
+            if (File.Exists(tempZipPath))
+            {
+                File.Delete(tempZipPath);
+            }
+
+            throw;
+        }
+    }
+
+    private static string EnsureUniqueEntryName(string fileName, HashSet<string> usedNames)
+    {
+        var candidate = string.IsNullOrWhiteSpace(fileName) ? "media.mp4" : fileName;
+        if (usedNames.Add(candidate))
+        {
+            return candidate;
+        }
+
+        var name = Path.GetFileNameWithoutExtension(candidate);
+        var ext = Path.GetExtension(candidate);
+        var counter = 2;
+        while (!usedNames.Add($"{name}-{counter}{ext}"))
+        {
+            counter++;
+        }
+
+        return $"{name}-{counter}{ext}";
+    }
+
+    private static string SanitizeArchiveName(string? archiveName)
+    {
+        var raw = string.IsNullOrWhiteSpace(archiveName)
+            ? $"lote-normalizado-{DateTime.UtcNow:yyyyMMdd-HHmm}.zip"
+            : archiveName.Trim();
+
+        var invalidChars = Path.GetInvalidFileNameChars();
+        var cleaned = new string(raw.Where(c => !invalidChars.Contains(c)).ToArray());
+        if (string.IsNullOrWhiteSpace(cleaned))
+        {
+            cleaned = "lote-normalizado.zip";
+        }
+
+        return cleaned.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) ? cleaned : $"{cleaned}.zip";
     }
 
     private static MediaAssetDto MapToDto(MediaAsset asset) => new(

@@ -21,8 +21,9 @@ frontend/src/app/
 │   ├── services/                    # ThemeService (claro/oscuro)
 │   └── layout/                      # MainShellComponent (sidebar filtrado por permisos)
 ├── shared/                          # Design System reutilizable (cero lógica de negocio)
-│   └── components/                  # PageHeader, StatusBadge, EmptyState, ErrorBanner
-└── features/                        # 1 carpeta aislada por ministerio (100% lazy-loaded)
+│   └── components/                  # TopNavbar, PageHeader, ScrollArea, StatusBadge, EmptyState, ErrorBanner
+└── features/                        # 1 carpeta aislada por ministerio/flujo (100% lazy-loaded)
+    ├── landing/                     # Portada pública editorial en /
     ├── auth/                        # Flujo de inicio de sesión
     ├── forbidden/                   # Pantalla 403
     └── communications/              # Ministerio de Comunicación
@@ -45,6 +46,6 @@ frontend/src/app/
 Los estilos globales están modularizados en `frontend/src/styles/` y ensamblados desde [frontend/src/styles.scss](../../frontend/src/styles.scss) para mantener toda la plataforma sincronizada sin duplicación de CSS en componentes:
 
 - [_fonts.scss](../../frontend/src/styles/_fonts.scss): fuentes locales `Montserrat Variable` (encabezados y botones) e `Inter Variable` (cuerpo y formularios) vía `@fontsource-variable/*`, más `@font-face` para `Shelley Script` (`frontend/public/fonts/shelley-script.woff2`) reservada a acentos ceremoniales (`.font-script`).
-- [_tokens.scss](../../frontend/src/styles/_tokens.scss): única fuente de verdad para la paleta oficial (`#071a3f`, `#73c6f0`, `#d9b158`, `#ffffff`), modo claro/oscuro (`[data-theme='dark']`), tipografía, espaciados, radios y sombras.
+- [_tokens.scss](../../frontend/src/styles/_tokens.scss): única fuente de verdad para la paleta oficial (`#040f26`, `#73c6f0`, `#d9b158`, `#ffffff`), modo claro/oscuro (`[data-theme='dark']`), tipografía, espaciados, radios y sombras.
 - [_base.scss](../../frontend/src/styles/_base.scss), [_components.scss](../../frontend/src/styles/_components.scss) y [_layout.scss](../../frontend/src/styles/_layout.scss): primitivas visuales globales (`.card`, `.btn-primary`, `.btn-secondary`, `.btn-gold`, `.btn-outline-light`, `.badge-*`, `.tabs`, `.form-stack`, `.grid-2`/`3`/`4`, `.stack*`).
-- **Regla de contraste WCAG AA:** Sobre fondos claros se utiliza `.btn-primary` / `.btn-secondary`; sobre fondos oscuros (`#071a3f`, sidebar o banners) es obligatorio utilizar `.btn-outline-light` para botones y `--brand-sky` (`#73c6f0`) para enlaces activos. Todos los controles mantienen `:focus-visible` y etiquetas ARIA/HTML asociadas.
+- **Regla de contraste WCAG AA:** Sobre fondos claros se utiliza `.btn-primary` / `.btn-secondary`; sobre fondos oscuros (`#040f26`, sidebar o banners) es obligatorio utilizar `.btn-outline-light` para botones y `--brand-sky` (`#73c6f0`) para enlaces activos. Todos los controles mantienen `:focus-visible` y etiquetas ARIA/HTML asociadas.

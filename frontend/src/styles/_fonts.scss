@@ -1,9 +1,11 @@
 @use '@fontsource-variable/montserrat';
 @use '@fontsource-variable/inter';
+@use '@fontsource/pinyon-script';
 
 /*
  * Shelley Script es una tipografia comercial (Linotype).
- * Colocar el archivo licenciado en: frontend/public/fonts/shelley-script.woff2
+ * Si cuentas con el archivo licenciado, colocalo en: frontend/public/fonts/shelley-script.woff2
+ * Mientras tanto se usa Pinyon Script como respaldo caligrafico formal (nunca cursive del sistema).
  */
 @font-face {
   font-family: 'Shelley Script';

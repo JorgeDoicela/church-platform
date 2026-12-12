@@ -1,6 +1,6 @@
 export type MediaAssetType = 'Video' | 'Audio' | 'Image' | 'Document';
 export type MediaAssetStatus = 'PendingUpload' | 'Ready' | 'Archived' | 'Failed';
-export type MediaJobType = 'VideoCut' | 'AudioAlign' | 'ExternalDownload' | 'ProxyGeneration';
+export type MediaJobType = 'VideoCut' | 'AudioAlign' | 'AudioNormalize' | 'ExternalDownload' | 'ProxyGeneration';
 export type MediaJobStatus = 'Queued' | 'Processing' | 'Completed' | 'Failed' | 'Cancelled';
 export type CoordinationTaskStatus = 'Backlog' | 'InProgress' | 'InReview' | 'Done';
 export type TaskPriority = 'Low' | 'Medium' | 'High' | 'Urgent';
@@ -58,6 +58,22 @@ export interface EnqueueExternalDownloadRequest {
   mediaProjectId: string | null;
   sourceUrl: string;
   outputFileName: string;
+}
+
+export interface EnqueueBatchAudioNormalizeRequest {
+  mediaProjectId: string | null;
+  sourceAssetIds: readonly string[];
+  targetLufs: number;
+  truePeakDb: number;
+  loudnessRange: number;
+  audioBitrateKbps: number;
+  outputSuffix: string;
+}
+
+export interface BatchMediaJobsResponse {
+  batchId: string;
+  totalQueued: number;
+  jobs: MediaJob[];
 }
 
 export interface MediaJob {

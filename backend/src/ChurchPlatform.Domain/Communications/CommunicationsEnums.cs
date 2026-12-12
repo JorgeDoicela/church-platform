@@ -21,7 +21,8 @@ public enum MediaJobType
     VideoCut = 0,
     AudioAlign = 1,
     ExternalDownload = 2,
-    ProxyGeneration = 3
+    ProxyGeneration = 3,
+    AudioNormalize = 4
 }
 
 public enum MediaJobStatus

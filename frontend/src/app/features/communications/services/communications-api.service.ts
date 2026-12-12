@@ -3,11 +3,13 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import {
+  BatchMediaJobsResponse,
   CoordinationTask,
   CoordinationTaskStatus,
   CreateCoordinationTaskRequest,
   CreateMediaProjectRequest,
   EnqueueAudioAlignRequest,
+  EnqueueBatchAudioNormalizeRequest,
   EnqueueExternalDownloadRequest,
   EnqueueVideoCutRequest,
   MediaAsset,
@@ -57,6 +59,14 @@ export class CommunicationsApiService {
     });
   }
 
+  downloadAssetsZipBlob(ministryId: string, assetIds: readonly string[], archiveName?: string): Observable<Blob> {
+    return this.http.post(
+      `${this.baseUrl(ministryId)}/assets/download-zip`,
+      { assetIds, archiveName: archiveName ?? null },
+      { responseType: 'blob' }
+    );
+  }
+
   listJobs(ministryId: string, projectId?: string | null): Observable<MediaJob[]> {
     let params = new HttpParams();
     if (projectId) params = params.set('projectId', projectId);
@@ -69,6 +79,13 @@ export class CommunicationsApiService {
 
   enqueueAudioAlign(ministryId: string, request: EnqueueAudioAlignRequest): Observable<MediaJob> {
     return this.http.post<MediaJob>(`${this.baseUrl(ministryId)}/jobs/audio-align`, request);
+  }
+
+  enqueueBatchAudioNormalize(
+    ministryId: string,
+    request: EnqueueBatchAudioNormalizeRequest
+  ): Observable<BatchMediaJobsResponse> {
+    return this.http.post<BatchMediaJobsResponse>(`${this.baseUrl(ministryId)}/jobs/audio-normalize/batch`, request);
   }
 
   enqueueExternalDownload(ministryId: string, request: EnqueueExternalDownloadRequest): Observable<MediaJob> {

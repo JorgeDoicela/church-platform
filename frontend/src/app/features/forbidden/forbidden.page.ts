@@ -8,10 +8,10 @@ import { RouterLink } from '@angular/router';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="card stack forbidden-card">
-      <h1>403 - Access Denied</h1>
-      <p class="text-muted">Your account does not have the required permissions for this ministry module.</p>
+      <h1>403 - Acceso denegado</h1>
+      <p class="text-muted">Tu cuenta no tiene los permisos necesarios para acceder a este módulo ministerial.</p>
       <div>
-        <a class="btn btn-secondary" routerLink="/">Return to workspace</a>
+        <a class="btn btn-secondary" routerLink="/">Volver al inicio</a>
       </div>
     </section>
   `,
