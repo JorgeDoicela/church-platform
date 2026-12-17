@@ -8,7 +8,8 @@ Type=simple
 User=churchapp
 Group=churchapp
 WorkingDirectory=/opt/church-platform/backend
-EnvironmentFile=/etc/church-platform/api.env
+Environment=ASPNETCORE_ENVIRONMENT=Production
+Environment=ASPNETCORE_URLS=http://127.0.0.1:5000
 ExecStart=/usr/bin/dotnet /opt/church-platform/backend/ChurchPlatform.Api.dll
 Restart=on-failure
 RestartSec=5

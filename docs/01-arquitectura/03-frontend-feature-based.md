@@ -15,7 +15,7 @@ La aplicación ubicada en [frontend/](../../frontend) implementa **Feature-Based
 ```text
 frontend/src/app/
 ├── core/                            # Infraestructura global (singleton, carga única)
-│   ├── auth/                        # AuthService (Signals) y modelos de sesión
+│   ├── auth/                        # AuthService, WebAuthnService (Signals) y modelos de sesión/passkeys
 │   ├── rbac/                        # PermissionService, authGuard, permissionGuard, *appHasPermission
 │   ├── interceptors/                # authInterceptor y problemDetailsInterceptor (RFC 7807)
 │   ├── services/                    # ThemeService (claro/oscuro)
@@ -24,12 +24,13 @@ frontend/src/app/
 │   └── components/                  # TopNavbar, PageHeader, ScrollArea, StatusBadge, EmptyState, ErrorBanner
 └── features/                        # 1 carpeta aislada por ministerio/flujo (100% lazy-loaded)
     ├── landing/                     # Portada pública editorial en /
-    ├── auth/                        # Flujo de inicio de sesión
+    ├── auth/                        # Flujo de inicio de sesión (contraseña y Passkeys)
+    ├── security/                    # Gestión de Passkeys / biometría en /security
     ├── forbidden/                   # Pantalla 403
     └── communications/              # Ministerio de Comunicación
         ├── models/                  # Contratos TypeScript alineados con DTOs del backend
         ├── services/                # CommunicationsApiService y CommunicationsStateService
-        ├── components/              # Componentes Dumb (VideoCutter, AudioAligner, MediaJobs, CoordinationBoard)
+        ├── components/              # Componentes Dumb (BatchAudioNormalizer, VideoCutter, AudioAligner, MediaJobs, CoordinationBoard)
         ├── pages/                   # Smart container (CommunicationsWorkspacePageComponent)
         └── communications.routes.ts
 ```
@@ -45,7 +46,7 @@ frontend/src/app/
 
 Los estilos globales están modularizados en `frontend/src/styles/` y ensamblados desde [frontend/src/styles.scss](../../frontend/src/styles.scss) para mantener toda la plataforma sincronizada sin duplicación de CSS en componentes:
 
-- [_fonts.scss](../../frontend/src/styles/_fonts.scss): fuentes locales `Montserrat Variable` (encabezados y botones) e `Inter Variable` (cuerpo y formularios) vía `@fontsource-variable/*`, más `@font-face` para `Shelley Script` (`frontend/public/fonts/shelley-script.woff2`) reservada a acentos ceremoniales (`.font-script`).
+- [_fonts.scss](../../frontend/src/styles/_fonts.scss): fuentes locales `Montserrat Variable` (encabezados y botones), `Inter Variable` (cuerpo y formularios) vía `@fontsource-variable/*` y `Pinyon Script` vía `@fontsource/pinyon-script` para acentos caligráficos (`.font-script`).
 - [_tokens.scss](../../frontend/src/styles/_tokens.scss): única fuente de verdad para la paleta oficial (`#040f26`, `#73c6f0`, `#d9b158`, `#ffffff`), modo claro/oscuro (`[data-theme='dark']`), tipografía, espaciados, radios y sombras.
 - [_base.scss](../../frontend/src/styles/_base.scss), [_components.scss](../../frontend/src/styles/_components.scss) y [_layout.scss](../../frontend/src/styles/_layout.scss): primitivas visuales globales (`.card`, `.btn-primary`, `.btn-secondary`, `.btn-gold`, `.btn-outline-light`, `.badge-*`, `.tabs`, `.form-stack`, `.grid-2`/`3`/`4`, `.stack*`).
 - **Regla de contraste WCAG AA:** Sobre fondos claros se utiliza `.btn-primary` / `.btn-secondary`; sobre fondos oscuros (`#040f26`, sidebar o banners) es obligatorio utilizar `.btn-outline-light` para botones y `--brand-sky` (`#73c6f0`) para enlaces activos. Todos los controles mantienen `:focus-visible` y etiquetas ARIA/HTML asociadas.

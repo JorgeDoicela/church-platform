@@ -20,8 +20,10 @@
 ```mermaid
 flowchart LR
     subgraph Client ["Frontend (Angular 21 - Feature-Based)"]
+        Landing["Feature: Landing Pública (/)"]
         Shell["Core Shell + RBAC Guards"]
-        CommsUI["Feature: Communications (Lazy Loaded)"]
+        SecurityUI["Feature: Security / Passkeys (/security)"]
+        CommsUI["Feature: Communications (/communications)"]
     end
 
     subgraph Backend ["Backend (.NET 10 - Clean Architecture)"]
@@ -36,7 +38,9 @@ flowchart LR
         Disk[("Disco Efímero Local (Retención automática)")]
     end
 
+    Shell --> SecurityUI
     Shell --> CommsUI
+    SecurityUI -->|"REST + JWT / WebAuthn"| Api
     CommsUI -->|"REST + JWT + Streaming"| Api
     Api --> App
     Api -.->|"Composición DI"| Infra

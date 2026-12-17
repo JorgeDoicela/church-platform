@@ -24,8 +24,13 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
-        var connectionString = configuration.GetConnectionString("DefaultConnection")
-            ?? throw new InvalidOperationException("Connection string 'DefaultConnection' is not configured.");
+        var connectionString = configuration.GetConnectionString("DefaultConnection");
+        if (string.IsNullOrWhiteSpace(connectionString)
+            || connectionString.Contains("REPLACE_WITH_", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException(
+                "Connection string 'ConnectionStrings:DefaultConnection' is not configured. Define it via 'dotnet user-secrets' (Development) or /etc/church-platform/appsettings.Production.json (Production).");
+        }
 
         services.AddDbContext<ApplicationDbContext>(options =>
             options.UseNpgsql(connectionString, npgsql =>
@@ -82,6 +87,19 @@ public static class DependencyInjection
 
         var jwtOptions = configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
             ?? throw new InvalidOperationException("Jwt configuration section is missing.");
+
+        if (string.IsNullOrWhiteSpace(jwtOptions.Issuer) || string.IsNullOrWhiteSpace(jwtOptions.Audience))
+        {
+            throw new InvalidOperationException("Jwt:Issuer and Jwt:Audience must be configured.");
+        }
+
+        if (string.IsNullOrWhiteSpace(jwtOptions.SecretKey)
+            || jwtOptions.SecretKey.Length < 32
+            || jwtOptions.SecretKey.Contains("REPLACE_WITH_", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException(
+                "Jwt:SecretKey must be configured with a secure secret of at least 32 characters via 'dotnet user-secrets' (Development) or /etc/church-platform/appsettings.Production.json (Production).");
+        }
 
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer(options =>

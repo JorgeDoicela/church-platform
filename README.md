@@ -8,23 +8,24 @@ La fase inicial cubre el núcleo de autenticación/RBAC (`Identity`) y el primer
 
 - **.NET SDK:** >= 10.0
 - **Node.js:** >= 22.0 (probado en v24) y **npm** >= 10.0
-- **Docker y Docker Compose:** para PostgreSQL 17 en entorno local
-- **FFmpeg:** disponible en el `PATH` del sistema (o ruta configurada en `MEDIA_FFMPEG_PATH`) para ejecutar trabajos de corte de video y alineación de audio
+- **PostgreSQL:** >= 17 instalado nativamente en el equipo local
+- **FFmpeg:** disponible en el `PATH` del sistema (o ruta configurada en `MediaProcessing:FfmpegPath`) para ejecutar trabajos de corte de video y alineación de audio
 
 ## Inicio Rápido
 
-1. Clonar el repositorio y crear el archivo de variables de entorno local:
+1. Clonar el repositorio y configurar los secretos locales del backend con `dotnet user-secrets` (PostgreSQL 17 nativo + clave JWT):
 
 ```bash
 git clone <url-del-repositorio>
 cd church-platform
-cp .env.example .env
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5433;Database=church_platform;Username=<usuario>;Password=<contraseña>" --project backend/src/ChurchPlatform.Api
+dotnet user-secrets set "Jwt:SecretKey" "<clave-aleatoria-minimo-32-caracteres>" --project backend/src/ChurchPlatform.Api
 ```
 
-2. Levantar la infraestructura local (PostgreSQL 17):
+2. Verificar que PostgreSQL 17 esté activo localmente y aplicar migraciones de base de datos:
 
 ```bash
-docker compose up -d
+dotnet ef database update --project backend/src/ChurchPlatform.Infrastructure --startup-project backend/src/ChurchPlatform.Api
 ```
 
 3. Restaurar y compilar backend y frontend:
@@ -38,7 +39,7 @@ cd frontend && npm install
 
 | Área | Acción | Comando |
 | :--- | :--- | :--- |
-| Infraestructura | Iniciar PostgreSQL | `docker compose up -d` |
+| Base de datos | Aplicar migraciones EF Core | `dotnet ef database update --project backend/src/ChurchPlatform.Infrastructure --startup-project backend/src/ChurchPlatform.Api` |
 | Backend (.NET 10) | Compilar solución | `dotnet build backend/ChurchPlatform.sln` |
 | Backend (.NET 10) | Ejecutar pruebas unitarias | `dotnet test backend/ChurchPlatform.sln` |
 | Backend (.NET 10) | Ejecutar API en desarrollo | `dotnet run --project backend/src/ChurchPlatform.Api` |
@@ -49,9 +50,10 @@ cd frontend && npm install
 
 ```text
 church-platform/
-├── .env.example              # Plantilla de variables de entorno (sin secretos reales)
+├── .github/                  # Workflows de CI y despliegue (ci.yml, deploy-lightsail.yml)
 ├── .gitignore                # Exclusiones de control de versiones
-├── docker-compose.yml        # Servicio local: PostgreSQL 17
+├── deploy/                   # Manifiestos de producción (systemd, Nginx y plantilla appsettings.Production.example.json)
+├── scripts/                  # Utilidades operativas (ej. conversión de assets a WebP)
 ├── README.md                 # Guía operativa de entrada del repositorio
 ├── backend/                  # Solución .NET 10 (Clean Architecture en 4 capas)
 │   ├── ChurchPlatform.sln
@@ -67,7 +69,7 @@ church-platform/
 │   └── src/app/
 │       ├── core/             # Auth, RBAC, interceptores, tema, layout shell
 │       ├── shared/           # Componentes UI presentacionales reutilizables
-│       └── features/         # Módulos lazy-loaded por ministerio (communications, auth)
+│       └── features/         # Módulos lazy-loaded (landing, auth, security, forbidden, communications)
 └── docs/                     # Documentación técnica Docs-as-Code
     ├── 00-indice-general.md
     ├── 01-arquitectura/
@@ -88,8 +90,10 @@ La documentación completa se mantiene bajo el estándar Docs-as-Code con taxono
 - [Seguridad y Modelo RBAC](docs/02-backend-servicios/01-seguridad-y-rbac.md)
 - [Especificación API: Módulo Communications](docs/02-backend-servicios/02-modulo-comunicacion-api.md)
 - [Modelo de Datos PostgreSQL](docs/03-base-de-datos/01-modelo-de-datos.md)
+- [Módulo Comunicación UI (Angular 21)](docs/04-frontend-web/01-modulo-comunicacion-ui.md)
+- [Landing Pública, Auth y Seguridad UI (Angular 21)](docs/04-frontend-web/02-landing-y-seguridad-ui.md)
 - [Entorno Local y Variables de Configuración](docs/05-despliegue-y-operaciones/01-entorno-local-y-variables.md)
 
 ## Seguridad y Licencia
 
-No versionar archivos `.env`, llaves privadas, contraseñas ni certificados en este repositorio. Las credenciales locales deben permanecer únicamente en `.env` o en `dotnet user-secrets`. La licencia del proyecto se definirá antes de la primera publicación estable.
+No versionar contraseñas, llaves privadas, certificados ni archivos de secretos en este repositorio. El archivo `appsettings.json` contiene únicamente estructura y valores por defecto no sensibles; las credenciales reales deben permanecer en `dotnet user-secrets` (desarrollo local) o en `/etc/church-platform/appsettings.Production.json` (`root:churchapp`, permisos `640`, producción). La licencia del proyecto se definirá antes de la primera publicación estable.

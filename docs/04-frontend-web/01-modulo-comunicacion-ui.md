@@ -9,6 +9,7 @@ Definido en [app.routes.ts](../../frontend/src/app/app.routes.ts) y [communicati
 | `/` | Ninguno | Lazy (`LANDING_ROUTES`) | Público |
 | `/auth/login` | Ninguno | Lazy (`AUTH_ROUTES`) | Público |
 | `/forbidden` | Ninguno | Lazy (`ForbiddenPageComponent`) | Público |
+| `/security` | `authGuard` | Lazy (`SECURITY_ROUTES`) | Usuario autenticado (gestión de Passkeys propias) |
 | `/communications` | `authGuard` + `permissionGuard` | Lazy (`COMMUNICATIONS_ROUTES`) | Cualquiera de `projects:read`, `assets:read`, `tasks:read` |
 
 La directiva estructural `*appHasPermission` ([has-permission.directive.ts](../../frontend/src/app/core/rbac/has-permission.directive.ts)) oculta controles individuales (corte de video, alineación de audio, descarga externa) cuando el usuario carece del permiso específico.

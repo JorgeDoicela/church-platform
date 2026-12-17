@@ -32,9 +32,10 @@ Catálogo maestro de la documentación técnica de **Church Platform** bajo el e
 | Documento | Descripción técnica |
 | :--- | :--- |
 | [01 - Módulo Comunicación UI](04-frontend-web/01-modulo-comunicacion-ui.md) | Rutas protegidas, servicios Signals, componentes presentacionales y sistema de diseño de la feature `communications`. |
+| [02 - Landing Pública, Auth y Seguridad UI](04-frontend-web/02-landing-y-seguridad-ui.md) | Portada pública (`/`), flujo de autenticación (`/auth/login`) y gestión de Passkeys (`/security`). |
 
 ## 05 - Despliegue y Operaciones
 
 | Documento | Descripción técnica |
 | :--- | :--- |
-| [01 - Entorno Local y Variables](05-despliegue-y-operaciones/01-entorno-local-y-variables.md) | Configuración de Docker Compose (PostgreSQL 17), almacenamiento efímero local, variables de entorno y verificación operativa. |
+| [01 - Entorno Local y Variables](05-despliegue-y-operaciones/01-entorno-local-y-variables.md) | Configuración nativa de PostgreSQL 17, `appsettings.json` + `dotnet user-secrets` (local), `/etc/church-platform/appsettings.Production.json` (producción), CI/CD y Lightsail. |
