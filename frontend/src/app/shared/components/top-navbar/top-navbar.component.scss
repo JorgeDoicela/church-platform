@@ -1,5 +1,5 @@
 :host { display: block; position: relative; z-index: 40; }
-:host(.host-sticky) { position: sticky; top: 0; }
+:host(.host-sticky) { position: sticky; top: 0; min-height: 77px; }
 
 .navbar-reveal-zone { position: fixed; inset: 0 0 auto; height: 14px; z-index: 41; }
 

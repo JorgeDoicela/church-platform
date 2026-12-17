@@ -328,7 +328,11 @@ export class TopNavbarComponent {
         const threshold = this.hideThreshold();
         const deltaThreshold = this.scrollDelta();
 
-        this.isScrolled.set(currentY > 12);
+        if (!this.isScrolled() && currentY >= 48) {
+          this.isScrolled.set(true);
+        } else if (this.isScrolled() && currentY <= 16) {
+          this.isScrolled.set(false);
+        }
 
         if (this.showProgress()) {
           this.scrollProgress.set(this.readProgress(container, currentY));

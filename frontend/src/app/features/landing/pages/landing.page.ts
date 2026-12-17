@@ -36,7 +36,6 @@ import { DEFAULT_LANDING_CONTENT } from '../data/landing.content';
       [items]="navItems"
       behavior="smart-hide"
       [compactOnScroll]="true"
-      [showProgress]="true"
       [theme]="themeService.theme()"
       (themeToggle)="themeService.toggle()">
       @if (authService.isAuthenticated()) {
