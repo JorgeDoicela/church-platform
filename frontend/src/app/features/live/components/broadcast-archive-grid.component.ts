@@ -23,14 +23,29 @@ import { PublicBroadcast } from '../models/live.models';
           class="input"
           [value]="searchTerm()"
           (input)="onSearchInput($event)"
-          placeholder="Buscar por título, serie o pasaje..." />
+          placeholder="Buscar por título, serie o pasaje" />
       </div>
     </div>
 
     @if (items().length === 0) {
-      <app-empty-state
-        title="Sin transmisiones archivadas"
-        description="Cuando finalicen los cultos en vivo aparecerán automáticamente aquí para verlos en diferido." />
+      @if (searchTerm().trim()) {
+        <app-empty-state
+          title="Sin resultados para tu búsqueda"
+          description="Intenta con otro título, serie bíblica o nombre de predicador." />
+      } @else {
+        <div class="card archive-welcome">
+          <div class="welcome-copy">
+            <h3 class="welcome-title">Nuestra videoteca de transmisiones se irá llenando aquí</h3>
+            <p class="welcome-text">
+              Cada culto transmitido en vivo quedará guardado automáticamente en este archivo con sus notas, pasaje bíblico y marcadores de tiempo.
+            </p>
+          </div>
+          <div class="welcome-actions">
+            <a class="btn btn-primary btn-sm" routerLink="/" fragment="sermones">Ver sermones destacados</a>
+            <a class="btn btn-secondary btn-sm" routerLink="/" fragment="eventos">Próximos eventos</a>
+          </div>
+        </div>
+      }
     } @else {
       <div class="grid-3">
         @for (item of items(); track item.id) {
@@ -87,7 +102,41 @@ import { PublicBroadcast } from '../models/live.models';
     }
 
     .archive-search {
-      width: min(340px, 100%);
+      width: min(380px, 100%);
+    }
+
+    .archive-welcome {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-5);
+      flex-wrap: wrap;
+      padding: var(--space-6);
+    }
+
+    .welcome-copy {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+      max-width: 62ch;
+    }
+
+    .welcome-title {
+      margin: 0;
+      font-size: 1.1rem;
+      color: var(--text-primary);
+    }
+
+    .welcome-text {
+      margin: 0;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    .welcome-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
     }
 
     .sr-only {

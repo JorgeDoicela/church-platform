@@ -3,7 +3,6 @@ import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ThemeService } from '../../../core/services/theme.service';
-import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { ErrorBannerComponent } from '../../../shared/components/error-banner.component';
 import { LoaderComponent } from '../../../shared/components/loader/loader.component';
 import { TopNavbarComponent } from '../../../shared/components/top-navbar/top-navbar.component';
@@ -11,6 +10,7 @@ import { NavbarBrand, NavbarItem } from '../../../shared/components/top-navbar/t
 import { BroadcastArchiveGridComponent } from '../components/broadcast-archive-grid.component';
 import { LiveCountdownComponent } from '../components/live-countdown.component';
 import { LiveEngagementPanelComponent } from '../components/live-engagement-panel.component';
+import { LiveOfflineHeroComponent } from '../components/live-offline-hero.component';
 import { LivePlayerComponent } from '../components/live-player.component';
 import { LivePlatform, PublicBroadcast } from '../models/live.models';
 import { LiveTelemetryService } from '../services/live-telemetry.service';
@@ -25,10 +25,10 @@ import { PublicBroadcastApiService } from '../services/public-broadcast-api.serv
     TopNavbarComponent,
     LoaderComponent,
     ErrorBannerComponent,
-    EmptyStateComponent,
     LivePlayerComponent,
     LiveCountdownComponent,
     LiveEngagementPanelComponent,
+    LiveOfflineHeroComponent,
     BroadcastArchiveGridComponent
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -111,9 +111,7 @@ import { PublicBroadcastApiService } from '../services/public-broadcast-api.serv
                 (calendarAdded)="onCalendarAdded(upcoming.id)"
                 (shareClicked)="onShareClicked(upcoming.id)" />
             } @else {
-              <app-empty-state
-                title="No hay una transmisión en vivo en este momento"
-                description="Vuelve en nuestros horarios de culto (Domingos 8:00 AM y 11:00 AM · Miércoles 7:30 PM) o explora las prédicas anteriores." />
+              <app-live-offline-hero />
             }
           }
         </div>
