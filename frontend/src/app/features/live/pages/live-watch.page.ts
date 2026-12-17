@@ -49,7 +49,7 @@ import { PublicBroadcastApiService } from '../services/public-broadcast-api.serv
     </app-top-navbar>
 
     <main class="live-main">
-      <section class="public-section public-section-tinted">
+      <section class="live-hero-section public-section-tinted">
         <div class="public-container stack-lg">
           <app-error-banner [message]="error()" />
 
@@ -117,7 +117,7 @@ import { PublicBroadcastApiService } from '../services/public-broadcast-api.serv
         </div>
       </section>
 
-      <section class="public-section public-section-white">
+      <section class="live-archive-section public-section-white">
         <div class="public-container">
           <app-broadcast-archive-grid
             [items]="archiveItems()"
@@ -128,8 +128,12 @@ import { PublicBroadcastApiService } from '../services/public-broadcast-api.serv
     </main>
   `,
   styles: [`
-    .live-main {
-      padding-top: 76px;
+    .live-hero-section {
+      padding: clamp(5.25rem, 7vw, 6.25rem) var(--public-section-x) clamp(2.25rem, 4vw, 3.25rem);
+    }
+
+    .live-archive-section {
+      padding: clamp(2.5rem, 4.5vw, 3.75rem) var(--public-section-x);
     }
 
     .broadcast-header {

@@ -105,6 +105,10 @@ import { PublicBroadcast } from '../models/live.models';
       width: min(380px, 100%);
     }
 
+    .archive-search .input {
+      width: 100%;
+    }
+
     .archive-welcome {
       display: flex;
       justify-content: space-between;
