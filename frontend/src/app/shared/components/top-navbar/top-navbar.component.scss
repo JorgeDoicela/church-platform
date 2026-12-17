@@ -28,7 +28,7 @@
 .variant-transparent.is-scrolled, .variant-transparent.is-menu-open { --nb-bg: color-mix(in srgb, var(--surface-card) 92%, transparent); --nb-bd: var(--border-subtle); backdrop-filter: blur(12px); box-shadow: var(--shadow-sm); }
 .variant-solid-dark { --nb-bg: var(--surface-sidebar); --nb-bd: rgba(255, 255, 255, 0.12); --nb-div: rgba(255, 255, 255, 0.22); --nb-fg: var(--text-on-dark); --nb-mut: var(--text-muted-on-dark); --nb-acc: var(--brand-sky); --nb-hov: rgba(115, 198, 240, 0.14); --nb-tag: rgba(115, 198, 240, 0.18); }
 
-.navbar-inner { width: 100%; margin: 0 auto; padding: 0 clamp(1.25rem, 3.5vw, 3.5rem); min-height: 76px; display: flex; align-items: center; justify-content: space-between; gap: var(--space-5); transition: min-height var(--transition-fast); }
+.navbar-inner { width: 100%; margin: 0 auto; padding: 0 var(--public-section-x, clamp(1.25rem, 2.5vw, 2.5rem)); min-height: 76px; display: flex; align-items: center; justify-content: space-between; gap: var(--space-5); transition: min-height var(--transition-fast); }
 .is-compact .navbar-inner { min-height: 62px; }
 .is-compact .brand-logo { height: 38px; }
 
@@ -60,7 +60,7 @@
 .scroll-progress-track { position: absolute; inset: auto 0 0; height: 2px; overflow: hidden; pointer-events: none; }
 .scroll-progress-fill { height: 100%; width: 100%; transform-origin: left center; background: var(--nb-acc); transition: transform 80ms linear; }
 
-.mobile-panel { border-top: 1px solid var(--nb-bd); background: var(--nb-bg); padding: var(--space-4) clamp(1.25rem, 3.5vw, 3.5rem) var(--space-5); display: flex; flex-direction: column; gap: var(--space-4); }
+.mobile-panel { border-top: 1px solid var(--nb-bd); background: var(--nb-bg); padding: var(--space-4) var(--public-section-x, clamp(1.25rem, 2.5vw, 2.5rem)) var(--space-5); display: flex; flex-direction: column; gap: var(--space-4); }
 .mobile-nav-list { display: flex; flex-direction: column; gap: var(--space-1); }
 .mobile-nav-item { width: 100%; justify-content: space-between; padding: var(--space-3); border-radius: var(--radius-md); font-size: 0.82rem; }
 .mobile-nav-item:hover:not(:disabled), .mobile-nav-item.is-active { background: var(--nb-hov); }

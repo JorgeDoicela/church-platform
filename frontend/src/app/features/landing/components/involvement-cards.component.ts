@@ -19,7 +19,7 @@ import { InvolvementCardItem } from '../models/landing.models';
           <div class="card-scrim" aria-hidden="true"></div>
 
           <div class="card-content">
-            <span class="icon-badge" aria-hidden="true">
+            <span class="glass-icon" aria-hidden="true">
               @switch (card.icon) {
                 @case ('community') {
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
@@ -116,23 +116,6 @@ import { InvolvementCardItem } from '../models/landing.models';
       justify-content: space-between;
       align-items: flex-start;
       color: var(--brand-white);
-    }
-
-    .icon-badge {
-      width: 46px;
-      height: 46px;
-      border-radius: var(--radius-pill);
-      background-color: rgba(255, 255, 255, 0.14);
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      backdrop-filter: blur(8px);
-      display: grid;
-      place-items: center;
-      color: var(--brand-white);
-    }
-
-    .icon-badge svg {
-      width: 20px;
-      height: 20px;
     }
 
     .card-bottom {

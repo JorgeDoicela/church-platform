@@ -50,31 +50,6 @@ import { VisitInfo } from '../models/landing.models';
             </dt>
             <dd class="contact-value">{{ info().scheduleSummary }}</dd>
           </div>
-
-          <div class="contact-row">
-            <dt class="contact-term">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92Z" />
-              </svg>
-              <span>Teléfono</span>
-            </dt>
-            <dd class="contact-value">
-              <a [href]="'tel:' + info().phone">{{ info().phone }}</a>
-            </dd>
-          </div>
-
-          <div class="contact-row">
-            <dt class="contact-term">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-                <rect width="20" height="16" x="2" y="4" rx="2" />
-                <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-              </svg>
-              <span>Correo</span>
-            </dt>
-            <dd class="contact-value">
-              <a [href]="'mailto:' + info().email">{{ info().email }}</a>
-            </dd>
-          </div>
         </dl>
       </div>
 
@@ -91,16 +66,10 @@ import { VisitInfo } from '../models/landing.models';
             allowfullscreen></iframe>
         }
 
-        <div class="map-pin-card">
-          <div class="map-pin-header">
-            <span class="map-pin-dot" aria-hidden="true"></span>
-            <div class="map-pin-copy">
-              <strong class="font-heading">{{ info().mapCoordinatesLabel }}</strong>
-              <span>{{ info().address }}</span>
-              @if (info().coordinatesText) {
-                <span class="map-coords mono">{{ info().coordinatesText }}</span>
-              }
-            </div>
+        <div class="map-pin-card surface-glass-card">
+          <div class="map-pin-copy">
+            <strong class="font-heading">{{ info().mapCoordinatesLabel }}</strong>
+            <span>{{ info().address }}</span>
           </div>
 
           <div class="map-pin-actions">
@@ -220,7 +189,7 @@ import { VisitInfo } from '../models/landing.models';
 
     .map-panel {
       position: relative;
-      min-height: 440px;
+      min-height: 540px;
       padding: 0;
       border-radius: var(--radius-xl);
       overflow: hidden;
@@ -244,7 +213,7 @@ import { VisitInfo } from '../models/landing.models';
       position: relative;
       z-index: 1;
       width: 100%;
-      height: 440px;
+      height: 540px;
       border: 0;
       display: block;
       transition: filter var(--transition-base);
@@ -256,36 +225,15 @@ import { VisitInfo } from '../models/landing.models';
 
     .map-pin-card {
       position: absolute;
-      left: var(--space-5);
-      bottom: var(--space-5);
+      top: var(--space-4);
+      left: var(--space-4);
       z-index: 2;
-      background-color: color-mix(in srgb, var(--surface-card) 94%, transparent);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid var(--border-subtle);
       border-radius: var(--radius-lg);
-      box-shadow: var(--shadow-md);
       padding: var(--space-4) var(--space-5);
       display: flex;
       flex-direction: column;
       gap: var(--space-3);
-      max-width: min(440px, calc(100% - var(--space-10)));
-    }
-
-    .map-pin-header {
-      display: flex;
-      align-items: flex-start;
-      gap: var(--space-3);
-    }
-
-    .map-pin-dot {
-      width: 12px;
-      height: 12px;
-      margin-top: 0.3rem;
-      border-radius: var(--radius-pill);
-      background-color: var(--brand-gold);
-      box-shadow: 0 0 0 5px color-mix(in srgb, var(--brand-gold) 25%, transparent);
-      flex-shrink: 0;
+      max-width: min(440px, calc(100% - var(--space-8)));
     }
 
     .map-pin-copy {
@@ -306,40 +254,29 @@ import { VisitInfo } from '../models/landing.models';
       line-height: 1.45;
     }
 
-    .map-coords {
-      font-size: 0.74rem;
-      letter-spacing: 0.03em;
-      color: var(--text-muted, var(--text-secondary));
-      opacity: 0.85;
-    }
-
     .map-pin-actions {
       display: flex;
       align-items: center;
       gap: var(--space-2);
       flex-wrap: wrap;
-      padding-left: calc(12px + var(--space-3));
     }
 
     @media (max-width: 640px) {
       .map-panel {
-        min-height: 460px;
+        min-height: 500px;
       }
 
       .map-frame {
-        height: 460px;
+        height: 500px;
       }
 
       .map-pin-card {
+        top: var(--space-3);
         left: var(--space-3);
         right: var(--space-3);
-        bottom: var(--space-3);
+        bottom: auto;
         max-width: none;
         padding: var(--space-4);
-      }
-
-      .map-pin-actions {
-        padding-left: 0;
       }
     }
   `]

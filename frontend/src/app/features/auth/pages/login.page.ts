@@ -2,15 +2,18 @@ import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal 
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
-import { WebAuthnService } from '../../../core/auth/webauthn.service';
 import { ProblemDetailsError } from '../../../core/auth/auth.models';
+import { WebAuthnService } from '../../../core/auth/webauthn.service';
+import { ThemeService } from '../../../core/services/theme.service';
 import { ErrorBannerComponent } from '../../../shared/components/error-banner.component';
+import { LoaderComponent } from '../../../shared/components/loader/loader.component';
 
 @Component({
   selector: 'app-login-page',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, ErrorBannerComponent],
+  imports: [ReactiveFormsModule, RouterLink, ErrorBannerComponent, LoaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './login.page.scss',
   template: `
     <div class="auth-split">
       <aside class="auth-visual" aria-label="Identidad Iglesia Bautista Soberano Señor">
@@ -23,7 +26,7 @@ import { ErrorBannerComponent } from '../../../shared/components/error-banner.co
         <div class="visual-scrim" aria-hidden="true"></div>
 
         <div class="visual-inner">
-          <a routerLink="/" class="back-link-glass">
+          <a routerLink="/" class="back-link-glass surface-glass">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
               <path d="M19 12H5m6 6-6-6 6-6" />
             </svg>
@@ -45,12 +48,35 @@ import { ErrorBannerComponent } from '../../../shared/components/error-banner.co
       </aside>
 
       <main class="auth-panel">
-        <a routerLink="/" class="back-link-mobile">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-            <path d="M19 12H5m6 6-6-6 6-6" />
-          </svg>
-          <span>Volver al inicio</span>
-        </a>
+        <div class="auth-topbar">
+          <a
+            routerLink="/"
+            class="back-link-mobile"
+            aria-label="Volver al inicio"
+            title="Volver al inicio">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" aria-hidden="true">
+              <path d="M19 12H5m6 6-6-6 6-6" />
+            </svg>
+          </a>
+
+          <button
+            type="button"
+            class="icon-btn"
+            (click)="themeService.toggle()"
+            [attr.aria-label]="themeService.theme() === 'light' ? 'Activar modo oscuro' : 'Activar modo claro'"
+            [attr.title]="themeService.theme() === 'light' ? 'Modo oscuro' : 'Modo claro'">
+            @if (themeService.theme() === 'light') {
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z" />
+              </svg>
+            } @else {
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41" />
+              </svg>
+            }
+          </button>
+        </div>
 
         <section class="auth-form-shell" aria-labelledby="login-heading">
           <div class="auth-header">
@@ -58,8 +84,8 @@ import { ErrorBannerComponent } from '../../../shared/components/error-banner.co
               class="auth-logo"
               src="/images/brand/logo.webp"
               alt="Logo oficial Iglesia Bautista Soberano Señor (IBSS)"
-              width="62"
-              height="74"
+              width="58"
+              height="68"
               decoding="async" />
             <h1 id="login-heading" class="auth-title">Iniciar sesión</h1>
             <p class="auth-subtitle">Accede a tus ministerios asignados en IBSS.</p>
@@ -67,32 +93,62 @@ import { ErrorBannerComponent } from '../../../shared/components/error-banner.co
 
           <app-error-banner [message]="errorMessage()" />
 
-          <form [formGroup]="form" (ngSubmit)="submit()" class="form-stack">
+          <form [formGroup]="form" (ngSubmit)="submit()" class="form-stack" novalidate>
             <div class="field">
               <label for="email">Correo electrónico</label>
               <input
                 id="email"
                 type="email"
+                class="auth-input"
                 formControlName="email"
-                autocomplete="email webauthn"
-                placeholder="iglesia@laibss.com" />
+                autocomplete="email webauthn" />
+              @if (form.controls.email.touched && form.controls.email.invalid) {
+                <span class="field-error" role="alert">Ingresa un correo electrónico válido.</span>
+              }
             </div>
 
             <div class="field">
               <label for="password">Contraseña</label>
-              <input
-                id="password"
-                type="password"
-                formControlName="password"
-                autocomplete="current-password"
-                placeholder="••••••••" />
+              <div class="password-wrap">
+                <input
+                  id="password"
+                  [type]="showPassword() ? 'text' : 'password'"
+                  class="auth-input"
+                  formControlName="password"
+                  autocomplete="current-password" />
+                <button
+                  type="button"
+                  class="password-toggle"
+                  (click)="showPassword.set(!showPassword())"
+                  [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+                  [attr.aria-pressed]="showPassword()">
+                  @if (showPassword()) {
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+                      <path d="m1 1 22 22" />
+                    </svg>
+                  } @else {
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
+                  }
+                </button>
+              </div>
+              @if (form.controls.password.touched && form.controls.password.invalid) {
+                <span class="field-error" role="alert">Ingresa tu contraseña.</span>
+              }
             </div>
 
             <button
               type="submit"
               class="btn btn-primary auth-submit"
-              [disabled]="form.invalid || submitting() || passkeySubmitting()">
-              {{ submitting() ? 'Ingresando...' : 'Iniciar sesión' }}
+              [disabled]="submitting() || passkeySubmitting()">
+              @if (submitting()) {
+                <app-loader mode="inline" size="xs" tone="inherit" label="Ingresando..." />
+              } @else {
+                Iniciar sesión
+              }
             </button>
           </form>
 
@@ -106,271 +162,30 @@ import { ErrorBannerComponent } from '../../../shared/components/error-banner.co
               class="btn btn-secondary passkey-btn"
               [disabled]="submitting() || passkeySubmitting()"
               (click)="loginWithPasskey()">
-              <svg class="passkey-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-                <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4" />
-                <path d="M14 13.12c0 2.38 0 6.38-1 8.88" />
-                <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02" />
-                <path d="M2 12a10 10 0 0 1 18-6" />
-                <path d="M2 16h.01" />
-                <path d="M21.8 16c.2-2 .13-5.35 0-6" />
-                <path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2" />
-                <path d="M8.65 22c.21-.66.45-1.32.57-2" />
-                <path d="M9 6.8a6 6 0 0 1 9 5.2v2" />
-              </svg>
-              <span>{{ passkeySubmitting() ? 'Verificando biometría...' : 'Ingresar con huella o llave de acceso' }}</span>
+              @if (passkeySubmitting()) {
+                <app-loader mode="inline" size="xs" tone="inherit" label="Verificando biometría..." />
+              } @else {
+                <svg class="passkey-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                  <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4" />
+                  <path d="M14 13.12c0 2.38 0 6.38-1 8.88" />
+                  <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02" />
+                  <path d="M2 12a10 10 0 0 1 18-6" />
+                  <path d="M2 16h.01" />
+                  <path d="M21.8 16c.2-2 .13-5.35 0-6" />
+                  <path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2" />
+                  <path d="M8.65 22c.21-.66.45-1.32.57-2" />
+                  <path d="M9 6.8a6 6 0 0 1 9 5.2v2" />
+                </svg>
+                <span>Ingresar con huella o llave de acceso</span>
+              }
             </button>
           }
         </section>
+
+        <p class="auth-footer-note">Iglesia Bautista Soberano Señor · Acceso para servidores</p>
       </main>
     </div>
-  `,
-  styles: [`
-    .auth-split {
-      display: grid;
-      grid-template-columns: minmax(0, 1.15fr) minmax(420px, 0.85fr);
-      min-height: 100vh;
-      background-color: var(--surface-card);
-    }
-
-    .auth-visual {
-      position: relative;
-      overflow: hidden;
-      background-color: var(--surface-sidebar);
-      color: var(--brand-white);
-      display: flex;
-    }
-
-    .visual-image {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      object-position: center 40%;
-    }
-
-    .visual-scrim {
-      position: absolute;
-      inset: 0;
-      background:
-        linear-gradient(
-          to top,
-          rgba(var(--scrim-rgb), 0.92) 0%,
-          rgba(var(--scrim-rgb), 0.56) 44%,
-          rgba(var(--scrim-rgb), 0.24) 100%
-        ),
-        linear-gradient(
-          to right,
-          rgba(var(--scrim-rgb), 0.45) 0%,
-          transparent 65%
-        );
-    }
-
-    .visual-inner {
-      position: relative;
-      z-index: 1;
-      width: 100%;
-      padding: clamp(2rem, 4vw, 3.25rem);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      align-items: flex-start;
-    }
-
-    .back-link-glass,
-    .back-link-mobile {
-      display: inline-flex;
-      align-items: center;
-      gap: var(--space-2);
-      padding: 0.5rem 1.05rem;
-      border-radius: var(--radius-pill);
-      font-family: var(--font-heading);
-      font-size: 0.8rem;
-      font-weight: 600;
-      text-decoration: none;
-      transition: background-color var(--transition-fast), border-color var(--transition-fast);
-    }
-
-    .back-link-glass {
-      color: var(--brand-white);
-      background-color: rgba(255, 255, 255, 0.10);
-      border: 1px solid rgba(255, 255, 255, 0.24);
-      backdrop-filter: blur(10px);
-    }
-
-    .back-link-glass:hover {
-      background-color: rgba(255, 255, 255, 0.18);
-      border-color: rgba(255, 255, 255, 0.40);
-      color: var(--brand-white);
-    }
-
-    .back-link-glass svg,
-    .back-link-mobile svg {
-      width: 16px;
-      height: 16px;
-    }
-
-    .visual-copy {
-      max-width: 520px;
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-3);
-    }
-
-    .visual-eyebrow {
-      font-family: var(--font-heading);
-      font-size: 0.72rem;
-      font-weight: 700;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--brand-gold);
-    }
-
-    .visual-heading {
-      display: flex;
-      flex-direction: column;
-      gap: 0.12rem;
-      font-size: clamp(2rem, 3.2vw, 2.85rem);
-      font-weight: 700;
-      line-height: 1.08;
-      color: var(--brand-white);
-      letter-spacing: -0.025em;
-      text-shadow: 0 2px 20px rgba(0, 0, 0, 0.35);
-    }
-
-    .visual-accent {
-      font-style: italic;
-      font-weight: 500;
-      color: var(--brand-gold);
-    }
-
-    .visual-text {
-      font-size: 0.95rem;
-      line-height: 1.65;
-      color: rgba(255, 255, 255, 0.84);
-      max-width: 44ch;
-    }
-
-    .auth-panel {
-      position: relative;
-      display: grid;
-      place-items: center;
-      padding: clamp(2rem, 5vw, 3.5rem) clamp(1.5rem, 4vw, 3rem);
-      background-color: var(--surface-card);
-      border-left: 1px solid var(--border-subtle);
-    }
-
-    .back-link-mobile {
-      display: none;
-      position: absolute;
-      top: var(--space-5);
-      left: var(--space-5);
-      border: 1px solid var(--border-subtle);
-      background-color: var(--surface-card);
-      color: var(--text-primary);
-    }
-
-    .back-link-mobile:hover {
-      background-color: var(--surface-elevated);
-      border-color: var(--border-strong);
-    }
-
-    .auth-form-shell {
-      width: 100%;
-      max-width: 380px;
-    }
-
-    .auth-header {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      margin-bottom: var(--space-6);
-    }
-
-    .auth-logo {
-      height: 68px;
-      width: auto;
-      object-fit: contain;
-      margin-bottom: var(--space-4);
-    }
-
-    .auth-title {
-      margin: 0;
-      font-size: 1.65rem;
-      font-weight: 700;
-      color: var(--text-primary);
-    }
-
-    .auth-subtitle {
-      margin: var(--space-1) 0 0;
-      color: var(--text-secondary);
-      font-size: 0.92rem;
-    }
-
-    .auth-submit {
-      width: 100%;
-      padding: 0.7rem 1.4rem;
-      margin-top: var(--space-1);
-    }
-
-    .passkey-btn {
-      width: 100%;
-      padding: 0.68rem 1.4rem;
-    }
-
-    .passkey-icon {
-      width: 18px;
-      height: 18px;
-      flex-shrink: 0;
-    }
-
-    .auth-divider {
-      display: flex;
-      align-items: center;
-      gap: var(--space-3);
-      margin: var(--space-5) 0;
-      color: var(--text-secondary);
-      font-size: 0.78rem;
-    }
-
-    .auth-divider::before,
-    .auth-divider::after {
-      content: '';
-      flex: 1;
-      height: 1px;
-      background-color: var(--border-subtle);
-    }
-
-    @media (max-width: 960px) {
-      .auth-split {
-        grid-template-columns: 1fr;
-        background-color: var(--surface-canvas);
-      }
-
-      .auth-visual {
-        display: none;
-      }
-
-      .auth-panel {
-        border-left: 0;
-        background-color: var(--surface-canvas);
-        padding-top: calc(var(--space-8) * 2.2);
-      }
-
-      .back-link-mobile {
-        display: inline-flex;
-      }
-
-      .auth-form-shell {
-        background-color: var(--surface-card);
-        border: 1px solid var(--border-subtle);
-        border-radius: var(--radius-xl);
-        box-shadow: var(--shadow-sm);
-        padding: var(--space-6);
-        max-width: 420px;
-      }
-    }
-  `]
+  `
 })
 export class LoginPageComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
@@ -379,9 +194,12 @@ export class LoginPageComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
+  protected readonly themeService = inject(ThemeService);
+
   private conditionalAbortController: AbortController | null = null;
 
   protected readonly passkeySupported = this.webAuthnService.isSupported();
+  protected readonly showPassword = signal(false);
   protected readonly submitting = signal(false);
   protected readonly passkeySubmitting = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
@@ -397,7 +215,12 @@ export class LoginPageComponent implements OnInit {
   }
 
   protected submit(): void {
-    if (this.form.invalid || this.submitting() || this.passkeySubmitting()) {
+    if (this.submitting() || this.passkeySubmitting()) {
+      return;
+    }
+
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
       return;
     }
 

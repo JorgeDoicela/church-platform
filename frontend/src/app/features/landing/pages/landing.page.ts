@@ -36,6 +36,7 @@ import { DEFAULT_LANDING_CONTENT } from '../data/landing.content';
       [items]="navItems"
       behavior="smart-hide"
       [compactOnScroll]="true"
+      maxWidth="calc(var(--public-container-max) + 2 * var(--public-section-x))"
       [theme]="themeService.theme()"
       (themeToggle)="themeService.toggle()">
       @if (authService.isAuthenticated()) {
@@ -48,32 +49,32 @@ import { DEFAULT_LANDING_CONTENT } from '../data/landing.content';
     <main>
       <app-landing-hero [slides]="content().heroSlides" />
 
-      <section id="involucrate" class="section section-white" aria-labelledby="involvement-heading">
-        <div class="container stack-lg">
-          <div class="section-header-center">
-            <h2 id="involvement-heading" class="section-heading">{{ content().involvementTitle }}</h2>
-            <p class="section-subtitle">{{ content().involvementSubtitle }}</p>
+      <section id="involucrate" class="public-section public-section-white" aria-labelledby="involvement-heading">
+        <div class="public-container stack-lg">
+          <div class="public-section-header">
+            <h2 id="involvement-heading" class="public-heading">{{ content().involvementTitle }}</h2>
+            <p class="public-subtitle">{{ content().involvementSubtitle }}</p>
           </div>
           <app-involvement-cards [cards]="content().involvementCards" />
         </div>
       </section>
 
-      <section id="ultimo-sermon" class="section section-tinted" aria-labelledby="featured-sermon-heading">
-        <div class="container stack-lg">
-          <div class="section-header-center">
-            <span class="section-eyebrow">{{ content().featuredSermonEyebrow }}</span>
-            <h2 id="featured-sermon-heading" class="section-heading">{{ content().featuredSermonHeading }}</h2>
+      <section id="ultimo-sermon" class="public-section public-section-tinted" aria-labelledby="featured-sermon-heading">
+        <div class="public-container stack-lg">
+          <div class="public-section-header">
+            <span class="public-eyebrow">{{ content().featuredSermonEyebrow }}</span>
+            <h2 id="featured-sermon-heading" class="public-heading">{{ content().featuredSermonHeading }}</h2>
           </div>
           <app-featured-sermon-card [sermon]="content().featuredSermon" />
         </div>
       </section>
 
-      <section id="eventos" class="section section-white" aria-labelledby="events-heading">
-        <div class="container stack-lg">
-          <div class="section-header-center">
-            <span class="section-eyebrow">{{ content().eventsEyebrow }}</span>
-            <h2 id="events-heading" class="section-heading">{{ content().eventsHeading }}</h2>
-            <p class="section-subtitle">{{ content().eventsSubtitle }}</p>
+      <section id="eventos" class="public-section public-section-white" aria-labelledby="events-heading">
+        <div class="public-container stack-lg">
+          <div class="public-section-header">
+            <span class="public-eyebrow">{{ content().eventsEyebrow }}</span>
+            <h2 id="events-heading" class="public-heading">{{ content().eventsHeading }}</h2>
+            <p class="public-subtitle">{{ content().eventsSubtitle }}</p>
           </div>
           <app-events-grid [events]="content().events" />
         </div>
@@ -84,79 +85,30 @@ import { DEFAULT_LANDING_CONTENT } from '../data/landing.content';
         [attribution]="content().quoteAttribution"
         [backgroundUrl]="content().quoteBackgroundUrl" />
 
-      <section id="sermones" class="section section-tinted" aria-labelledby="recent-heading">
-        <div class="container stack-lg">
-          <div class="section-header-center">
-            <span class="section-eyebrow">ENSEÑANZA BÍBLICA</span>
-            <h2 id="recent-heading" class="section-heading">Nuestros sermones recientes</h2>
+      <section id="sermones" class="public-section public-section-tinted" aria-labelledby="recent-heading">
+        <div class="public-container stack-lg">
+          <div class="public-section-header">
+            <span class="public-eyebrow">ENSEÑANZA BÍBLICA</span>
+            <h2 id="recent-heading" class="public-heading">Nuestros sermones recientes</h2>
           </div>
           <app-recent-sermons-grid [sermons]="content().recentSermons" />
         </div>
       </section>
 
-      <section id="visitanos" class="section section-white" aria-labelledby="visit-heading">
-        <div class="container">
+      <section id="visitanos" class="public-section public-section-white" aria-labelledby="visit-heading">
+        <div class="public-container">
           <app-visit-section [info]="content().visitInfo" />
         </div>
       </section>
     </main>
 
     <app-landing-footer
+      [churchShortName]="content().churchShortName"
       [churchName]="content().churchFullName"
       [address]="content().visitInfo.address"
+      [mapsUrl]="content().visitInfo.mapsUrl"
       [serviceTimes]="content().serviceTimes" />
-  `,
-  styles: [`
-    .section {
-      padding: clamp(3.5rem, 6vw, 5.5rem) clamp(1.25rem, 3.5vw, 3.5rem);
-    }
-
-    .section-white {
-      background-color: var(--surface-card);
-    }
-
-    .section-tinted {
-      background-color: var(--surface-canvas);
-    }
-
-    .container {
-      width: 100%;
-      max-width: 1280px;
-      margin: 0 auto;
-    }
-
-    .section-header-center {
-      max-width: 680px;
-      margin: 0 auto;
-      text-align: center;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: var(--space-2);
-    }
-
-    .section-eyebrow {
-      font-family: var(--font-heading);
-      font-size: 0.74rem;
-      font-weight: 700;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: var(--status-warning-text);
-    }
-
-    .section-heading {
-      font-size: clamp(1.75rem, 3vw, 2.35rem);
-      color: var(--text-primary);
-      letter-spacing: -0.02em;
-    }
-
-    .section-subtitle {
-      color: var(--text-secondary);
-      font-size: 1rem;
-      font-weight: 300;
-      line-height: 1.7;
-    }
-  `]
+  `
 })
 export class LandingPageComponent {
   protected readonly authService = inject(AuthService);
@@ -178,6 +130,6 @@ export class LandingPageComponent {
     { id: 'eventos', kind: 'anchor', label: 'Eventos', href: '#eventos' },
     { id: 'sermones', kind: 'anchor', label: 'Sermones', href: '#sermones' },
     { id: 'visitanos', kind: 'anchor', label: 'Visítanos', href: '#visitanos' },
-    { id: 'en-vivo', kind: 'anchor', label: 'En vivo', href: '#ultimo-sermon', indicator: 'live', emphasized: true }
+    { id: 'en-vivo', kind: 'anchor', label: 'En vivo', href: '#ultimo-sermon', emphasized: true }
   ];
 }

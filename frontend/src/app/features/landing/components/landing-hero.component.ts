@@ -19,10 +19,15 @@ import { HeroSlide } from '../models/landing.models';
     @if (activeSlide(); as slide) {
       <section
         class="hero"
+        [class.is-dragging]="isDragging()"
         aria-roledescription="carousel"
         aria-label="Destacados principales"
         (pointerenter)="paused.set(true)"
-        (pointerleave)="paused.set(false)"
+        (pointerleave)="onPointerLeave()"
+        (pointerdown)="onPointerDown($event)"
+        (pointermove)="onPointerMove($event)"
+        (pointerup)="onPointerUp($event)"
+        (pointercancel)="resetDrag()"
         (focusin)="paused.set(true)"
         (focusout)="paused.set(false)">
         @for (item of slides(); track item.id; let idx = $index) {
@@ -33,6 +38,7 @@ import { HeroSlide } from '../models/landing.models';
             [style.object-position]="item.imagePosition ?? 'center 30%'"
             alt=""
             aria-hidden="true"
+            draggable="false"
             decoding="async" />
         }
 
@@ -62,44 +68,6 @@ import { HeroSlide } from '../models/landing.models';
                 }
               </div>
             </div>
-
-            @if (slides().length > 1) {
-              <div class="hero-controls">
-                <button
-                  type="button"
-                  class="slide-arrow"
-                  aria-label="Diapositiva anterior"
-                  (click)="prev()">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                    <path d="m15 18-6-6 6-6" />
-                  </svg>
-                </button>
-
-                <div class="slide-dots" role="tablist" aria-label="Seleccionar diapositiva">
-                  @for (item of slides(); track item.id; let idx = $index) {
-                    <button
-                      type="button"
-                      role="tab"
-                      class="slide-dot"
-                      [class.is-active]="idx === currentIndex()"
-                      [attr.aria-selected]="idx === currentIndex()"
-                      [attr.aria-label]="'Ir a diapositiva ' + (idx + 1) + ': ' + item.title"
-                      (click)="goTo(idx)">
-                    </button>
-                  }
-                </div>
-
-                <button
-                  type="button"
-                  class="slide-arrow"
-                  aria-label="Siguiente diapositiva"
-                  (click)="next()">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                    <path d="m9 18 6-6-6-6" />
-                  </svg>
-                </button>
-              </div>
-            }
           </div>
         </div>
       </section>
@@ -114,6 +82,13 @@ import { HeroSlide } from '../models/landing.models';
       overflow: hidden;
       background-color: var(--surface-sidebar);
       color: var(--brand-white);
+      touch-action: pan-y;
+      cursor: grab;
+    }
+
+    .hero.is-dragging {
+      cursor: grabbing;
+      user-select: none;
     }
 
     .hero-image {
@@ -227,18 +202,6 @@ import { HeroSlide } from '../models/landing.models';
       height: 16px;
     }
 
-    .hero-controls {
-      display: inline-flex;
-      align-items: center;
-      gap: var(--space-3);
-      flex-shrink: 0;
-      padding: 0.35rem 0.5rem;
-      border-radius: var(--radius-pill);
-      background-color: rgba(var(--scrim-rgb), 0.48);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      backdrop-filter: blur(10px);
-    }
-
     @media (max-width: 860px) {
       .hero-bottom-bar {
         flex-direction: column;
@@ -246,54 +209,8 @@ import { HeroSlide } from '../models/landing.models';
       }
     }
 
-    .slide-arrow {
-      width: 30px;
-      height: 30px;
-      border-radius: var(--radius-pill);
-      border: 0;
-      background: transparent;
-      color: rgba(255, 255, 255, 0.8);
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-      transition: background-color var(--transition-fast), color var(--transition-fast);
-    }
-
-    .slide-arrow:hover {
-      background-color: rgba(255, 255, 255, 0.16);
-      color: var(--brand-white);
-    }
-
-    .slide-arrow svg {
-      width: 16px;
-      height: 16px;
-    }
-
-    .slide-dots {
-      display: flex;
-      align-items: center;
-      gap: var(--space-2);
-    }
-
-    .slide-dot {
-      width: 8px;
-      height: 8px;
-      padding: 0;
-      border: 0;
-      border-radius: var(--radius-pill);
-      background-color: rgba(255, 255, 255, 0.38);
-      cursor: pointer;
-      transition: width var(--transition-fast), background-color var(--transition-fast);
-    }
-
-    .slide-dot.is-active {
-      width: 26px;
-      background-color: var(--brand-gold);
-    }
-
     @media (prefers-reduced-motion: reduce) {
-      .hero-image,
-      .slide-dot {
+      .hero-image {
         transition: none;
       }
     }
@@ -303,10 +220,15 @@ export class LandingHeroComponent {
   private readonly platformId = inject(PLATFORM_ID);
 
   readonly slides = input.required<readonly HeroSlide[]>();
-  readonly autoPlayMs = input(7000);
+  readonly autoPlayMs = input(4500);
 
   protected readonly currentIndex = signal(0);
   protected readonly paused = signal(false);
+  protected readonly isDragging = signal(false);
+
+  private activePointerId: number | null = null;
+  private dragStartX = 0;
+  private dragStartY = 0;
 
   protected readonly activeSlide = computed<HeroSlide | null>(() => {
     const list = this.slides();
@@ -340,21 +262,69 @@ export class LandingHeroComponent {
     });
   }
 
-  protected next(): void {
-    const count = this.slides().length;
-    if (count > 0) {
-      this.currentIndex.update((i) => (i + 1) % count);
+  protected onPointerDown(event: PointerEvent): void {
+    if (this.slides().length <= 1 || (event.pointerType === 'mouse' && event.button !== 0)) {
+      return;
+    }
+
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('a, button')) {
+      return;
+    }
+
+    this.activePointerId = event.pointerId;
+    this.dragStartX = event.clientX;
+    this.dragStartY = event.clientY;
+    this.paused.set(true);
+  }
+
+  protected onPointerMove(event: PointerEvent): void {
+    if (this.activePointerId !== event.pointerId) {
+      return;
+    }
+
+    const deltaX = event.clientX - this.dragStartX;
+    const deltaY = event.clientY - this.dragStartY;
+
+    if (!this.isDragging()) {
+      if (Math.abs(deltaX) < 10 || Math.abs(deltaX) <= Math.abs(deltaY)) {
+        return;
+      }
+      this.isDragging.set(true);
+      (event.currentTarget as HTMLElement | null)?.setPointerCapture?.(event.pointerId);
     }
   }
 
-  protected prev(): void {
+  protected onPointerUp(event: PointerEvent): void {
+    if (this.activePointerId !== event.pointerId) {
+      return;
+    }
+
+    const deltaX = event.clientX - this.dragStartX;
     const count = this.slides().length;
-    if (count > 0) {
-      this.currentIndex.update((i) => (i - 1 + count) % count);
+    if (this.isDragging() && count > 1 && Math.abs(deltaX) >= 48) {
+      if (deltaX < 0) {
+        this.currentIndex.update((i) => (i + 1) % count);
+      } else {
+        this.currentIndex.update((i) => (i - 1 + count) % count);
+      }
+    }
+
+    this.resetDrag();
+    if (event.pointerType !== 'mouse') {
+      this.paused.set(false);
     }
   }
 
-  protected goTo(index: number): void {
-    this.currentIndex.set(index);
+  protected onPointerLeave(): void {
+    this.paused.set(false);
+    if (!this.isDragging()) {
+      this.resetDrag();
+    }
+  }
+
+  protected resetDrag(): void {
+    this.activePointerId = null;
+    this.isDragging.set(false);
   }
 }

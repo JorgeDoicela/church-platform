@@ -47,8 +47,8 @@ Todos los estilos compartidos viven centralizados y sincronizados en parciales S
 | `_fonts.scss` | Carga local de `Montserrat Variable`, `Inter Variable` y `@font-face` de `Shelley Script` |
 | `_tokens.scss` | **Única fuente de verdad** para colores de marca, superficies claro/oscuro, tipografía, espaciados, radios y sombras |
 | `_base.scss` | Reset, tipografía base (`h1`–`h6`, `.eyebrow`, `.text-muted`, `.mono`, `.font-heading`, `.font-script`) y `:focus-visible` |
-| `_components.scss` | Clases globales sincronizadas: `.card`, `.btn`, `.btn-primary`, `.btn-secondary`, `.btn-gold`, `.btn-outline-light`, `.btn-sm`, `.form-stack`, `.field`, `.input`, `.checkbox-row`, `.badge*`, `.tabs`/`.tab`, `.progress-track`/`.progress-fill`, `.alert-error`, `.empty-state-box`, `.list-row` |
-| `_layout.scss` | Primitivas globales responsivas: `.stack-sm`, `.stack`, `.stack-lg`, `.grid-2`, `.grid-3`, `.grid-4` |
+| `_components.scss` | Clases globales sincronizadas: `.card`, `.btn`, `.btn-primary`, `.btn-secondary`, `.btn-gold`, `.btn-outline-light`, `.btn-sm`, `.form-stack`, `.field`, `.input`, `.checkbox-row`, `.badge*`, `.tabs`/`.tab`, `.progress-track`/`.progress-fill`, `.alert-error`, `.empty-state-box`, `.list-row`, `.surface-glass`, `.surface-glass-card`, `.glass-icon` |
+| `_layout.scss` | Primitivas globales responsivas: `.stack-sm`, `.stack`, `.stack-lg`, `.grid-2`, `.grid-3`, `.grid-4` y layout público reutilizable (`.public-section`, `.public-section-white`, `.public-section-tinted`, `.public-container`, `.public-container-wide`, `.public-section-header`, `.public-eyebrow`, `.public-heading`, `.public-subtitle`) |
 
 > Los componentes solo declaran estilos locales cuando necesitan un layout único de esa vista; prohibido duplicar estilos de botones, cards, inputs, badges, tabs o grillas dentro de componentes.
 
@@ -70,6 +70,8 @@ Queda prohibido usar colores arbitrarios o `!important` dentro de componentes. T
 | Tipografía | `--font-heading`, `--font-sans`, `--font-script`, `--font-mono` | `'Montserrat Variable'`, `'Inter Variable'`, `'Shelley Script'`, `monospace` | Encabezados/botones, cuerpo/formularios, acentos ceremoniales y datos técnicos |
 | Radios | `--radius-sm`, `--radius-md`, `--radius-lg`, `--radius-xl`, `--radius-pill` | `8px`, `14px`, `20px`, `28px`, `9999px` | Elementos compactos, inputs/filas, tarjetas, contenedores destacados y botones/badges/iconos circulares |
 | Sombras | `--shadow-sm`, `--shadow-md` | Difusas en base `#071a3f` (6%-10% opacidad) | Elevación sutil de tarjetas y paneles |
+| Glassmorphism | `--glass-bg`, `--glass-bg-hover`, `--glass-border`, `--glass-blur`, `--glass-surface-bg`, `--glass-surface-blur` | `rgba(255,255,255,0.14)`, `blur(8px)` / `color-mix(--surface-card, 92%)`, `blur(12px)` | Superficies translúcidas sobre fotografías, banners oscuros y paneles flotantes |
+| Layout público | `--public-container-max`, `--public-container-wide`, `--public-section-y`, `--public-section-x` | `1580px`, `1720px`, `clamp(3.5rem, 6vw, 5.5rem)`, `clamp(1.25rem, 2.5vw, 2.5rem)` | Contenedores y espaciado horizontal/vertical compartidos por todas las páginas públicas |
 
 ### Modo Oscuro (`[data-theme='dark']`)
 Se construye sobre `#071a3f` y un fondo más profundo (`#041029`), usando `#73c6f0` como acento interactivo principal, `#d9b158` como acento cálido destacado y `#ffffff` para texto principal.
@@ -92,7 +94,14 @@ Se construye sobre `#071a3f` y un fondo más profundo (`#041029`), usando `#73c6
 - **Eyebrow / Subtítulo:** Mayúsculas, `font-size: 0.75rem`, `font-weight: 700`, `letter-spacing: 0.08em`.
 - **Tarjeta Destacada (Split 2 columnas):** Radio amplio (`--radius-xl`), columna izquierda con badge pill (`#071a3f` texto `#ffffff` o `#d9b158` texto `#071a3f`) + fecha + título + resumen + botones pill; columna derecha con media 16:9, botón Play circular y sombra `--shadow-md`.
 - **Grilla de Tarjetas (3 columnas):** Radio generoso (`--radius-lg`), imagen superior 16:9, cuerpo limpio, divisor inferior sutil y pie con metadatos + acción textual (`Ver detalle →`).
-- **Componentes obligatorios en `shared/components/`:** `<app-top-navbar>`, `<app-page-header>`, `<app-scroll-area>`, `<app-status-badge>`, `<app-empty-state>`, `<app-error-banner>`.
+- **Componentes obligatorios en `shared/components/`:** `<app-top-navbar>`, `<app-page-header>`, `<app-scroll-area>`, `<app-status-badge>`, `<app-empty-state>`, `<app-error-banner>`, `<app-loader>`.
+  - `<app-loader>` (barras armónicas pill): soporta `mode` (`'inline' | 'block' | 'container' | 'fullscreen'`), `size` (`'xs' | 'sm' | 'md' | 'lg'`), `tone` (`'brand' | 'primary' | 'light' | 'inherit'`), `label`, `sublabel`, `backdrop` y `card`. Usar `size="xs" tone="inherit"` dentro de botones, `mode="block"` en secciones, `mode="container"` sobre tarjetas/tablas con `position: relative`, y `mode="fullscreen" size="lg"` para cargas globales.
+
+### 4.3 Superficies y Cápsulas Glass (Glassmorphism)
+- **Superficie glass sobre foto o fondo oscuro (`.surface-glass`):** Usa `--glass-bg`, `--glass-border` y `backdrop-filter: blur(var(--glass-blur))` con texto/iconos en `#ffffff`. Ideal para badges sobre fotografía, controles de carrusel o pills flotantes sobre banners oscuros.
+- **Cápsula circular de icono (`.glass-icon`):** Círculo de `46px` (`border-radius: var(--radius-pill)`) con efecto glass para alojar iconos SVG de `20px` sobre tarjetas fotográficas o encabezados inmersivos.
+- **Tarjeta flotante glass (`.surface-glass-card`):** Usa `--glass-surface-bg` (`color-mix` al 92% de `--surface-card`) y `--glass-surface-blur` (`12px`) con borde `--border-subtle` y `--shadow-md`. Indicada para paneles superpuestos sobre mapas o medios donde el texto debe mantener contraste WCAG AA tanto en modo claro como en modo oscuro.
+- **Criterio de moderación y contraste:** Usar superficies glass de forma selectiva y solo donde aporten legibilidad o jerarquía real sobre medios complejos (fotografías con *scrim* oscuro, banners `--brand-navy` o mapas). **No abusar del efecto** ni aplicarlo en tarjetas estándar, formularios, tablas o fondos claros planos, donde resta contraste y recarga la estética editorial limpia.
 
 ---
 

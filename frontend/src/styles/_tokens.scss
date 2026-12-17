@@ -56,6 +56,12 @@
   --space-6: 1.5rem;
   --space-8: 2rem;
 
+  /* Public Layout */
+  --public-container-max: 1580px;
+  --public-container-wide: 1720px;
+  --public-section-y: clamp(3.5rem, 6vw, 5.5rem);
+  --public-section-x: clamp(1.25rem, 2.5vw, 2.5rem);
+
   /* Radii & Shadows */
   --radius-sm: 0.5rem;
   --radius-md: 0.875rem;
@@ -67,6 +73,14 @@
 
   /* Motion */
   --transition-fast: 180ms ease;
+
+  /* Glassmorphism (Frosted Glass) */
+  --glass-bg: rgba(255, 255, 255, 0.14);
+  --glass-bg-hover: rgba(255, 255, 255, 0.24);
+  --glass-border: rgba(255, 255, 255, 0.22);
+  --glass-blur: 8px;
+  --glass-surface-bg: color-mix(in srgb, var(--surface-card) 92%, transparent);
+  --glass-surface-blur: 12px;
 
   /* Scrollbar */
   --scrollbar-size: 6px;

@@ -186,11 +186,9 @@ export const DEFAULT_LANDING_CONTENT: ChurchLandingContent = {
     mapsUrl: 'https://maps.app.goo.gl/rHErApan2rfUk6YG8',
     directionsUrl: 'https://www.google.com/maps/dir/?api=1&destination=-0.3262868,-78.5592133',
     mapEmbedUrl:
-      'https://maps.google.com/maps?q=Iglesia+Bautista+Soberano+Se%C3%B1or,@-0.3262868,-78.5592133&hl=es&z=17&output=embed',
+      'https://maps.google.com/maps?q=Iglesia+Bautista+Soberano+Se%C3%B1or,@-0.3262868,-78.5592133&hl=es&z=15&output=embed',
     coordinatesText: '-0.3263, -78.5592',
     scheduleSummary: 'Domingos 8:00 AM y 11:00 AM · Miércoles 7:30 PM',
-    phone: '+593 00 000 0000',
-    email: 'contacto@ibss.org',
     mapCoordinatesLabel: 'Templo Principal · Guamaní - Cornejo'
   },
   serviceTimes: [

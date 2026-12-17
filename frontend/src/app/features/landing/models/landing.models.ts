@@ -61,8 +61,6 @@ export interface VisitInfo {
   readonly mapEmbedUrl?: string;
   readonly coordinatesText?: string;
   readonly scheduleSummary: string;
-  readonly phone: string;
-  readonly email: string;
   readonly mapCoordinatesLabel: string;
 }
 
