@@ -21,7 +21,7 @@
 flowchart LR
     subgraph Client ["Frontend (Angular 21 - Feature-Based)"]
         Landing["Feature: Landing Pública (/)"]
-        LiveUI["Feature: Visor En Vivo (/en-vivo)"]
+        LiveUI["Feature: Visor En Vivo (/envivo)"]
         Shell["Core Shell + RBAC Guards"]
         SecurityUI["Feature: Security / Passkeys (/security)"]
         CommsUI["Feature: Communications (/communications)"]

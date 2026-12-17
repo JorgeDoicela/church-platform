@@ -25,7 +25,7 @@ describe('live-helpers.util', () => {
       description: 'Transmisión en vivo',
       startUtcIso: '2026-12-20T16:00:00.000Z',
       durationMinutes: 90,
-      url: 'https://ibss.doicela.dev/en-vivo/culto-dominical'
+      url: 'https://ibss.doicela.dev/envivo/culto-dominical'
     });
 
     expect(ics).toContain('BEGIN:VCALENDAR');

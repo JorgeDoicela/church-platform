@@ -67,7 +67,7 @@ import {
           <article class="card kpi-card">
             <span class="eyebrow">ESPECTADORES ÚNICOS WEB</span>
             <strong class="kpi-value">{{ ov.totalWebUniqueViewers }}</strong>
-            <span class="kpi-sub">Sesiones anónimas en /en-vivo</span>
+            <span class="kpi-sub">Sesiones anónimas en /envivo</span>
           </article>
           <article class="card kpi-card">
             <span class="eyebrow">PICO CONCURRENTE MÁXIMO</span>
@@ -182,7 +182,7 @@ import {
           </article>
 
           <article class="card stack-sm">
-            <h3 class="panel-title">Dispositivos en /en-vivo</h3>
+            <h3 class="panel-title">Dispositivos en /envivo</h3>
             @for (dev of s.deviceBreakdown; track dev.deviceType) {
               <div class="list-row split-row">
                 <span>{{ dev.deviceType }}</span>

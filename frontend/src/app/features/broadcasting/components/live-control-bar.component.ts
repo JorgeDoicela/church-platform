@@ -109,7 +109,7 @@ import { BroadcastStatus, LiveBroadcast } from '../models/broadcasting.models';
 
         <a
           class="btn btn-secondary btn-sm"
-          [routerLink]="['/en-vivo', broadcast().slug]"
+          [routerLink]="['/envivo', broadcast().slug]"
           target="_blank"
           rel="noopener noreferrer">
           Ver visor

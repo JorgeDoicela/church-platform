@@ -310,7 +310,7 @@ export class LiveOfflineHeroComponent {
       description: 'Transmisión en vivo de la Iglesia Bautista Soberano Señor.',
       startUtcIso: next.startUtc.toISOString(),
       durationMinutes: 90,
-      url: `${window.location.origin}/en-vivo`
+      url: `${window.location.origin}/envivo`
     });
 
     const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });

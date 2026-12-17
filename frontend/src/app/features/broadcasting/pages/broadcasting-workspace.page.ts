@@ -111,7 +111,7 @@ type WorkspaceView = 'broadcasts' | 'analytics' | 'prayers';
         } @else if (state.filteredBroadcasts().length === 0) {
           <app-empty-state
             title="No hay transmisiones en esta vista"
-            description="Crea una nueva transmisión y pega tus enlaces de YouTube, Facebook o TikTok para publicarla en /en-vivo." />
+            description="Crea una nueva transmisión y pega tus enlaces de YouTube, Facebook o TikTok para publicarla en /envivo." />
         } @else {
           @for (broadcast of state.filteredBroadcasts(); track broadcast.id) {
             <app-live-control-bar
@@ -300,7 +300,7 @@ export class BroadcastingWorkspacePageComponent implements OnInit {
   }
 
   protected onCopyPublicLink(slug: string): void {
-    const url = `${window.location.origin}/en-vivo/${slug}`;
+    const url = `${window.location.origin}/envivo/${slug}`;
     void navigator.clipboard?.writeText(url);
   }
 

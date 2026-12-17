@@ -2,13 +2,13 @@
 
 El soporte de transmisiones en vivo en el frontend se implementa mediante **dos features independientes** sin importaciones cruzadas, 100% Standalone, `ChangeDetectionStrategy.OnPush`, Zoneless y Signals nativos.
 
-## 1. Feature Pública `live` (`/en-vivo` y `/en-vivo/:slug`)
+## 1. Feature Pública `live` (`/envivo` y `/envivo/:slug`)
 
 Ubicación: `frontend/src/app/features/live/`.
 
 | Archivo | Responsabilidad |
 | :--- | :--- |
-| [live.routes.ts](../../frontend/src/app/features/live/live.routes.ts) | Rutas públicas lazy-loaded `/en-vivo` y `/en-vivo/:slug`. |
+| [live.routes.ts](../../frontend/src/app/features/live/live.routes.ts) | Rutas públicas lazy-loaded `/envivo` y `/envivo/:slug`. |
 | [live-watch.page.ts](../../frontend/src/app/features/live/pages/live-watch.page.ts) | Orquesta transmisión activa, cuenta regresiva, replay por slug, archivo y telemetría. |
 | [live-player.component.ts](../../frontend/src/app/features/live/components/live-player.component.ts) | Selector pill de plataformas, iframe sanitizado vía allowlist, chat en vivo opcional de YouTube, salto por capítulos (`startSeconds`) y tarjeta nativa para TikTok/Instagram Live. |
 | [live-countdown.component.ts](../../frontend/src/app/features/live/components/live-countdown.component.ts) | Cuenta regresiva reactiva, generación nativa de archivo `.ics` y acción de compartir. |
@@ -33,5 +33,5 @@ Ubicación: `frontend/src/app/features/broadcasting/`. Protegida por `authGuard`
 
 ## 3. Integración con la Portada Pública (`landing`)
 
-- El botón `En vivo` de [landing.page.ts](../../frontend/src/app/features/landing/pages/landing.page.ts) navega a `/en-vivo`.
+- El botón `En vivo` de [landing.page.ts](../../frontend/src/app/features/landing/pages/landing.page.ts) navega a `/envivo`.
 - La portada consulta `/api/public/broadcasts/archive?page=1&pageSize=4` al inicializarse para actualizar dinámicamente la última prédica y sermones recientes, manteniendo `DEFAULT_LANDING_CONTENT` como respaldo si aún no existen registros archivados.

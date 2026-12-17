@@ -224,7 +224,7 @@ export class LiveWatchPageComponent implements OnInit, OnDestroy {
 
   protected readonly navItems: readonly NavbarItem[] = [
     { id: 'inicio', kind: 'route', label: 'Inicio', route: '/' },
-    { id: 'en-vivo', kind: 'route', label: 'En vivo', route: '/en-vivo', emphasized: true }
+    { id: 'envivo', kind: 'route', label: 'En vivo', route: '/envivo', emphasized: true }
   ];
 
   ngOnInit(): void {

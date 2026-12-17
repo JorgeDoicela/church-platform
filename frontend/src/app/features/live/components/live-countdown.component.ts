@@ -180,7 +180,7 @@ export class LiveCountdownComponent {
       title: b.title,
       description: b.description,
       startUtcIso: b.scheduledStartUtc,
-      url: `${window.location.origin}/en-vivo/${b.slug}`
+      url: `${window.location.origin}/envivo/${b.slug}`
     });
 
     const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
@@ -195,7 +195,7 @@ export class LiveCountdownComponent {
 
   protected shareBroadcast(): void {
     const b = this.broadcast();
-    const url = `${window.location.origin}/en-vivo/${b.slug}`;
+    const url = `${window.location.origin}/envivo/${b.slug}`;
 
     if (navigator.share) {
       void navigator.share({ title: b.title, text: b.description || b.title, url });

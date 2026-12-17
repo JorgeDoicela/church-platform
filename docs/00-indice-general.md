@@ -34,7 +34,7 @@ Catálogo maestro de la documentación técnica de **Church Platform** bajo el e
 | :--- | :--- |
 | [01 - Módulo Comunicación UI](04-frontend-web/01-modulo-comunicacion-ui.md) | Rutas protegidas, servicios Signals, componentes presentacionales y sistema de diseño de la feature `communications`. |
 | [02 - Landing Pública, Auth y Seguridad UI](04-frontend-web/02-landing-y-seguridad-ui.md) | Portada pública (`/`), flujo de autenticación (`/auth/login`) y gestión de Passkeys (`/security`). |
-| [03 - Módulo Broadcasting y Visor En Vivo UI](04-frontend-web/03-modulo-broadcasting-y-live-ui.md) | Visor público `/en-vivo` (YouTube/Facebook/TikTok, `.ics`, oraciones), consola `/broadcasting` y dashboard SVG de analíticas. |
+| [03 - Módulo Broadcasting y Visor En Vivo UI](04-frontend-web/03-modulo-broadcasting-y-live-ui.md) | Visor público `/envivo` (YouTube/Facebook/TikTok, `.ics`, oraciones), consola `/broadcasting` y dashboard SVG de analíticas. |
 
 ## 05 - Despliegue y Operaciones
 

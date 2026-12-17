@@ -24,7 +24,7 @@ frontend/src/app/
 │   └── components/                  # TopNavbar, PageHeader, ScrollArea, StatusBadge, EmptyState, ErrorBanner
 └── features/                        # 1 carpeta aislada por ministerio/flujo (100% lazy-loaded)
     ├── landing/                     # Portada pública editorial en /
-    ├── live/                        # Visor público de transmisiones, archivo y oraciones en /en-vivo
+    ├── live/                        # Visor público de transmisiones, archivo y oraciones en /envivo
     ├── auth/                        # Flujo de inicio de sesión (contraseña y Passkeys)
     ├── security/                    # Gestión de Passkeys / biometría en /security
     ├── forbidden/                   # Pantalla 403

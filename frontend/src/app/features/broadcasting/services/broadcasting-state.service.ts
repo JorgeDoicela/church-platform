@@ -208,7 +208,7 @@ export class BroadcastingStateService {
       next: (updated) => {
         this.replaceInList(updated);
         this._saving.set(false);
-        this._notice.set('La transmisión está ahora EN VIVO en /en-vivo.');
+        this._notice.set('La transmisión está ahora EN VIVO en /envivo.');
       },
       error: (err: ProblemDetailsError) => {
         this._saving.set(false);

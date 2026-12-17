@@ -10,7 +10,7 @@ export const routes: Routes = [
     loadChildren: () => import('./features/landing/landing.routes').then((m) => m.LANDING_ROUTES)
   },
   {
-    path: 'en-vivo',
+    path: 'envivo',
     loadChildren: () => import('./features/live/live.routes').then((m) => m.LIVE_ROUTES)
   },
   {

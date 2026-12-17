@@ -50,7 +50,7 @@ import { PublicBroadcast } from '../models/live.models';
       <div class="grid-3">
         @for (item of items(); track item.id) {
           <article class="card archive-card">
-            <a class="thumb-link" [routerLink]="['/en-vivo', item.slug]">
+            <a class="thumb-link" [routerLink]="['/envivo', item.slug]">
               @if (item.thumbnailUrl) {
                 <img class="card-thumb" [src]="item.thumbnailUrl" [alt]="item.title" loading="lazy" />
               } @else {
@@ -69,7 +69,7 @@ import { PublicBroadcast } from '../models/live.models';
               </div>
 
               <h3 class="card-title">
-                <a [routerLink]="['/en-vivo', item.slug]">{{ item.title }}</a>
+                <a [routerLink]="['/envivo', item.slug]">{{ item.title }}</a>
               </h3>
 
               @if (item.description) {
@@ -84,7 +84,7 @@ import { PublicBroadcast } from '../models/live.models';
                   · {{ (item.endedAtUtc || item.actualStartUtc) | date: 'dd MMM yyyy' }}
                 }
               </span>
-              <a class="watch-link" [routerLink]="['/en-vivo', item.slug]">Ver replay →</a>
+              <a class="watch-link" [routerLink]="['/envivo', item.slug]">Ver replay →</a>
             </footer>
           </article>
         }

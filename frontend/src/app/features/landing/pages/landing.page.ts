@@ -204,10 +204,10 @@ export class LandingPageComponent implements OnInit {
     { id: 'sermones', kind: 'anchor', label: 'Sermones', href: '#sermones' },
     { id: 'visitanos', kind: 'anchor', label: 'Visítanos', href: '#visitanos' },
     {
-      id: 'en-vivo',
+      id: 'envivo',
       kind: 'route',
       label: this.hasLiveNow() ? 'En vivo ahora' : 'En vivo',
-      route: '/en-vivo',
+      route: '/envivo',
       emphasized: true
     }
   ]);

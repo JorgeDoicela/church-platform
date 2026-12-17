@@ -2,7 +2,7 @@
 
 Plataforma web modular para la gestión operativa de los ministerios de la iglesia. Implementa un backend en **.NET 10** bajo **Clean Architecture** pura, un frontend en **Angular 21** bajo **Feature-Based Architecture** pura, persistencia relacional en **PostgreSQL**, almacenamiento efímero local con limpieza automática para transformación de multimedia y autorización granular basada en permisos con alcance por ministerio (**RBAC contextual**).
 
-La plataforma cubre el núcleo de autenticación/RBAC (`Identity`), el módulo operativo del Ministerio de Comunicación (`Communications`: coordinación de tareas, subida temporal por streaming, corte de video, alineación y normalización de audio con `BackgroundService`/`Channel<T>` y FFmpeg) y el módulo de Transmisiones en Vivo (`Broadcasting`: cultos multiplataforma YouTube/Facebook/TikTok/Instagram/Vimeo, visor público `/en-vivo`, analíticas híbridas con YouTube Data API v3, telemetría anónima y peticiones de oración).
+La plataforma cubre el núcleo de autenticación/RBAC (`Identity`), el módulo operativo del Ministerio de Comunicación (`Communications`: coordinación de tareas, subida temporal por streaming, corte de video, alineación y normalización de audio con `BackgroundService`/`Channel<T>` y FFmpeg) y el módulo de Transmisiones en Vivo (`Broadcasting`: cultos multiplataforma YouTube/Facebook/TikTok/Instagram/Vimeo, visor público `/envivo`, analíticas híbridas con YouTube Data API v3, telemetría anónima y peticiones de oración).
 
 ## Requisitos Previos
 

@@ -17,7 +17,7 @@ import { BroadcastPrayerRequest, PrayerRequestStatus } from '../models/broadcast
       } @else if (prayers().length === 0) {
         <app-empty-state
           title="Sin peticiones de oración registradas"
-          description="Las peticiones enviadas por la congregación desde /en-vivo aparecerán en esta bandeja pastoral." />
+          description="Las peticiones enviadas por la congregación desde /envivo aparecerán en esta bandeja pastoral." />
       } @else {
         @for (prayer of prayers(); track prayer.id) {
           <article class="card prayer-card">
