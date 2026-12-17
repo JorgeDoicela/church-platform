@@ -17,7 +17,7 @@ interface NextRegularService {
       <div class="offline-body">
         <div class="meta-row">
           <span class="badge badge-navy">TRANSMISIÓN EN VIVO</span>
-          <span class="eyebrow">{{ nextService().label }}</span>
+          <span class="eyebrow">PRÓXIMO CULTO · {{ nextService().label }}</span>
         </div>
 
         <h2 id="offline-live-heading" class="offline-title">
@@ -25,38 +25,43 @@ interface NextRegularService {
         </h2>
 
         <p class="offline-excerpt">
-          En este momento no hay una transmisión activa. Al iniciar el servicio, el reproductor aparecerá automáticamente aquí con señal simultánea en YouTube, Facebook y TikTok.
+          Al iniciar el servicio, el reproductor aparecerá automáticamente aquí con señal simultánea en YouTube, Facebook y TikTok.
         </p>
 
-        <div class="countdown-block" aria-label="Cuenta regresiva al próximo culto regular">
-          <div class="timer-grid">
-            <div class="timer-cell">
-              <span class="timer-num">{{ remaining().days }}</span>
-              <span class="timer-unit">Días</span>
-            </div>
-            <div class="timer-cell">
-              <span class="timer-num">{{ remaining().hours }}</span>
-              <span class="timer-unit">Horas</span>
-            </div>
-            <div class="timer-cell">
-              <span class="timer-num">{{ remaining().minutes }}</span>
-              <span class="timer-unit">Min</span>
-            </div>
-            <div class="timer-cell">
-              <span class="timer-num">{{ remaining().seconds }}</span>
-              <span class="timer-unit">Seg</span>
-            </div>
+        <div class="timer-grid" aria-label="Cuenta regresiva al próximo culto regular">
+          <div class="timer-cell">
+            <span class="timer-num">{{ remaining().days }}</span>
+            <span class="timer-unit">Días</span>
+          </div>
+          <div class="timer-cell">
+            <span class="timer-num">{{ remaining().hours }}</span>
+            <span class="timer-unit">Horas</span>
+          </div>
+          <div class="timer-cell">
+            <span class="timer-num">{{ remaining().minutes }}</span>
+            <span class="timer-unit">Minutos</span>
+          </div>
+          <div class="timer-cell">
+            <span class="timer-num">{{ remaining().seconds }}</span>
+            <span class="timer-unit">Segundos</span>
           </div>
         </div>
 
-        <div class="offline-actions">
-          <button type="button" class="btn btn-primary btn-sm" (click)="downloadNextServiceIcs()">
-            Agregar al calendario (.ics)
-          </button>
-          <a class="btn btn-secondary btn-sm" routerLink="/" fragment="visitanos">
-            Visítanos presencialmente
-          </a>
-        </div>
+        <footer class="offline-footer">
+          <div class="schedule-summary">
+            <span class="schedule-label">Horarios regulares</span>
+            <span class="schedule-values">Domingos 8:00 AM y 11:00 AM · Miércoles 7:30 PM</span>
+          </div>
+
+          <div class="offline-actions">
+            <button type="button" class="btn btn-primary btn-sm" (click)="downloadNextServiceIcs()">
+              Agregar al calendario
+            </button>
+            <a class="btn btn-secondary btn-sm" routerLink="/" fragment="visitanos">
+              Visítanos
+            </a>
+          </div>
+        </footer>
       </div>
 
       <div class="offline-media">
@@ -67,17 +72,6 @@ interface NextRegularService {
           loading="eager"
           decoding="async" />
         <div class="offline-media-overlay">
-          <div class="schedule-row">
-            <div class="surface-glass schedule-chip">
-              <span class="schedule-day">DOMINGOS</span>
-              <strong class="schedule-time">8:00 AM y 11:00 AM</strong>
-            </div>
-            <div class="surface-glass schedule-chip">
-              <span class="schedule-day">MIÉRCOLES</span>
-              <strong class="schedule-time">7:30 PM · Estudio Bíblico</strong>
-            </div>
-          </div>
-
           <div class="media-caption">
             <span class="media-ref">IGLESIA BAUTISTA SOBERANO SEÑOR · QUITO</span>
             <span class="media-script font-script">Adoremos juntos al Señor</span>
@@ -92,11 +86,11 @@ interface NextRegularService {
       border-radius: var(--radius-xl);
       overflow: hidden;
       display: grid;
-      grid-template-columns: 1.05fr 1.1fr;
+      grid-template-columns: 1.15fr 1fr;
     }
 
     .offline-body {
-      padding: clamp(2rem, 4vw, 3.25rem);
+      padding: clamp(2rem, 3.8vw, 3rem);
       display: flex;
       flex-direction: column;
       gap: var(--space-4);
@@ -117,29 +111,25 @@ interface NextRegularService {
 
     .offline-title {
       margin: 0;
-      font-size: clamp(1.5rem, 2.5vw, 2.05rem);
+      font-size: clamp(1.5rem, 2.4vw, 2rem);
       color: var(--text-primary);
-      line-height: 1.2;
+      line-height: 1.18;
       letter-spacing: -0.02em;
     }
 
     .offline-excerpt {
       margin: 0;
       color: var(--text-secondary);
-      font-size: 0.96rem;
+      font-size: 0.95rem;
       font-weight: 300;
-      line-height: 1.75;
-    }
-
-    .countdown-block {
-      padding-top: var(--space-1);
+      line-height: 1.7;
     }
 
     .timer-grid {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: var(--space-2);
-      max-width: 400px;
+      gap: var(--space-3);
+      width: 100%;
     }
 
     .timer-cell {
@@ -155,7 +145,7 @@ interface NextRegularService {
 
     .timer-num {
       font-family: var(--font-heading);
-      font-size: 1.35rem;
+      font-size: clamp(1.25rem, 2vw, 1.55rem);
       font-weight: 700;
       color: var(--text-primary);
       font-variant-numeric: tabular-nums;
@@ -163,10 +153,41 @@ interface NextRegularService {
 
     .timer-unit {
       font-family: var(--font-heading);
-      font-size: 0.66rem;
+      font-size: 0.65rem;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.08em;
+      color: var(--text-secondary);
+    }
+
+    .offline-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-4);
+      padding-top: var(--space-4);
+      margin-top: var(--space-1);
+      border-top: 1px solid var(--border-subtle);
+      flex-wrap: wrap;
+    }
+
+    .schedule-summary {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .schedule-label {
+      font-family: var(--font-heading);
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-primary);
+    }
+
+    .schedule-values {
+      font-size: 0.82rem;
       color: var(--text-secondary);
     }
 
@@ -174,12 +195,11 @@ interface NextRegularService {
       display: flex;
       flex-wrap: wrap;
       gap: var(--space-2);
-      padding-top: var(--space-2);
     }
 
     .offline-media {
       position: relative;
-      min-height: 380px;
+      min-height: 360px;
       background-color: var(--surface-sidebar);
       overflow: hidden;
     }
@@ -190,6 +210,7 @@ interface NextRegularService {
       width: 100%;
       height: 100%;
       object-fit: cover;
+      object-position: center 40%;
       transition: transform 320ms ease;
     }
 
@@ -203,43 +224,14 @@ interface NextRegularService {
       padding: var(--space-6);
       background: linear-gradient(
         to top,
-        rgba(var(--scrim-rgb), 0.9) 0%,
-        rgba(var(--scrim-rgb), 0.34) 52%,
-        rgba(var(--scrim-rgb), 0.28) 100%
+        rgba(var(--scrim-rgb), 0.88) 0%,
+        rgba(var(--scrim-rgb), 0.24) 50%,
+        rgba(var(--scrim-rgb), 0.14) 100%
       );
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
+      justify-content: flex-end;
       align-items: flex-start;
-      gap: var(--space-4);
-    }
-
-    .schedule-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--space-2);
-    }
-
-    .schedule-chip {
-      padding: var(--space-2) var(--space-4);
-      border-radius: var(--radius-md);
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-
-    .schedule-day {
-      font-family: var(--font-heading);
-      font-size: 0.68rem;
-      font-weight: 700;
-      letter-spacing: 0.1em;
-      color: var(--brand-sky);
-    }
-
-    .schedule-time {
-      font-family: var(--font-heading);
-      font-size: 0.85rem;
-      color: var(--brand-white);
     }
 
     .media-caption {
@@ -262,13 +254,13 @@ interface NextRegularService {
       color: var(--brand-gold);
     }
 
-    @media (max-width: 900px) {
+    @media (max-width: 960px) {
       .offline-card {
         grid-template-columns: 1fr;
       }
 
       .offline-media {
-        min-height: 270px;
+        min-height: 260px;
         order: -1;
       }
     }
