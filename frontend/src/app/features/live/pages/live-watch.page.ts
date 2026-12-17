@@ -51,6 +51,14 @@ import { PublicBroadcastApiService } from '../services/public-broadcast-api.serv
     <main class="live-main">
       <section class="live-hero-section public-section-tinted">
         <div class="public-container stack-lg">
+          <div class="public-section-header">
+            <span class="public-eyebrow">TRANSMISIONES EN VIVO</span>
+            <h1 class="public-heading">En Vivo</h1>
+            <p class="public-subtitle">
+              Sigue nuestros cultos en directo desde YouTube, Facebook o TikTok y revisa las enseñanzas anteriores.
+            </p>
+          </div>
+
           <app-error-banner [message]="error()" />
 
           @if (loading()) {
@@ -74,7 +82,7 @@ import { PublicBroadcastApiService } from '../services/public-broadcast-api.serv
                   }
                 </div>
 
-                <h1 class="public-heading">{{ current.title }}</h1>
+                <h2 class="broadcast-title">{{ current.title }}</h2>
 
                 <p class="broadcast-meta">
                   @if (current.speakerName) {
@@ -129,11 +137,17 @@ import { PublicBroadcastApiService } from '../services/public-broadcast-api.serv
   `,
   styles: [`
     .live-hero-section {
-      padding: clamp(5.25rem, 7vw, 6.25rem) var(--public-section-x) clamp(2.25rem, 4vw, 3.25rem);
+      padding: clamp(1.75rem, 3vw, 2.5rem) var(--public-section-x) clamp(2.25rem, 4vw, 3rem);
     }
 
     .live-archive-section {
-      padding: clamp(2.5rem, 4.5vw, 3.75rem) var(--public-section-x);
+      padding: clamp(2.25rem, 4vw, 3.25rem) var(--public-section-x);
+    }
+
+    .broadcast-title {
+      margin: 0;
+      font-size: clamp(1.35rem, 2.2vw, 1.85rem);
+      color: var(--text-primary);
     }
 
     .broadcast-header {

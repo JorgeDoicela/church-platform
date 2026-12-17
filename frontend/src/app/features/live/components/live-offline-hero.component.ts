@@ -20,9 +20,9 @@ interface NextRegularService {
           <span class="eyebrow">{{ nextService().label }}</span>
         </div>
 
-        <h1 id="offline-live-heading" class="offline-title">
+        <h2 id="offline-live-heading" class="offline-title">
           Acompáñanos en nuestro próximo culto en vivo
-        </h1>
+        </h2>
 
         <p class="offline-excerpt">
           En este momento no hay una transmisión activa. Al iniciar el servicio, el reproductor aparecerá automáticamente aquí con señal simultánea en YouTube, Facebook y TikTok.
