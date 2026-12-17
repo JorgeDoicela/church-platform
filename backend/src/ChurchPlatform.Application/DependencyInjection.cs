@@ -1,3 +1,4 @@
+using ChurchPlatform.Application.Broadcasting.Services;
 using ChurchPlatform.Application.Communications.Services;
 using ChurchPlatform.Application.Identity;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,6 +15,9 @@ public static class DependencyInjection
         services.AddScoped<IMediaAssetService, MediaAssetService>();
         services.AddScoped<IMediaJobService, MediaJobService>();
         services.AddScoped<ICoordinationTaskService, CoordinationTaskService>();
+        services.AddScoped<ILiveBroadcastService, LiveBroadcastService>();
+        services.AddScoped<IBroadcastAnalyticsService, BroadcastAnalyticsService>();
+        services.AddScoped<IBroadcastPrayerService, BroadcastPrayerService>();
 
         return services;
     }

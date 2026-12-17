@@ -1,4 +1,5 @@
 using ChurchPlatform.Application.Common.Interfaces;
+using ChurchPlatform.Domain.Broadcasting;
 using ChurchPlatform.Domain.Common;
 using ChurchPlatform.Domain.Communications;
 using ChurchPlatform.Domain.Identity;
@@ -23,6 +24,12 @@ public sealed class ApplicationDbContext(
     public DbSet<MediaAsset> MediaAssets => Set<MediaAsset>();
     public DbSet<MediaJob> MediaJobs => Set<MediaJob>();
     public DbSet<CoordinationTask> CoordinationTasks => Set<CoordinationTask>();
+
+    public DbSet<LiveBroadcast> LiveBroadcasts => Set<LiveBroadcast>();
+    public DbSet<BroadcastPlatformLink> BroadcastPlatformLinks => Set<BroadcastPlatformLink>();
+    public DbSet<BroadcastMetricSnapshot> BroadcastMetricSnapshots => Set<BroadcastMetricSnapshot>();
+    public DbSet<BroadcastEngagementEvent> BroadcastEngagementEvents => Set<BroadcastEngagementEvent>();
+    public DbSet<BroadcastPrayerRequest> BroadcastPrayerRequests => Set<BroadcastPrayerRequest>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

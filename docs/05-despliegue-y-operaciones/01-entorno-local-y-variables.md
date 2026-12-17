@@ -4,7 +4,7 @@
 
 El proyecto opera de forma nativa tanto en desarrollo local como en producción:
 
-- **PostgreSQL 17:** servicio nativo local (puerto configurable en `ConnectionStrings:DefaultConnection`, por ejemplo `5432` o `5433`) con schemas `identity` y `communications`.
+- **PostgreSQL 17:** servicio nativo local (puerto configurable en `ConnectionStrings:DefaultConnection`, por ejemplo `5432` o `5433`) con schemas `identity`, `communications` y `broadcasting`.
 - **Almacenamiento efímero local:** los archivos de video y audio utilizados para transformación se almacenan en disco (`Storage:RootPath`) y son purgados automáticamente cada hora por el `BackgroundService` `EphemeralStorageCleanupService` cuando superan `Storage:RetentionHours`.
 - **Frontend (Angular 21):** no almacena secretos; usa [environment.ts](../../frontend/src/environments/environment.ts) en desarrollo (`http://localhost:5000/api`) y [environment.prod.ts](../../frontend/src/environments/environment.prod.ts) en producción (`/api`).
 
@@ -37,6 +37,9 @@ Toda la configuración del backend sigue el estándar nativo JSON de ASP.NET Cor
 | `Database:AutoMigrateOnStartup` | `bool` | `false` | No | Ejecuta `MigrateAsync()` y `DbInitializer.SeedAsync()` al iniciar la API. |
 | `BootstrapAdmin:Email` | `string` | — | No | Correo del administrador inicial creado durante el bootstrap si no existe. |
 | `BootstrapAdmin:Password` | `string` | — | No | Contraseña del administrador inicial; si está vacía no se crea cuenta bootstrap. |
+| `YouTubeApi:ApiKey` | `string` | `""` | No | Clave de YouTube Data API v3 para polling automático de espectadores concurrentes durante transmisiones en estado `Live`. |
+| `YouTubeApi:PollingIntervalSeconds` | `int` | `180` | No | Intervalo en segundos del worker `BroadcastMetricsSyncBackgroundService` (acotado entre `60` y `900`). |
+| `BroadcastingAnalytics:DailySalt` | `string` | `""` | No | Sal secreta utilizada junto a la fecha UTC para derivar `session_hash` anónimo en telemetría web (sin almacenar IPs). |
 
 ## 3. Verificación Operativa Local
 

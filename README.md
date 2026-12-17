@@ -2,7 +2,7 @@
 
 Plataforma web modular para la gestión operativa de los ministerios de la iglesia. Implementa un backend en **.NET 10** bajo **Clean Architecture** pura, un frontend en **Angular 21** bajo **Feature-Based Architecture** pura, persistencia relacional en **PostgreSQL**, almacenamiento efímero local con limpieza automática para transformación de multimedia y autorización granular basada en permisos con alcance por ministerio (**RBAC contextual**).
 
-La fase inicial cubre el núcleo de autenticación/RBAC (`Identity`) y el primer módulo operativo correspondiente al Ministerio de Comunicación (`Communications`): coordinación de tareas, subida temporal de archivos por streaming, corte de video, alineación de audio con normalización de sonoridad y descarga de recursos externos procesados en segundo plano con `BackgroundService` (`Channel<T>`) y FFmpeg.
+La plataforma cubre el núcleo de autenticación/RBAC (`Identity`), el módulo operativo del Ministerio de Comunicación (`Communications`: coordinación de tareas, subida temporal por streaming, corte de video, alineación y normalización de audio con `BackgroundService`/`Channel<T>` y FFmpeg) y el módulo de Transmisiones en Vivo (`Broadcasting`: cultos multiplataforma YouTube/Facebook/TikTok/Instagram/Vimeo, visor público `/en-vivo`, analíticas híbridas con YouTube Data API v3, telemetría anónima y peticiones de oración).
 
 ## Requisitos Previos
 
@@ -69,7 +69,7 @@ church-platform/
 │   └── src/app/
 │       ├── core/             # Auth, RBAC, interceptores, tema, layout shell
 │       ├── shared/           # Componentes UI presentacionales reutilizables
-│       └── features/         # Módulos lazy-loaded (landing, auth, security, forbidden, communications)
+│       └── features/         # Módulos lazy-loaded (landing, live, auth, security, forbidden, communications, broadcasting)
 └── docs/                     # Documentación técnica Docs-as-Code
     ├── 00-indice-general.md
     ├── 01-arquitectura/
@@ -89,9 +89,11 @@ La documentación completa se mantiene bajo el estándar Docs-as-Code con taxono
 - [Frontend: Feature-Based Architecture (Angular 21)](docs/01-arquitectura/03-frontend-feature-based.md)
 - [Seguridad y Modelo RBAC](docs/02-backend-servicios/01-seguridad-y-rbac.md)
 - [Especificación API: Módulo Communications](docs/02-backend-servicios/02-modulo-comunicacion-api.md)
+- [Especificación API: Módulo Broadcasting (Lives, Analíticas y Oraciones)](docs/02-backend-servicios/03-modulo-broadcasting-api.md)
 - [Modelo de Datos PostgreSQL](docs/03-base-de-datos/01-modelo-de-datos.md)
 - [Módulo Comunicación UI (Angular 21)](docs/04-frontend-web/01-modulo-comunicacion-ui.md)
 - [Landing Pública, Auth y Seguridad UI (Angular 21)](docs/04-frontend-web/02-landing-y-seguridad-ui.md)
+- [Módulo Broadcasting y Visor En Vivo UI (Angular 21)](docs/04-frontend-web/03-modulo-broadcasting-y-live-ui.md)
 - [Entorno Local y Variables de Configuración](docs/05-despliegue-y-operaciones/01-entorno-local-y-variables.md)
 
 ## Seguridad y Licencia

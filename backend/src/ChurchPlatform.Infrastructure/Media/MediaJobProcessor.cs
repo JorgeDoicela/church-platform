@@ -1,92 +1,12 @@
-using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
-using System.Threading.Channels;
 using ChurchPlatform.Application.Common.Interfaces;
 using ChurchPlatform.Domain.Communications;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace ChurchPlatform.Infrastructure.Media;
-
-public sealed class MediaProcessingOptions
-{
-    public const string SectionName = "MediaProcessing";
-    public string FfmpegPath { get; init; } = "ffmpeg";
-    public string TempDirectory { get; init; } = "./media-temp/work";
-    public int MaxConcurrentJobs { get; init; } = 2;
-}
-
-public sealed class InProcessMediaJobQueue : IMediaJobQueue
-{
-    private readonly Channel<Guid> _channel = Channel.CreateUnbounded<Guid>(new UnboundedChannelOptions
-    {
-        SingleReader = false,
-        SingleWriter = false
-    });
-
-    public ValueTask EnqueueAsync(Guid mediaJobId, CancellationToken cancellationToken = default)
-    {
-        return _channel.Writer.WriteAsync(mediaJobId, cancellationToken);
-    }
-
-    public IAsyncEnumerable<Guid> DequeueAllAsync(CancellationToken cancellationToken)
-    {
-        return _channel.Reader.ReadAllAsync(cancellationToken);
-    }
-}
-
-public sealed class MediaJobBackgroundService(
-    InProcessMediaJobQueue jobQueue,
-    IServiceScopeFactory scopeFactory,
-    IOptions<MediaProcessingOptions> options,
-    ILogger<MediaJobBackgroundService> logger) : BackgroundService
-{
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-    {
-        var maxConcurrency = Math.Clamp(options.Value.MaxConcurrentJobs, 1, 4);
-        using var semaphore = new SemaphoreSlim(maxConcurrency, maxConcurrency);
-        var activeTasks = new ConcurrentDictionary<Task, byte>();
-
-        await foreach (var mediaJobId in jobQueue.DequeueAllAsync(stoppingToken))
-        {
-            await semaphore.WaitAsync(stoppingToken);
-
-            var workTask = Task.Run(async () =>
-            {
-                try
-                {
-                    using var scope = scopeFactory.CreateScope();
-                    var processor = scope.ServiceProvider.GetRequiredService<MediaJobProcessor>();
-                    await processor.ProcessAsync(mediaJobId, stoppingToken);
-                }
-                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-                {
-                    // Graceful shutdown
-                }
-                catch (Exception ex)
-                {
-                    logger.LogError(ex, "Background media worker failed while executing job {MediaJobId}.", mediaJobId);
-                }
-                finally
-                {
-                    semaphore.Release();
-                }
-            }, stoppingToken);
-
-            activeTasks.TryAdd(workTask, 0);
-            _ = workTask.ContinueWith(t => activeTasks.TryRemove(t, out _), TaskScheduler.Default);
-        }
-
-        if (!activeTasks.IsEmpty)
-        {
-            await Task.WhenAll(activeTasks.Keys);
-        }
-    }
-}
 
 public sealed class MediaJobProcessor(
     IMediaJobRepository jobRepository,

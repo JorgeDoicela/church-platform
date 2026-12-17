@@ -40,6 +40,7 @@ public interface IMediaProjectRepository
 public interface IMediaAssetRepository
 {
     Task<MediaAsset?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<MediaAsset>> ListByIdsAsync(Guid ministryId, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<MediaAsset>> ListByMinistryAsync(Guid ministryId, Guid? projectId, MediaAssetType? assetType, CancellationToken cancellationToken = default);
     Task AddAsync(MediaAsset asset, CancellationToken cancellationToken = default);
 }
@@ -48,6 +49,7 @@ public interface IMediaJobRepository
 {
     Task<MediaJob?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<MediaJob>> ListByMinistryAsync(Guid ministryId, Guid? projectId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<MediaJob>> ListPendingOrInterruptedAsync(CancellationToken cancellationToken = default);
     Task AddAsync(MediaJob job, CancellationToken cancellationToken = default);
 }
 

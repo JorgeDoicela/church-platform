@@ -1,6 +1,7 @@
 using System.Text;
 using ChurchPlatform.Application.Common.Interfaces;
 using ChurchPlatform.Infrastructure.Auth;
+using ChurchPlatform.Infrastructure.Broadcasting;
 using ChurchPlatform.Infrastructure.Media;
 using ChurchPlatform.Infrastructure.Persistence;
 using ChurchPlatform.Infrastructure.Persistence.Repositories;
@@ -46,6 +47,12 @@ public static class DependencyInjection
         services.AddScoped<IMediaAssetRepository, MediaAssetRepository>();
         services.AddScoped<IMediaJobRepository, MediaJobRepository>();
         services.AddScoped<ICoordinationTaskRepository, CoordinationTaskRepository>();
+        services.AddScoped<ILiveBroadcastRepository, LiveBroadcastRepository>();
+        services.AddScoped<IBroadcastAnalyticsRepository, BroadcastAnalyticsRepository>();
+        services.AddScoped<IBroadcastPrayerRepository, BroadcastPrayerRepository>();
+        services.AddScoped<ILivePlatformMetadataProvider, PlatformMetadataProvider>();
+        services.AddSingleton<IYouTubeMetricsClient, YouTubeMetricsClient>();
+        services.AddSingleton<IAnalyticsSaltProvider, ConfiguredAnalyticsSaltProvider>();
 
         services.AddSingleton<IDateTimeProvider, SystemDateTimeProvider>();
         services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
@@ -57,6 +64,8 @@ public static class DependencyInjection
         services.Configure<WebAuthnOptions>(configuration.GetSection(WebAuthnOptions.SectionName));
         services.Configure<StorageOptions>(configuration.GetSection(StorageOptions.SectionName));
         services.Configure<MediaProcessingOptions>(configuration.GetSection(MediaProcessingOptions.SectionName));
+        services.Configure<YouTubeApiOptions>(configuration.GetSection(YouTubeApiOptions.SectionName));
+        services.Configure<BroadcastingAnalyticsOptions>(configuration.GetSection(BroadcastingAnalyticsOptions.SectionName));
 
         services.AddMemoryCache();
         var webAuthnOptions = configuration.GetSection(WebAuthnOptions.SectionName).Get<WebAuthnOptions>()
@@ -79,10 +88,21 @@ public static class DependencyInjection
 
         services.AddHostedService<MediaJobBackgroundService>();
         services.AddHostedService<EphemeralStorageCleanupService>();
+        services.AddHostedService<BroadcastMetricsSyncBackgroundService>();
 
         services.AddHttpClient("ExternalMediaDownload", client =>
         {
             client.Timeout = TimeSpan.FromMinutes(15);
+        });
+
+        services.AddHttpClient("BroadcastOEmbed", client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(5);
+        });
+
+        services.AddHttpClient("YouTubeDataApi", client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(10);
         });
 
         var jwtOptions = configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()

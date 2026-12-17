@@ -44,12 +44,12 @@ public sealed class DbInitializer(
         if (leaderRole is null)
         {
             leaderRole = Role.Create("Communications Leader", "Full operational access to Communications ministry.", isSystemRole: true);
-            foreach (var perm in existingPermissions.Values.Where(p => p.Module == "Communications"))
-            {
-                leaderRole.GrantPermission(perm.Id);
-            }
-
             await dbContext.Roles.AddAsync(leaderRole, cancellationToken);
+        }
+
+        foreach (var perm in existingPermissions.Values.Where(p => p.Module is "Communications" or "Broadcasting"))
+        {
+            leaderRole.GrantPermission(perm.Id);
         }
 
         var volunteerRole = await dbContext.Roles
@@ -59,25 +59,27 @@ public sealed class DbInitializer(
         if (volunteerRole is null)
         {
             volunteerRole = Role.Create("Communications Volunteer", "Read, upload, download and task coordination access.", isSystemRole: true);
-            string[] volunteerPermCodes =
-            [
-                Permissions.Communications.ProjectsRead,
-                Permissions.Communications.AssetsRead,
-                Permissions.Communications.AssetsUpload,
-                Permissions.Communications.AssetsDownload,
-                Permissions.Communications.TasksRead,
-                Permissions.Communications.TasksManage
-            ];
-
-            foreach (var code in volunteerPermCodes)
-            {
-                if (existingPermissions.TryGetValue(code, out var perm))
-                {
-                    volunteerRole.GrantPermission(perm.Id);
-                }
-            }
-
             await dbContext.Roles.AddAsync(volunteerRole, cancellationToken);
+        }
+
+        string[] volunteerPermCodes =
+        [
+            Permissions.Communications.ProjectsRead,
+            Permissions.Communications.AssetsRead,
+            Permissions.Communications.AssetsUpload,
+            Permissions.Communications.AssetsDownload,
+            Permissions.Communications.TasksRead,
+            Permissions.Communications.TasksManage,
+            Permissions.Broadcasting.LivesRead,
+            Permissions.Broadcasting.AnalyticsRead
+        ];
+
+        foreach (var code in volunteerPermCodes)
+        {
+            if (existingPermissions.TryGetValue(code, out var perm))
+            {
+                volunteerRole.GrantPermission(perm.Id);
+            }
         }
 
         if (!string.IsNullOrWhiteSpace(bootstrapAdminEmail) && !string.IsNullOrWhiteSpace(bootstrapAdminPassword))

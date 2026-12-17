@@ -40,6 +40,19 @@ public sealed class MediaAssetRepository(ApplicationDbContext dbContext) : IMedi
         return dbContext.MediaAssets.FirstOrDefaultAsync(a => a.Id == id, cancellationToken);
     }
 
+    public async Task<IReadOnlyList<MediaAsset>> ListByIdsAsync(Guid ministryId, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default)
+    {
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        return await dbContext.MediaAssets
+            .AsNoTracking()
+            .Where(a => a.MinistryId == ministryId && ids.Contains(a.Id))
+            .ToArrayAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<MediaAsset>> ListByMinistryAsync(Guid ministryId, Guid? projectId, MediaAssetType? assetType, CancellationToken cancellationToken = default)
     {
         var query = dbContext.MediaAssets
@@ -91,6 +104,14 @@ public sealed class MediaJobRepository(ApplicationDbContext dbContext) : IMediaJ
         return await query
             .OrderByDescending(j => j.CreatedAtUtc)
             .Take(100)
+            .ToArrayAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<MediaJob>> ListPendingOrInterruptedAsync(CancellationToken cancellationToken = default)
+    {
+        return await dbContext.MediaJobs
+            .Where(j => j.Status == MediaJobStatus.Queued || j.Status == MediaJobStatus.Processing)
+            .OrderBy(j => j.CreatedAtUtc)
             .ToArrayAsync(cancellationToken);
     }
 

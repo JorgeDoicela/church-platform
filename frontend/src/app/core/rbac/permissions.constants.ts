@@ -17,5 +17,14 @@ export const PERMISSIONS = {
     mediaDownloadExternal: 'communications:media:download_external',
     tasksRead: 'communications:tasks:read',
     tasksManage: 'communications:tasks:manage'
+  },
+  broadcasting: {
+    livesRead: 'broadcasting:lives:read',
+    livesManage: 'broadcasting:lives:manage',
+    livesDelete: 'broadcasting:lives:delete',
+    analyticsRead: 'broadcasting:analytics:read',
+    analyticsRecordManual: 'broadcasting:analytics:record_manual',
+    prayersRead: 'broadcasting:prayers:read',
+    prayersManage: 'broadcasting:prayers:manage'
   }
 } as const;

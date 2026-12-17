@@ -25,6 +25,17 @@ public static class Permissions
         public const string TasksManage = "communications:tasks:manage";
     }
 
+    public static class Broadcasting
+    {
+        public const string LivesRead = "broadcasting:lives:read";
+        public const string LivesManage = "broadcasting:lives:manage";
+        public const string LivesDelete = "broadcasting:lives:delete";
+        public const string AnalyticsRead = "broadcasting:analytics:read";
+        public const string AnalyticsRecordManual = "broadcasting:analytics:record_manual";
+        public const string PrayersRead = "broadcasting:prayers:read";
+        public const string PrayersManage = "broadcasting:prayers:manage";
+    }
+
     public static IReadOnlyList<(string Code, string Module, string Description)> All() =>
     [
         (Identity.UsersRead, "Identity", "View platform users"),
@@ -42,6 +53,14 @@ public static class Permissions
         (Communications.MediaAlignAudio, "Communications", "Enqueue audio alignment and loudness normalization jobs"),
         (Communications.MediaDownloadExternal, "Communications", "Enqueue external media downloads into the library"),
         (Communications.TasksRead, "Communications", "View communications coordination tasks"),
-        (Communications.TasksManage, "Communications", "Create, assign and update coordination tasks")
+        (Communications.TasksManage, "Communications", "Create, assign and update coordination tasks"),
+
+        (Broadcasting.LivesRead, "Broadcasting", "View live broadcasts and archive"),
+        (Broadcasting.LivesManage, "Broadcasting", "Create, schedule, edit and operate live broadcasts"),
+        (Broadcasting.LivesDelete, "Broadcasting", "Delete draft or archived live broadcasts"),
+        (Broadcasting.AnalyticsRead, "Broadcasting", "View broadcast analytics dashboards and export reports"),
+        (Broadcasting.AnalyticsRecordManual, "Broadcasting", "Record manual end-of-stream platform metrics"),
+        (Broadcasting.PrayersRead, "Broadcasting", "Read prayer requests submitted during live broadcasts"),
+        (Broadcasting.PrayersManage, "Broadcasting", "Review and update live prayer request statuses")
     ];
 }

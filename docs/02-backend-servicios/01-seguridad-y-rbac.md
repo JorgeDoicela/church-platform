@@ -72,8 +72,15 @@ Definidos en [Permissions.cs](../../backend/src/ChurchPlatform.Domain/Identity/P
 | `communications:media:download_external` | Communications | Encolar descargas de recursos externos hacia la biblioteca |
 | `communications:tasks:read` | Communications | Ver tablero de coordinación de tareas |
 | `communications:tasks:manage` | Communications | Crear y actualizar estado de tareas |
+| `broadcasting:lives:read` | Broadcasting | Consultar transmisiones en vivo y archivo |
+| `broadcasting:lives:manage` | Broadcasting | Crear, programar, editar y operar transmisiones |
+| `broadcasting:lives:delete` | Broadcasting | Eliminar transmisiones en borrador o archivadas |
+| `broadcasting:analytics:read` | Broadcasting | Consultar dashboards de analíticas y exportar CSV |
+| `broadcasting:analytics:record_manual` | Broadcasting | Registrar métricas manuales de cierre (TikTok/Instagram) |
+| `broadcasting:prayers:read` | Broadcasting | Leer peticiones de oración enviadas en los lives |
+| `broadcasting:prayers:manage` | Broadcasting | Actualizar estado pastoral de peticiones de oración |
 
 ## 4. Roles Base Sembrados
 
-- **Communications Leader:** Todos los permisos del módulo `Communications`.
-- **Communications Volunteer:** `projects:read`, `assets:read`, `assets:upload`, `assets:download`, `tasks:read`, `tasks:manage`.
+- **Communications Leader:** Todos los permisos de los módulos `Communications` y `Broadcasting` (sincronizados de forma idempotente al arranque).
+- **Communications Volunteer:** `projects:read`, `assets:read`, `assets:upload`, `assets:download`, `tasks:read`, `tasks:manage`, `broadcasting:lives:read`, `broadcasting:analytics:read`.

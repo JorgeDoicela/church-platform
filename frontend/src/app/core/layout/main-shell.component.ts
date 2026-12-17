@@ -225,6 +225,15 @@ export class MainShellComponent {
       ]
     },
     {
+      label: 'Transmisiones en Vivo',
+      route: '/broadcasting',
+      requiredPermissions: [
+        PERMISSIONS.broadcasting.livesRead,
+        PERMISSIONS.broadcasting.livesManage,
+        PERMISSIONS.broadcasting.analyticsRead
+      ]
+    },
+    {
       label: 'Seguridad y acceso',
       route: '/security',
       requiredPermissions: []

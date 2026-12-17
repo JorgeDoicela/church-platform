@@ -24,9 +24,11 @@ frontend/src/app/
 │   └── components/                  # TopNavbar, PageHeader, ScrollArea, StatusBadge, EmptyState, ErrorBanner
 └── features/                        # 1 carpeta aislada por ministerio/flujo (100% lazy-loaded)
     ├── landing/                     # Portada pública editorial en /
+    ├── live/                        # Visor público de transmisiones, archivo y oraciones en /en-vivo
     ├── auth/                        # Flujo de inicio de sesión (contraseña y Passkeys)
     ├── security/                    # Gestión de Passkeys / biometría en /security
     ├── forbidden/                   # Pantalla 403
+    ├── broadcasting/                # Gestión de transmisiones, analíticas SVG y oraciones en /broadcasting
     └── communications/              # Ministerio de Comunicación
         ├── models/                  # Contratos TypeScript alineados con DTOs del backend
         ├── services/                # CommunicationsApiService y CommunicationsStateService

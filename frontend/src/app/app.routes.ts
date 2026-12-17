@@ -10,6 +10,10 @@ export const routes: Routes = [
     loadChildren: () => import('./features/landing/landing.routes').then((m) => m.LANDING_ROUTES)
   },
   {
+    path: 'en-vivo',
+    loadChildren: () => import('./features/live/live.routes').then((m) => m.LIVE_ROUTES)
+  },
+  {
     path: 'auth',
     loadChildren: () => import('./features/auth/auth.routes').then((m) => m.AUTH_ROUTES)
   },
@@ -33,6 +37,18 @@ export const routes: Routes = [
         ],
         loadChildren: () =>
           import('./features/communications/communications.routes').then((m) => m.COMMUNICATIONS_ROUTES)
+      },
+      {
+        path: 'broadcasting',
+        canActivate: [
+          permissionGuard([
+            PERMISSIONS.broadcasting.livesRead,
+            PERMISSIONS.broadcasting.livesManage,
+            PERMISSIONS.broadcasting.analyticsRead
+          ])
+        ],
+        loadChildren: () =>
+          import('./features/broadcasting/broadcasting.routes').then((m) => m.BROADCASTING_ROUTES)
       },
       {
         path: 'security',

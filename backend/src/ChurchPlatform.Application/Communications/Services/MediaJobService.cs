@@ -104,12 +104,13 @@ public sealed class MediaJobService(
             request.AudioBitrateKbps);
 
         var sanitizedSuffix = SanitizeSuffix(request.OutputSuffix);
+        var loadedAssets = await assetRepository.ListByIdsAsync(ministryId, distinctIds, cancellationToken);
+        var assetsById = loadedAssets.ToDictionary(a => a.Id);
         var resolvedAssets = new List<MediaAsset>(distinctIds.Length);
 
         foreach (var assetId in distinctIds)
         {
-            var asset = await assetRepository.GetByIdAsync(assetId, cancellationToken);
-            if (asset is null || asset.MinistryId != ministryId || asset.Status != MediaAssetStatus.Ready)
+            if (!assetsById.TryGetValue(assetId, out var asset) || asset.Status != MediaAssetStatus.Ready)
             {
                 return Error.NotFound(
                     "Communications.Asset.SourceNotReady",

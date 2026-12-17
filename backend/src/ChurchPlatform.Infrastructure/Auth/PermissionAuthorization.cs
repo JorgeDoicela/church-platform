@@ -2,6 +2,7 @@ using System.Security.Claims;
 using ChurchPlatform.Application.Common.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
@@ -62,8 +63,11 @@ public sealed class PermissionAuthorizationPolicyProvider(IOptions<Authorization
 
 public sealed class PermissionAuthorizationHandler(
     IServiceScopeFactory serviceScopeFactory,
-    IHttpContextAccessor httpContextAccessor) : AuthorizationHandler<PermissionRequirement>
+    IHttpContextAccessor httpContextAccessor,
+    IMemoryCache memoryCache) : AuthorizationHandler<PermissionRequirement>
 {
+    private static readonly TimeSpan PermissionCacheDuration = TimeSpan.FromSeconds(30);
+
     protected override async Task HandleRequirementAsync(
         AuthorizationHandlerContext context,
         PermissionRequirement requirement)
@@ -85,14 +89,21 @@ public sealed class PermissionAuthorizationHandler(
             ministryId = parsedMinistryId;
         }
 
-        using var scope = serviceScopeFactory.CreateScope();
-        var userRepository = scope.ServiceProvider.GetRequiredService<IUserRepository>();
+        var cacheKey = $"rbac:perm:{userId:N}:{ministryId?.ToString("N") ?? "global"}:{requirement.Permission}";
 
-        var hasPermission = await userRepository.HasPermissionAsync(
-            userId,
-            requirement.Permission,
-            ministryId,
-            httpContextAccessor.HttpContext?.RequestAborted ?? CancellationToken.None);
+        var hasPermission = await memoryCache.GetOrCreateAsync(cacheKey, async entry =>
+        {
+            entry.AbsoluteExpirationRelativeToNow = PermissionCacheDuration;
+
+            using var scope = serviceScopeFactory.CreateScope();
+            var userRepository = scope.ServiceProvider.GetRequiredService<IUserRepository>();
+
+            return await userRepository.HasPermissionAsync(
+                userId,
+                requirement.Permission,
+                ministryId,
+                httpContextAccessor.HttpContext?.RequestAborted ?? CancellationToken.None);
+        });
 
         if (hasPermission)
         {
