@@ -26,6 +26,9 @@ Definidas en [.env.example](../../.env.example). Nunca versionar archivos `.env`
 | `JWT_AUDIENCE` | `string` | `ChurchPlatform.Web` | Sí | Audiencia válida para tokens JWT. |
 | `JWT_SECRET_KEY` | `string` | — | Sí | Llave simétrica mínima de 32 caracteres para firma HMAC-SHA256. |
 | `JWT_ACCESS_TOKEN_MINUTES` | `int` | `60` | No | Vigencia en minutos del Access Token. |
+| `WebAuthn__RpId` | `string` | `localhost` | Sí | Dominio Relying Party de WebAuthn (en producción usar el dominio HTTPS, ej. `iglesia.org`). |
+| `WebAuthn__RpName` | `string` | `Iglesia Bautista Soberano Señor` | No | Nombre legible mostrado en el prompt biométrico del navegador. |
+| `WebAuthn__Origins__0` | `string` | `http://localhost:4200` | Sí | Origen exacto permitido para registro y login WebAuthn (en producción `https://...`). |
 | `MEDIA_FFMPEG_PATH` | `string` | `ffmpeg` | Sí | Ruta o binario de FFmpeg para procesamiento de video y audio. |
 | `MEDIA_TEMP_DIRECTORY` | `string` | `./media-temp` | Sí | Carpeta temporal de trabajo por job (se limpia automáticamente al finalizar). |
 | `MEDIA_EPHEMERAL_STORAGE_ROOT` | `string` | `./media-temp/storage` | Sí | Carpeta raíz del almacenamiento efímero local para entradas y salidas de transformación. |

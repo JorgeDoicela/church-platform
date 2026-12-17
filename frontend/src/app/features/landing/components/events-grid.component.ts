@@ -14,6 +14,7 @@ import { ChurchEventItem } from '../models/landing.models';
               class="event-image"
               [src]="event.imageUrl"
               [alt]="event.imageAlt"
+              [style.object-position]="event.imagePosition ?? 'center 25%'"
               loading="lazy"
               decoding="async" />
           </div>
@@ -65,7 +66,7 @@ import { ChurchEventItem } from '../models/landing.models';
 
     .event-media {
       aspect-ratio: 16 / 9;
-      background-color: var(--brand-navy);
+      background-color: var(--surface-sidebar);
       overflow: hidden;
     }
 

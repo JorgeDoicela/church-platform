@@ -30,6 +30,7 @@ import { HeroSlide } from '../models/landing.models';
             class="hero-image"
             [class.is-visible]="idx === currentIndex()"
             [src]="item.imageUrl"
+            [style.object-position]="item.imagePosition ?? 'center 30%'"
             alt=""
             aria-hidden="true"
             decoding="async" />
@@ -38,71 +39,68 @@ import { HeroSlide } from '../models/landing.models';
         <div class="hero-scrim" aria-hidden="true"></div>
 
         <div class="hero-inner">
-          <div class="hero-content">
-            <span class="hero-pill">
-              <span class="hero-pill-dot" aria-hidden="true"></span>
-              <span>{{ slide.badge }}</span>
-            </span>
+          <div class="hero-bottom-bar">
+            <div class="hero-content">
+              <h1 class="hero-title">
+                <span>{{ slide.title }}</span>
+                <em class="hero-accent">{{ slide.accentTitle }}</em>
+              </h1>
 
-            <h1 class="hero-title">
-              <span>{{ slide.title }}</span>
-              <em class="hero-accent">{{ slide.accentTitle }}</em>
-            </h1>
+              <p class="hero-subtitle">{{ slide.subtitle }}</p>
 
-            <p class="hero-subtitle">{{ slide.subtitle }}</p>
-
-            <div class="hero-actions">
-              <a [href]="slide.primaryCtaHref" class="btn btn-gold">
-                <span>{{ slide.primaryCtaLabel }}</span>
-                <svg class="cta-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                  <path d="M5 12h14m-6-6 6 6-6 6" />
-                </svg>
-              </a>
-              @if (slide.secondaryCtaLabel && slide.secondaryCtaHref) {
-                <a [href]="slide.secondaryCtaHref" class="btn btn-outline-light">
-                  {{ slide.secondaryCtaLabel }}
+              <div class="hero-actions">
+                <a [href]="slide.primaryCtaHref" class="btn btn-gold hero-cta">
+                  <span>{{ slide.primaryCtaLabel }}</span>
+                  <svg class="cta-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M5 12h14m-6-6 6 6-6 6" />
+                  </svg>
                 </a>
-              }
-            </div>
-          </div>
-
-          @if (slides().length > 1) {
-            <div class="hero-controls">
-              <button
-                type="button"
-                class="slide-arrow"
-                aria-label="Diapositiva anterior"
-                (click)="prev()">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                  <path d="m15 18-6-6 6-6" />
-                </svg>
-              </button>
-
-              <div class="slide-dots" role="tablist" aria-label="Seleccionar diapositiva">
-                @for (item of slides(); track item.id; let idx = $index) {
-                  <button
-                    type="button"
-                    role="tab"
-                    class="slide-dot"
-                    [class.is-active]="idx === currentIndex()"
-                    [attr.aria-selected]="idx === currentIndex()"
-                    [attr.aria-label]="'Ir a diapositiva ' + (idx + 1) + ': ' + item.title"
-                    (click)="goTo(idx)">
-                  </button>
+                @if (slide.secondaryCtaLabel && slide.secondaryCtaHref) {
+                  <a [href]="slide.secondaryCtaHref" class="btn btn-outline-light hero-cta hero-cta-glass">
+                    {{ slide.secondaryCtaLabel }}
+                  </a>
                 }
               </div>
-
-              <button
-                type="button"
-                class="slide-arrow"
-                aria-label="Siguiente diapositiva"
-                (click)="next()">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                  <path d="m9 18 6-6-6-6" />
-                </svg>
-              </button>
             </div>
-          }
+
+            @if (slides().length > 1) {
+              <div class="hero-controls">
+                <button
+                  type="button"
+                  class="slide-arrow"
+                  aria-label="Diapositiva anterior"
+                  (click)="prev()">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                    <path d="m15 18-6-6 6-6" />
+                  </svg>
+                </button>
+
+                <div class="slide-dots" role="tablist" aria-label="Seleccionar diapositiva">
+                  @for (item of slides(); track item.id; let idx = $index) {
+                    <button
+                      type="button"
+                      role="tab"
+                      class="slide-dot"
+                      [class.is-active]="idx === currentIndex()"
+                      [attr.aria-selected]="idx === currentIndex()"
+                      [attr.aria-label]="'Ir a diapositiva ' + (idx + 1) + ': ' + item.title"
+                      (click)="goTo(idx)">
+                    </button>
+                  }
+                </div>
+
+                <button
+                  type="button"
+                  class="slide-arrow"
+                  aria-label="Siguiente diapositiva"
+                  (click)="next()">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                    <path d="m9 18 6-6-6-6" />
+                  </svg>
+                </button>
+              </div>
+            }
+          </div>
         </div>
       </section>
     }
@@ -140,16 +138,17 @@ import { HeroSlide } from '../models/landing.models';
       inset: 0;
       background:
         linear-gradient(
-          to right,
-          rgba(var(--brand-navy-rgb), 0.84) 0%,
-          rgba(var(--brand-navy-rgb), 0.56) 44%,
-          rgba(var(--brand-navy-rgb), 0.16) 100%
+          to top,
+          rgba(var(--scrim-rgb), 0.90) 0%,
+          rgba(var(--scrim-rgb), 0.62) 38%,
+          rgba(var(--scrim-rgb), 0.16) 70%,
+          rgba(var(--scrim-rgb), 0.06) 100%
         ),
         linear-gradient(
-          to top,
-          rgba(var(--brand-navy-rgb), 0.72) 0%,
-          rgba(var(--brand-navy-rgb), 0.12) 34%,
-          transparent 65%
+          to right,
+          rgba(var(--scrim-rgb), 0.56) 0%,
+          rgba(var(--scrim-rgb), 0.20) 45%,
+          transparent 75%
         );
     }
 
@@ -158,79 +157,69 @@ import { HeroSlide } from '../models/landing.models';
       z-index: 1;
       flex: 1;
       width: 100%;
-      max-width: 1280px;
-      margin: 0 auto;
-      padding: clamp(3.5rem, 7vw, 5.5rem) clamp(1.25rem, 3.5vw, 3.5rem) clamp(2rem, 4vw, 3rem);
+      padding: clamp(2.5rem, 5vw, 4rem) clamp(1.25rem, 3.5vw, 3.5rem) clamp(2.25rem, 4.5vw, 3.5rem);
       display: flex;
       flex-direction: column;
+      justify-content: flex-end;
+    }
+
+    .hero-bottom-bar {
+      display: flex;
+      align-items: flex-end;
       justify-content: space-between;
-      gap: var(--space-8);
+      gap: var(--space-6);
+      width: 100%;
     }
 
     .hero-content {
-      margin: auto 0;
-      max-width: 720px;
+      max-width: 680px;
       display: flex;
       flex-direction: column;
       align-items: flex-start;
       gap: var(--space-4);
     }
 
-    .hero-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: var(--space-2);
-      padding: 0.36rem 0.9rem;
-      border-radius: var(--radius-pill);
-      background-color: rgba(255, 255, 255, 0.10);
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      backdrop-filter: blur(8px);
-      font-family: var(--font-heading);
-      font-size: 0.7rem;
-      font-weight: 600;
-      letter-spacing: 0.09em;
-      text-transform: uppercase;
-      color: var(--brand-white);
-    }
-
-    .hero-pill-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: var(--radius-pill);
-      background-color: var(--brand-gold);
-      flex-shrink: 0;
-    }
-
     .hero-title {
       display: flex;
       flex-direction: column;
-      gap: 0.15rem;
-      font-size: clamp(2.25rem, 4.4vw, 3.55rem);
+      gap: 0.12rem;
+      font-size: clamp(2.35rem, 4.6vw, 3.85rem);
       font-weight: 700;
-      line-height: 1.08;
+      line-height: 1.05;
       color: var(--brand-white);
       letter-spacing: -0.025em;
+      text-shadow: 0 2px 24px rgba(0, 0, 0, 0.32);
     }
 
     .hero-accent {
       font-style: italic;
-      font-weight: 600;
+      font-weight: 500;
       color: var(--brand-gold);
     }
 
     .hero-subtitle {
-      font-size: 1.05rem;
-      font-weight: 300;
-      line-height: 1.7;
-      color: rgba(255, 255, 255, 0.86);
-      max-width: 52ch;
+      font-size: clamp(0.96rem, 1.2vw, 1.08rem);
+      font-weight: 400;
+      line-height: 1.65;
+      color: rgba(255, 255, 255, 0.88);
+      max-width: 50ch;
+      text-shadow: 0 1px 12px rgba(0, 0, 0, 0.35);
     }
 
     .hero-actions {
       display: flex;
       flex-wrap: wrap;
       gap: var(--space-3);
-      margin-top: var(--space-2);
+      margin-top: var(--space-1);
+    }
+
+    .hero-cta {
+      padding: 0.68rem 1.55rem;
+    }
+
+    .hero-cta-glass {
+      background-color: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(8px);
     }
 
     .cta-arrow {
@@ -242,12 +231,19 @@ import { HeroSlide } from '../models/landing.models';
       display: inline-flex;
       align-items: center;
       gap: var(--space-3);
-      align-self: flex-start;
+      flex-shrink: 0;
       padding: 0.35rem 0.5rem;
       border-radius: var(--radius-pill);
-      background-color: rgba(var(--brand-navy-rgb), 0.42);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      backdrop-filter: blur(8px);
+      background-color: rgba(var(--scrim-rgb), 0.48);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(10px);
+    }
+
+    @media (max-width: 860px) {
+      .hero-bottom-bar {
+        flex-direction: column;
+        align-items: flex-start;
+      }
     }
 
     .slide-arrow {

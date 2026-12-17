@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { VisitInfo } from '../models/landing.models';
 
 @Component({
@@ -15,7 +16,7 @@ import { VisitInfo } from '../models/landing.models';
           <div class="visit-cta">
             <a
               class="btn btn-primary"
-              [href]="info().mapsUrl"
+              [href]="info().directionsUrl ?? info().mapsUrl"
               target="_blank"
               rel="noopener noreferrer">
               Cómo llegar
@@ -79,19 +80,45 @@ import { VisitInfo } from '../models/landing.models';
 
       <div class="map-panel card card-elevated">
         <div class="map-grid-bg" aria-hidden="true"></div>
+
+        @if (safeEmbedUrl(); as embedUrl) {
+          <iframe
+            class="map-frame"
+            [src]="embedUrl"
+            title="Mapa interactivo de ubicación — Iglesia Bautista Soberano Señor"
+            loading="lazy"
+            referrerpolicy="no-referrer-when-downgrade"
+            allowfullscreen></iframe>
+        }
+
         <div class="map-pin-card">
-          <span class="map-pin-dot" aria-hidden="true"></span>
-          <div class="map-pin-copy">
-            <strong class="font-heading">{{ info().mapCoordinatesLabel }}</strong>
-            <span>{{ info().address }}</span>
+          <div class="map-pin-header">
+            <span class="map-pin-dot" aria-hidden="true"></span>
+            <div class="map-pin-copy">
+              <strong class="font-heading">{{ info().mapCoordinatesLabel }}</strong>
+              <span>{{ info().address }}</span>
+              @if (info().coordinatesText) {
+                <span class="map-coords mono">{{ info().coordinatesText }}</span>
+              }
+            </div>
           </div>
-          <a
-            class="btn btn-secondary btn-sm"
-            [href]="info().mapsUrl"
-            target="_blank"
-            rel="noopener noreferrer">
-            Abrir mapa
-          </a>
+
+          <div class="map-pin-actions">
+            <a
+              class="btn btn-primary btn-sm"
+              [href]="info().directionsUrl ?? info().mapsUrl"
+              target="_blank"
+              rel="noopener noreferrer">
+              Cómo llegar
+            </a>
+            <a
+              class="btn btn-secondary btn-sm"
+              [href]="info().mapsUrl"
+              target="_blank"
+              rel="noopener noreferrer">
+              Abrir mapa
+            </a>
+          </div>
         </div>
       </div>
     </div>
@@ -193,13 +220,13 @@ import { VisitInfo } from '../models/landing.models';
 
     .map-panel {
       position: relative;
-      min-height: 260px;
-      padding: var(--space-6);
+      min-height: 440px;
+      padding: 0;
       border-radius: var(--radius-xl);
       overflow: hidden;
-      display: grid;
-      place-items: center;
       background-color: var(--surface-canvas);
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-md);
     }
 
     .map-grid-bg {
@@ -209,27 +236,52 @@ import { VisitInfo } from '../models/landing.models';
         linear-gradient(to right, var(--border-subtle) 1px, transparent 1px),
         linear-gradient(to bottom, var(--border-subtle) 1px, transparent 1px);
       background-size: 36px 36px;
-      opacity: 0.55;
+      opacity: 0.45;
+      pointer-events: none;
+    }
+
+    .map-frame {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 440px;
+      border: 0;
+      display: block;
+      transition: filter var(--transition-base);
+    }
+
+    :host-context([data-theme='dark']) .map-frame {
+      filter: invert(92%) hue-rotate(180deg) brightness(94%) contrast(92%) saturate(85%);
     }
 
     .map-pin-card {
-      position: relative;
-      z-index: 1;
-      background-color: var(--surface-card);
+      position: absolute;
+      left: var(--space-5);
+      bottom: var(--space-5);
+      z-index: 2;
+      background-color: color-mix(in srgb, var(--surface-card) 94%, transparent);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-lg);
       box-shadow: var(--shadow-md);
       padding: var(--space-4) var(--space-5);
       display: flex;
-      align-items: center;
-      gap: var(--space-4);
-      flex-wrap: wrap;
-      max-width: 100%;
+      flex-direction: column;
+      gap: var(--space-3);
+      max-width: min(440px, calc(100% - var(--space-10)));
+    }
+
+    .map-pin-header {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-3);
     }
 
     .map-pin-dot {
-      width: 14px;
-      height: 14px;
+      width: 12px;
+      height: 12px;
+      margin-top: 0.3rem;
       border-radius: var(--radius-pill);
       background-color: var(--brand-gold);
       box-shadow: 0 0 0 5px color-mix(in srgb, var(--brand-gold) 25%, transparent);
@@ -239,20 +291,78 @@ import { VisitInfo } from '../models/landing.models';
     .map-pin-copy {
       display: flex;
       flex-direction: column;
-      gap: 0.15rem;
+      gap: 0.18rem;
     }
 
     .map-pin-copy strong {
       font-size: 0.95rem;
       color: var(--text-primary);
+      line-height: 1.3;
     }
 
     .map-pin-copy span {
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    .map-coords {
+      font-size: 0.74rem;
+      letter-spacing: 0.03em;
+      color: var(--text-muted, var(--text-secondary));
+      opacity: 0.85;
+    }
+
+    .map-pin-actions {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      flex-wrap: wrap;
+      padding-left: calc(12px + var(--space-3));
+    }
+
+    @media (max-width: 640px) {
+      .map-panel {
+        min-height: 460px;
+      }
+
+      .map-frame {
+        height: 460px;
+      }
+
+      .map-pin-card {
+        left: var(--space-3);
+        right: var(--space-3);
+        bottom: var(--space-3);
+        max-width: none;
+        padding: var(--space-4);
+      }
+
+      .map-pin-actions {
+        padding-left: 0;
+      }
     }
   `]
 })
 export class VisitSectionComponent {
+  private readonly sanitizer = inject(DomSanitizer);
+
   readonly info = input.required<VisitInfo>();
+
+  readonly safeEmbedUrl = computed<SafeResourceUrl | null>(() => {
+    const rawUrl = this.info().mapEmbedUrl?.trim();
+    if (!rawUrl) {
+      return null;
+    }
+
+    const isAllowedGoogleMapsUrl =
+      rawUrl.startsWith('https://maps.google.com/maps?') ||
+      rawUrl.startsWith('https://www.google.com/maps/embed');
+
+    if (!isAllowedGoogleMapsUrl) {
+      return null;
+    }
+
+    return this.sanitizer.bypassSecurityTrustResourceUrl(rawUrl);
+  });
 }

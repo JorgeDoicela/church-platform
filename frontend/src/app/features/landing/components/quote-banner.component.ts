@@ -22,8 +22,8 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     .quote-banner {
       position: relative;
       overflow: hidden;
-      background-color: var(--brand-navy);
-      color: var(--brand-white);
+      background-color: var(--surface-sidebar);
+      color: var(--text-on-dark);
       padding: clamp(4.5rem, 8vw, 6.5rem) var(--space-6);
       text-align: center;
     }
@@ -41,7 +41,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     .quote-scrim {
       position: absolute;
       inset: 0;
-      background: linear-gradient(135deg, rgba(var(--brand-navy-rgb), 0.90) 0%, rgba(var(--brand-navy-rgb), 0.80) 100%);
+      background: linear-gradient(135deg, rgba(var(--scrim-rgb), 0.90) 0%, rgba(var(--scrim-rgb), 0.80) 100%);
     }
 
     .quote-inner {

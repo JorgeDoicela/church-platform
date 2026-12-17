@@ -12,6 +12,17 @@ public interface IUserRepository
     Task AddAsync(User user, CancellationToken cancellationToken = default);
 }
 
+public interface IPasskeyRepository
+{
+    Task<IReadOnlyList<UserPasskey>> ListByUserIdAsync(Guid userId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<UserPasskey>> ListByUserHandleAsync(byte[] userHandle, CancellationToken cancellationToken = default);
+    Task<UserPasskey?> GetByIdForUserAsync(Guid passkeyId, Guid userId, CancellationToken cancellationToken = default);
+    Task<UserPasskey?> GetByCredentialIdAsync(byte[] credentialId, CancellationToken cancellationToken = default);
+    Task<bool> ExistsByCredentialIdAsync(byte[] credentialId, CancellationToken cancellationToken = default);
+    Task AddAsync(UserPasskey passkey, CancellationToken cancellationToken = default);
+    void Remove(UserPasskey passkey);
+}
+
 public interface IMinistryRepository
 {
     Task<Ministry?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);

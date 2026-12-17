@@ -10,7 +10,13 @@ import { SermonItem } from '../models/landing.models';
       @for (sermon of sermons(); track sermon.id) {
         <article class="card sermon-card">
           <div class="sermon-cover">
-            <img class="sermon-image" [src]="sermon.imageUrl" [alt]="sermon.imageAlt" />
+            <img
+              class="sermon-image"
+              [src]="sermon.imageUrl"
+              [alt]="sermon.imageAlt"
+              [style.object-position]="sermon.imagePosition ?? 'center 25%'"
+              loading="lazy"
+              decoding="async" />
             <div class="sermon-cover-scrim" aria-hidden="true">
               <span class="cover-ref">{{ sermon.scriptureRef }}</span>
             </div>
@@ -46,7 +52,7 @@ import { SermonItem } from '../models/landing.models';
     .sermon-cover {
       position: relative;
       aspect-ratio: 16 / 9;
-      background-color: var(--brand-navy);
+      background-color: var(--surface-sidebar);
       overflow: hidden;
     }
 
@@ -67,7 +73,7 @@ import { SermonItem } from '../models/landing.models';
       position: absolute;
       inset: 0;
       padding: var(--space-3) var(--space-4);
-      background: linear-gradient(to bottom, rgba(var(--brand-navy-rgb), 0.55) 0%, transparent 45%, rgba(var(--brand-navy-rgb), 0.35) 100%);
+      background: linear-gradient(to bottom, rgba(var(--scrim-rgb), 0.55) 0%, transparent 45%, rgba(var(--scrim-rgb), 0.35) 100%);
       display: flex;
       align-items: flex-start;
     }
@@ -78,7 +84,7 @@ import { SermonItem } from '../models/landing.models';
       font-weight: 700;
       letter-spacing: 0.1em;
       color: var(--brand-white);
-      background-color: rgba(var(--brand-navy-rgb), 0.74);
+      background-color: rgba(var(--scrim-rgb), 0.74);
       backdrop-filter: blur(6px);
       padding: 0.28rem 0.78rem;
       border-radius: var(--radius-pill);

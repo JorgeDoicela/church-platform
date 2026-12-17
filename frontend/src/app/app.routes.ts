@@ -33,6 +33,11 @@ export const routes: Routes = [
         ],
         loadChildren: () =>
           import('./features/communications/communications.routes').then((m) => m.COMMUNICATIONS_ROUTES)
+      },
+      {
+        path: 'security',
+        loadChildren: () =>
+          import('./features/security/security.routes').then((m) => m.SECURITY_ROUTES)
       }
     ]
   },

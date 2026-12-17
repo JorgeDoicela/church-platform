@@ -147,7 +147,7 @@ import { DEFAULT_LANDING_CONTENT } from '../data/landing.content';
 
     .section-heading {
       font-size: clamp(1.75rem, 3vw, 2.35rem);
-      color: var(--accent-primary);
+      color: var(--text-primary);
       letter-spacing: -0.02em;
     }
 

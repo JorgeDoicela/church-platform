@@ -5,6 +5,7 @@ using ChurchPlatform.Infrastructure.Media;
 using ChurchPlatform.Infrastructure.Persistence;
 using ChurchPlatform.Infrastructure.Persistence.Repositories;
 using ChurchPlatform.Infrastructure.Storage;
+using Fido2NetLib;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
@@ -34,6 +35,7 @@ public static class DependencyInjection
         services.AddScoped<DbInitializer>();
 
         services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IPasskeyRepository, PasskeyRepository>();
         services.AddScoped<IMinistryRepository, MinistryRepository>();
         services.AddScoped<IMediaProjectRepository, MediaProjectRepository>();
         services.AddScoped<IMediaAssetRepository, MediaAssetRepository>();
@@ -47,8 +49,23 @@ public static class DependencyInjection
         services.AddScoped<ICurrentUserService, CurrentUserService>();
 
         services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
+        services.Configure<WebAuthnOptions>(configuration.GetSection(WebAuthnOptions.SectionName));
         services.Configure<StorageOptions>(configuration.GetSection(StorageOptions.SectionName));
         services.Configure<MediaProcessingOptions>(configuration.GetSection(MediaProcessingOptions.SectionName));
+
+        services.AddMemoryCache();
+        var webAuthnOptions = configuration.GetSection(WebAuthnOptions.SectionName).Get<WebAuthnOptions>()
+            ?? new WebAuthnOptions();
+
+        services.AddSingleton<IFido2>(_ => new Fido2(new Fido2Configuration
+        {
+            RPID = webAuthnOptions.RpId,
+            RPName = webAuthnOptions.RpName,
+            Origins = new HashSet<string>(webAuthnOptions.Origins, StringComparer.OrdinalIgnoreCase),
+            TimestampDriftTolerance = webAuthnOptions.TimestampDriftTolerance
+        }));
+        services.AddSingleton<IWebAuthnChallengeStore, InMemoryWebAuthnChallengeStore>();
+        services.AddScoped<IWebAuthnProvider, Fido2WebAuthnProvider>();
 
         services.AddSingleton<IFileStorageService, LocalEphemeralFileStorageService>();
         services.AddSingleton<InProcessMediaJobQueue>();

@@ -7,6 +7,7 @@ La persistencia se gestiona mediante EF Core 10 y `Npgsql.EntityFrameworkCore.Po
 ```mermaid
 erDiagram
     USERS ||--o{ USER_MINISTRY_ROLES : "has"
+    USERS ||--o{ USER_PASSKEYS : "registers"
     ROLES ||--o{ USER_MINISTRY_ROLES : "assigned_in"
     MINISTRIES ||--o{ USER_MINISTRY_ROLES : "scopes"
     ROLES ||--o{ ROLE_PERMISSIONS : "grants"
@@ -49,6 +50,19 @@ erDiagram
         uuid user_id FK
         uuid role_id FK
         uuid ministry_id FK
+    }
+
+    USER_PASSKEYS {
+        uuid id PK
+        uuid user_id FK
+        bytea credential_id UK
+        bytea public_key
+        bytea user_handle
+        bigint sign_count
+        uuid aa_guid
+        varchar device_name
+        boolean is_backed_up
+        timestamptz last_used_at_utc
     }
 
     MEDIA_PROJECTS {
@@ -109,6 +123,7 @@ Configurado en [IdentityConfigurations.cs](../../backend/src/ChurchPlatform.Infr
 | `identity.permissions` | `id` (`uuid`) | `UNIQUE (code)` | `Cascade` desde `role_permissions` |
 | `identity.role_permissions` | `(role_id, permission_id)` | PK compuesta | `Cascade` |
 | `identity.user_ministry_roles` | `id` (`uuid`) | `UNIQUE (user_id, role_id, ministry_id)` | `Cascade` desde `users`; `Restrict` desde `roles` y `ministries` |
+| `identity.user_passkeys` | `id` (`uuid`) | `UNIQUE (credential_id)`, `(user_id)`, `(user_handle)` | `Cascade` desde `users` |
 
 ### Schema `communications`
 

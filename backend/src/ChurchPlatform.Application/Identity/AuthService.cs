@@ -54,7 +54,7 @@ public sealed class AuthService(
         return MapProfile(user, permissions);
     }
 
-    private static UserProfileDto MapProfile(User user, IReadOnlyCollection<string> permissions)
+    internal static UserProfileDto MapProfile(User user, IReadOnlyCollection<string> permissions)
     {
         var ministries = user.MinistryRoles
             .Select(mr => new MinistryRoleSummaryDto(

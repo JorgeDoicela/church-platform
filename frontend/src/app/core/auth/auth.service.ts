@@ -27,6 +27,10 @@ export class AuthService {
     );
   }
 
+  completeExternalLogin(response: AuthResponse): void {
+    this.persistSession(response);
+  }
+
   refreshProfile(): Observable<UserProfile> {
     return this.http.get<UserProfile>(`${environment.apiBaseUrl}/auth/me`).pipe(
       tap((profile) => {

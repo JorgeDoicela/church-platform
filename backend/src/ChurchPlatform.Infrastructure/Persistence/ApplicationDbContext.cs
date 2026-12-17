@@ -17,6 +17,7 @@ public sealed class ApplicationDbContext(
     public DbSet<Permission> Permissions => Set<Permission>();
     public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
     public DbSet<UserMinistryRole> UserMinistryRoles => Set<UserMinistryRole>();
+    public DbSet<UserPasskey> UserPasskeys => Set<UserPasskey>();
 
     public DbSet<MediaProject> MediaProjects => Set<MediaProject>();
     public DbSet<MediaAsset> MediaAssets => Set<MediaAsset>();

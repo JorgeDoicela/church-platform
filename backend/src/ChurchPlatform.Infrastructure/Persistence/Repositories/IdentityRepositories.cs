@@ -96,6 +96,55 @@ public sealed class UserRepository(ApplicationDbContext dbContext) : IUserReposi
     }
 }
 
+public sealed class PasskeyRepository(ApplicationDbContext dbContext) : IPasskeyRepository
+{
+    public async Task<IReadOnlyList<UserPasskey>> ListByUserIdAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        return await dbContext.UserPasskeys
+            .AsNoTracking()
+            .Where(p => p.UserId == userId)
+            .OrderByDescending(p => p.LastUsedAtUtc ?? p.CreatedAtUtc)
+            .ToArrayAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<UserPasskey>> ListByUserHandleAsync(byte[] userHandle, CancellationToken cancellationToken = default)
+    {
+        return await dbContext.UserPasskeys
+            .AsNoTracking()
+            .Where(p => p.UserHandle == userHandle)
+            .ToArrayAsync(cancellationToken);
+    }
+
+    public Task<UserPasskey?> GetByIdForUserAsync(Guid passkeyId, Guid userId, CancellationToken cancellationToken = default)
+    {
+        return dbContext.UserPasskeys
+            .FirstOrDefaultAsync(p => p.Id == passkeyId && p.UserId == userId, cancellationToken);
+    }
+
+    public Task<UserPasskey?> GetByCredentialIdAsync(byte[] credentialId, CancellationToken cancellationToken = default)
+    {
+        return dbContext.UserPasskeys
+            .FirstOrDefaultAsync(p => p.CredentialId == credentialId, cancellationToken);
+    }
+
+    public Task<bool> ExistsByCredentialIdAsync(byte[] credentialId, CancellationToken cancellationToken = default)
+    {
+        return dbContext.UserPasskeys
+            .AsNoTracking()
+            .AnyAsync(p => p.CredentialId == credentialId, cancellationToken);
+    }
+
+    public Task AddAsync(UserPasskey passkey, CancellationToken cancellationToken = default)
+    {
+        return dbContext.UserPasskeys.AddAsync(passkey, cancellationToken).AsTask();
+    }
+
+    public void Remove(UserPasskey passkey)
+    {
+        dbContext.UserPasskeys.Remove(passkey);
+    }
+}
+
 public sealed class MinistryRepository(ApplicationDbContext dbContext) : IMinistryRepository
 {
     public Task<Ministry?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)

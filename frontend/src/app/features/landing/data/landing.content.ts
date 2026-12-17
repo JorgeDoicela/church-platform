@@ -6,12 +6,13 @@ export const DEFAULT_LANDING_CONTENT: ChurchLandingContent = {
   heroSlides: [
     {
       id: 'slide-bienvenida',
-      badge: 'DOMINGOS 9:00 AM & 11:30 AM · MIÉRCOLES 7:30 PM',
+      badge: 'DOMINGOS 8:00 AM & 11:00 AM · GUAMANÍ - CORNEJO',
       title: 'Bienvenidos a IBSS',
       accentTitle: 'Una familia de fe',
       subtitle:
         'Conoce nuestra iglesia, nuestra visión bíblica y las diferentes maneras de caminar juntos en comunidad.',
-      imageUrl: '/images/landing/hero-church.webp',
+      imageUrl: '/images/landing/community/10-comunion-circulo-fachada.webp',
+      imagePosition: 'center 38%',
       primaryCtaLabel: 'Conócenos',
       primaryCtaHref: '#involucrate',
       secondaryCtaLabel: 'Ver en Vivo',
@@ -24,7 +25,8 @@ export const DEFAULT_LANDING_CONTENT: ChurchLandingContent = {
       accentTitle: 'Para la gloria de Dios',
       subtitle:
         'Cada semana nos reunimos para adorar, estudiar las Escrituras con fidelidad y edificarnos unos a otros.',
-      imageUrl: '/images/landing/sermon-1.webp',
+      imageUrl: '/images/landing/community/12-biblia-pulpito-adoracion.webp',
+      imagePosition: 'center 42%',
       primaryCtaLabel: 'Último sermón',
       primaryCtaHref: '#ultimo-sermon',
       secondaryCtaLabel: 'Explorar sermones',
@@ -37,7 +39,8 @@ export const DEFAULT_LANDING_CONTENT: ChurchLandingContent = {
       accentTitle: 'En cada generación',
       subtitle:
         'Participa en nuestras reuniones, grupos de oración y actividades abiertas para toda la familia.',
-      imageUrl: '/images/landing/sermon-3.webp',
+      imageUrl: '/images/landing/community/11-portada-iglesia-exterior.webp',
+      imagePosition: 'center 42%',
       primaryCtaLabel: 'Próximos eventos',
       primaryCtaHref: '#eventos',
       secondaryCtaLabel: 'Cómo llegar',
@@ -54,8 +57,9 @@ export const DEFAULT_LANDING_CONTENT: ChurchLandingContent = {
       ctaLabel: 'Ver dirección',
       href: '#visitanos',
       icon: 'community',
-      imageUrl: '/images/landing/hero-church.webp',
-      imageAlt: 'Congregación reunida en un ambiente de comunión'
+      imageUrl: '/images/landing/community/08-auditorio-espaldas-culto.webp',
+      imageAlt: 'Congregación reunida en el auditorio principal escuchando la enseñanza bíblica',
+      imagePosition: 'center 35%'
     },
     {
       id: 'inv-comunidad',
@@ -64,8 +68,9 @@ export const DEFAULT_LANDING_CONTENT: ChurchLandingContent = {
       ctaLabel: 'Ver sermones',
       href: '#sermones',
       icon: 'globe',
-      imageUrl: '/images/landing/sermon-1.webp',
-      imageAlt: 'Biblia abierta para estudio y predicación semanal'
+      imageUrl: '/images/landing/community/07-auditorio-soberano-senor.webp',
+      imageAlt: 'Auditorio de la Iglesia Bautista Soberano Señor reunido durante la predicación semanal',
+      imagePosition: 'center 35%'
     }
   ],
   featuredSermonEyebrow: 'SERMÓN DESTACADO',
@@ -80,8 +85,9 @@ export const DEFAULT_LANDING_CONTENT: ChurchLandingContent = {
     preacherRole: 'Pastor',
     dateLabel: '07 DIC, 2026',
     scriptureRef: '1 JUAN 1:5-10',
-    imageUrl: '/images/landing/sermon-featured.webp',
-    imageAlt: 'Rayos de luz dorada abriéndose paso sobre el mar al amanecer'
+    imageUrl: '/images/landing/community/15-biblia-pulpito-coliseo.webp',
+    imageAlt: 'Biblia abierta sobre el púlpito frente a la congregación reunida para la exposición de la Palabra',
+    imagePosition: 'center 62%'
   },
   eventsEyebrow: 'EVENTOS',
   eventsHeading: 'Próximas actividades',
@@ -95,8 +101,9 @@ export const DEFAULT_LANDING_CONTENT: ChurchLandingContent = {
       location: 'Auditorio Principal · IBSS',
       description:
         'Un tiempo especial de alabanza congregacional, lectura bíblica y gratitud por la fidelidad de Dios durante todo el año.',
-      imageUrl: '/images/landing/sermon-3.webp',
-      imageAlt: 'Auditorio preparado para la noche de adoración congregacional'
+      imageUrl: '/images/landing/community/16-silueta-luz-adoracion.webp',
+      imageAlt: 'Congregación adorando en contraluz dentro del auditorio principal de IBSS',
+      imagePosition: 'center 35%'
     },
     {
       id: 'evt-oracion',
@@ -106,8 +113,9 @@ export const DEFAULT_LANDING_CONTENT: ChurchLandingContent = {
       location: 'Salón de Comunión · IBSS',
       description:
         'Reunión matutina para interceder juntos por las familias, los ministerios locales y la obra misionera.',
-      imageUrl: '/images/landing/sermon-2.webp',
-      imageAlt: 'Silueta de una cruz al amanecer representando el tiempo de oración'
+      imageUrl: '/images/landing/community/14-salon-luces-comunion.webp',
+      imageAlt: 'Reunión congregacional de oración y comunión en ambiente cálido',
+      imagePosition: 'center 35%'
     },
     {
       id: 'evt-estudio',
@@ -117,14 +125,15 @@ export const DEFAULT_LANDING_CONTENT: ChurchLandingContent = {
       location: 'Auditorio Principal · IBSS',
       description:
         'Exposición versículo a versículo y espacio de diálogo en comunidad abierto a visitantes y miembros.',
-      imageUrl: '/images/landing/sermon-1.webp',
-      imageAlt: 'Biblia abierta para el estudio bíblico semanal'
+      imageUrl: '/images/landing/community/13-coliseo-adoracion-espaldas.webp',
+      imageAlt: 'Congregación reunida en plano amplio adorando y compartiendo la enseñanza bíblica',
+      imagePosition: 'center 35%'
     }
   ],
   quoteText:
     'La misma gracia de Dios que nos trajo a Su presencia es la gracia que nos mantiene en Su presencia y nos preserva hasta el final.',
   quoteAttribution: 'Enseñanza Dominical',
-  quoteBackgroundUrl: '/images/landing/sermon-3.webp',
+  quoteBackgroundUrl: '/images/landing/community/03-auditorio-adoracion-amplio.webp',
   recentSermons: [
     {
       id: 'sermon-02',
@@ -137,7 +146,8 @@ export const DEFAULT_LANDING_CONTENT: ChurchLandingContent = {
       dateLabel: '29 NOV, 2026',
       scriptureRef: 'HEBREOS 8:1-13',
       imageUrl: '/images/landing/sermon-1.webp',
-      imageAlt: 'Biblia abierta iluminada por luz natural cálida'
+      imageAlt: 'Biblia abierta iluminada por luz natural cálida',
+      imagePosition: 'center'
     },
     {
       id: 'sermon-03',
@@ -150,7 +160,8 @@ export const DEFAULT_LANDING_CONTENT: ChurchLandingContent = {
       dateLabel: '22 NOV, 2026',
       scriptureRef: 'HEBREOS 7:1-19',
       imageUrl: '/images/landing/sermon-2.webp',
-      imageAlt: 'Silueta minimalista de una cruz al atardecer'
+      imageAlt: 'Silueta minimalista de una cruz al atardecer',
+      imagePosition: 'center'
     },
     {
       id: 'sermon-04',
@@ -163,22 +174,27 @@ export const DEFAULT_LANDING_CONTENT: ChurchLandingContent = {
       dateLabel: '15 NOV, 2026',
       scriptureRef: 'LUCAS 23:33-43',
       imageUrl: '/images/landing/sermon-3.webp',
-      imageAlt: 'Auditorio congregacional con iluminación cálida tenue'
+      imageAlt: 'Auditorio congregacional con iluminación cálida tenue',
+      imagePosition: 'center'
     }
   ],
   visitInfo: {
     eyebrow: 'UBICACIÓN',
     title: 'Visítanos',
     subtitle: 'Estamos aquí para recibirte.',
-    address: 'Dirección de la iglesia — Ciudad (actualizar con sede oficial)',
-    mapsUrl: 'https://maps.google.com/?q=Iglesia+Bautista+Soberano+Senor',
-    scheduleSummary: 'Domingos 9:00 AM y 11:30 AM · Miércoles 7:30 PM',
-    phone: '+1 (000) 000-0000',
+    address: 'Guamaní - Cornejo, Leopoldo Chávez y Francisco Campos · Quito',
+    mapsUrl: 'https://maps.app.goo.gl/rHErApan2rfUk6YG8',
+    directionsUrl: 'https://www.google.com/maps/dir/?api=1&destination=-0.3262868,-78.5592133',
+    mapEmbedUrl:
+      'https://maps.google.com/maps?q=Iglesia+Bautista+Soberano+Se%C3%B1or,@-0.3262868,-78.5592133&hl=es&z=17&output=embed',
+    coordinatesText: '-0.3263, -78.5592',
+    scheduleSummary: 'Domingos 8:00 AM y 11:00 AM · Miércoles 7:30 PM',
+    phone: '+593 00 000 0000',
     email: 'contacto@ibss.org',
-    mapCoordinatesLabel: 'Sede Principal · IBSS'
+    mapCoordinatesLabel: 'Templo Principal · Guamaní - Cornejo'
   },
   serviceTimes: [
-    'Domingos: 9:00 AM y 11:30 AM',
+    'Domingos: 8:00 AM y 11:00 AM',
     'Miércoles (Estudio Bíblico): 7:30 PM'
   ]
 };

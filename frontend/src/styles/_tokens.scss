@@ -12,6 +12,7 @@
   --surface-elevated: #eaf0f8;
   --surface-sidebar: var(--brand-navy);
   --surface-brand-banner: var(--brand-navy);
+  --scrim-rgb: var(--brand-navy-rgb);
 
   --border-subtle: #dce4ef;
   --border-strong: #bcc9dc;
@@ -78,34 +79,42 @@
 }
 
 [data-theme='dark'] {
-  --surface-canvas: #040f26;
-  --surface-card: #091838;
-  --surface-elevated: #10244f;
-  --surface-sidebar: #030b1d;
-  --surface-brand-banner: #091838;
+  --surface-canvas: #0d0d0f;
+  --surface-card: #161618;
+  --surface-elevated: #222226;
+  --surface-sidebar: #111113;
+  --surface-brand-banner: #161618;
+  --scrim-rgb: 10, 10, 12;
 
-  --border-subtle: #182e5c;
-  --border-strong: #274582;
+  --border-subtle: #26262a;
+  --border-strong: #38383f;
 
-  --text-primary: #ffffff;
-  --text-secondary: #b9cde6;
+  --text-primary: #f4f4f5;
+  --text-secondary: #a1a1aa;
+  --text-on-dark: #f4f4f5;
+  --text-muted-on-dark: #a1a1aa;
 
   --accent-primary: #73c6f0;
   --accent-primary-hover: #5ab6e6;
-  --accent-on-primary: var(--brand-navy);
-  --accent-soft: rgba(115, 198, 240, 0.16);
-  --accent-gold-soft: rgba(217, 177, 88, 0.18);
+  --accent-on-primary: #0d0d0f;
+  --accent-soft: rgba(115, 198, 240, 0.14);
+  --accent-gold-soft: rgba(217, 177, 88, 0.16);
 
   --status-live: #f06576;
-  --status-success-bg: rgba(34, 160, 95, 0.22);
+  --status-success-bg: rgba(34, 160, 95, 0.18);
   --status-success-text: #8ce5b4;
-  --status-warning-bg: rgba(217, 177, 88, 0.22);
+  --status-warning-bg: rgba(217, 177, 88, 0.18);
   --status-warning-text: #f3d794;
-  --status-danger-bg: rgba(223, 74, 93, 0.22);
+  --status-danger-bg: rgba(223, 74, 93, 0.18);
   --status-danger-text: #ff9eaa;
-  --status-info-bg: rgba(115, 198, 240, 0.20);
+  --status-info-bg: rgba(115, 198, 240, 0.16);
   --status-info-text: #a5dcf7;
 
-  --scrollbar-thumb: rgba(115, 198, 240, 0.28);
-  --scrollbar-thumb-hover: rgba(115, 198, 240, 0.55);
+  --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.45);
+  --shadow-md: 0 16px 36px rgba(0, 0, 0, 0.65);
+
+  --scrollbar-thumb: rgba(255, 255, 255, 0.18);
+  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.34);
+  --scrollbar-thumb-on-dark: rgba(255, 255, 255, 0.18);
+  --scrollbar-thumb-on-dark-hover: rgba(255, 255, 255, 0.34);
 }

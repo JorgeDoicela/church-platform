@@ -5,6 +5,22 @@
 El módulo `Identity` implementa autenticación stateless con **JWT (HMAC-SHA256)**.
 
 - **Hashing de contraseñas:** PBKDF2-HMAC-SHA512 con 100,000 iteraciones, salt aleatorio de 16 bytes y comparación en tiempo constante (`CryptographicOperations.FixedTimeEquals`), implementado en [JwtAndPasswordServices.cs](../../backend/src/ChurchPlatform.Infrastructure/Auth/JwtAndPasswordServices.cs).
+- **Passkeys / WebAuthn (FIDO2):** Autenticación sin contraseña mediante biometría del dispositivo (Windows Hello, Touch ID, Face ID, Android) o llaves de seguridad FIDO2, implementada en [PasskeyService.cs](../../backend/src/ChurchPlatform.Application/Identity/PasskeyService.cs), [WebAuthnServices.cs](../../backend/src/ChurchPlatform.Infrastructure/Auth/WebAuthnServices.cs) y [PasskeysController.cs](../../backend/src/ChurchPlatform.Api/Controllers/Identity/PasskeysController.cs):
+  - Exige `ResidentKey = Required` (passkeys descubribles para ingreso sin escribir correo) y `UserVerification = Required` (biometría o PIN del dispositivo).
+  - Almacena challenges criptográficos de un solo uso con expiración de 3 minutos en `IMemoryCache` bajo consumo atómico anti-replay.
+  - Valida firmas COSE, `origin`, `RPID` y `SignCount` (detección de autenticadores clonados conforme a W3C WebAuthn §7.2).
+
+### Endpoints de Passkeys (`/api/auth/passkeys`)
+
+| Método | Ruta | Acceso | Descripción |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/auth/passkeys/register/options` | Autenticado | Genera opciones `PublicKeyCredentialCreationOptions` y challenge de un solo uso. |
+| `POST` | `/api/auth/passkeys/register/verify` | Autenticado | Verifica attestation FIDO2 y registra la llave en `identity.user_passkeys`. |
+| `GET` | `/api/auth/passkeys` | Autenticado | Lista las llaves biométricas registradas del usuario actual. |
+| `PATCH` | `/api/auth/passkeys/{passkeyId}` | Autenticado | Renombra el dispositivo asociado a una llave registrada. |
+| `DELETE` | `/api/auth/passkeys/{passkeyId}` | Autenticado | Revoca y elimina una llave registrada del usuario actual. |
+| `POST` | `/api/auth/passkeys/login/options` | Anónimo | Genera opciones `PublicKeyCredentialRequestOptions` (con o sin filtro por correo). |
+| `POST` | `/api/auth/passkeys/login/verify` | Anónimo | Verifica la firma biométrica, actualiza `SignCount`/`LastUsedAtUtc` y emite JWT. |
 
 ## 2. Modelo RBAC Basado en Permisos con Alcance por Ministerio
 

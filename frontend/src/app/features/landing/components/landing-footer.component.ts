@@ -45,8 +45,8 @@ import { RouterLink } from '@angular/router';
   `,
   styles: [`
     .footer {
-      background-color: var(--brand-navy);
-      color: var(--brand-white);
+      background-color: var(--surface-sidebar);
+      color: var(--text-on-dark);
       padding: var(--space-8) clamp(1.25rem, 3.5vw, 3.5rem);
     }
 

@@ -13,6 +13,7 @@ import { InvolvementCardItem } from '../models/landing.models';
             class="card-bg"
             [src]="card.imageUrl"
             [alt]="card.imageAlt"
+            [style.object-position]="card.imagePosition ?? 'center 25%'"
             loading="lazy"
             decoding="async" />
           <div class="card-scrim" aria-hidden="true"></div>
@@ -76,7 +77,7 @@ import { InvolvementCardItem } from '../models/landing.models';
       min-height: clamp(320px, 38vw, 420px);
       border-radius: var(--radius-xl);
       overflow: hidden;
-      background-color: var(--brand-navy);
+      background-color: var(--surface-sidebar);
       box-shadow: var(--shadow-md);
       display: flex;
     }
@@ -99,9 +100,9 @@ import { InvolvementCardItem } from '../models/landing.models';
       inset: 0;
       background: linear-gradient(
         to top,
-        rgba(var(--brand-navy-rgb), 0.92) 0%,
-        rgba(var(--brand-navy-rgb), 0.50) 52%,
-        rgba(var(--brand-navy-rgb), 0.28) 100%
+        rgba(var(--scrim-rgb), 0.92) 0%,
+        rgba(var(--scrim-rgb), 0.50) 52%,
+        rgba(var(--scrim-rgb), 0.28) 100%
       );
     }
 

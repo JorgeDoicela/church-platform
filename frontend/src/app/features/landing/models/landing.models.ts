@@ -5,6 +5,7 @@ export interface HeroSlide {
   readonly accentTitle: string;
   readonly subtitle: string;
   readonly imageUrl: string;
+  readonly imagePosition?: string;
   readonly primaryCtaLabel: string;
   readonly primaryCtaHref: string;
   readonly secondaryCtaLabel?: string;
@@ -21,6 +22,7 @@ export interface InvolvementCardItem {
   readonly icon: 'community' | 'globe' | 'calendar' | 'heart';
   readonly imageUrl: string;
   readonly imageAlt: string;
+  readonly imagePosition?: string;
 }
 
 export interface SermonItem {
@@ -34,6 +36,7 @@ export interface SermonItem {
   readonly scriptureRef: string;
   readonly imageUrl: string;
   readonly imageAlt: string;
+  readonly imagePosition?: string;
 }
 
 export interface ChurchEventItem {
@@ -45,6 +48,7 @@ export interface ChurchEventItem {
   readonly description: string;
   readonly imageUrl: string;
   readonly imageAlt: string;
+  readonly imagePosition?: string;
 }
 
 export interface VisitInfo {
@@ -53,6 +57,9 @@ export interface VisitInfo {
   readonly subtitle: string;
   readonly address: string;
   readonly mapsUrl: string;
+  readonly directionsUrl?: string;
+  readonly mapEmbedUrl?: string;
+  readonly coordinatesText?: string;
   readonly scheduleSummary: string;
   readonly phone: string;
   readonly email: string;

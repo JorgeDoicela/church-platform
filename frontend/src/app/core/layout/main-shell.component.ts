@@ -223,10 +223,17 @@ export class MainShellComponent {
         PERMISSIONS.communications.assetsRead,
         PERMISSIONS.communications.tasksRead
       ]
+    },
+    {
+      label: 'Seguridad y acceso',
+      route: '/security',
+      requiredPermissions: []
     }
   ];
 
   protected readonly visibleNavItems = computed(() =>
-    this.navItems.filter((item) => this.permissionService.hasAnyPermission(item.requiredPermissions))
+    this.navItems.filter(
+      (item) => item.requiredPermissions.length === 0 || this.permissionService.hasAnyPermission(item.requiredPermissions)
+    )
   );
 }

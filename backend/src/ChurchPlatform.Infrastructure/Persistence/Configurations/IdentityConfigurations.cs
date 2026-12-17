@@ -107,3 +107,29 @@ public sealed class UserMinistryRoleConfiguration : IEntityTypeConfiguration<Use
             .OnDelete(DeleteBehavior.Restrict);
     }
 }
+
+public sealed class UserPasskeyConfiguration : IEntityTypeConfiguration<UserPasskey>
+{
+    public void Configure(EntityTypeBuilder<UserPasskey> builder)
+    {
+        builder.ToTable("user_passkeys", "identity");
+        builder.HasKey(x => x.Id);
+
+        builder.Property(x => x.CredentialId).HasMaxLength(1024).IsRequired();
+        builder.Property(x => x.PublicKey).HasMaxLength(2048).IsRequired();
+        builder.Property(x => x.UserHandle).HasMaxLength(64).IsRequired();
+        builder.Property(x => x.SignCount).HasConversion<long>().IsRequired();
+        builder.Property(x => x.CredType).HasMaxLength(64).IsRequired();
+        builder.Property(x => x.DeviceName).HasMaxLength(UserPasskey.MaxDeviceNameLength).IsRequired();
+        builder.Property(x => x.Transports).HasMaxLength(160).IsRequired();
+
+        builder.HasIndex(x => x.CredentialId).IsUnique();
+        builder.HasIndex(x => x.UserId);
+        builder.HasIndex(x => x.UserHandle);
+
+        builder.HasOne(x => x.User)
+            .WithMany()
+            .HasForeignKey(x => x.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+    }
+}

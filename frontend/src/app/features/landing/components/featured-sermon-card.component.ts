@@ -35,7 +35,13 @@ import { SermonItem } from '../models/landing.models';
       </div>
 
       <a class="featured-media" href="#sermones" [attr.aria-label]="'Reproducir prédica: ' + sermon().title">
-        <img class="featured-image" [src]="sermon().imageUrl" [alt]="sermon().imageAlt" loading="lazy" decoding="async" />
+        <img
+          class="featured-image"
+          [src]="sermon().imageUrl"
+          [alt]="sermon().imageAlt"
+          [style.object-position]="sermon().imagePosition ?? 'center 20%'"
+          loading="lazy"
+          decoding="async" />
         <div class="featured-media-overlay">
           <span class="play-badge" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="currentColor">
@@ -76,8 +82,8 @@ import { SermonItem } from '../models/landing.models';
     }
 
     .badge-navy {
-      background-color: var(--brand-navy);
-      color: var(--brand-white);
+      background-color: var(--surface-sidebar);
+      color: var(--text-on-dark);
     }
 
     .featured-title {
@@ -141,7 +147,7 @@ import { SermonItem } from '../models/landing.models';
     .featured-media {
       position: relative;
       min-height: 360px;
-      background-color: var(--brand-navy);
+      background-color: var(--surface-sidebar);
       overflow: hidden;
       display: block;
       text-decoration: none;
@@ -166,9 +172,9 @@ import { SermonItem } from '../models/landing.models';
       padding: var(--space-6);
       background: linear-gradient(
         to top,
-        rgba(var(--brand-navy-rgb), 0.88) 0%,
-        rgba(var(--brand-navy-rgb), 0.28) 52%,
-        rgba(var(--brand-navy-rgb), 0.36) 100%
+        rgba(var(--scrim-rgb), 0.88) 0%,
+        rgba(var(--scrim-rgb), 0.28) 52%,
+        rgba(var(--scrim-rgb), 0.36) 100%
       );
       display: flex;
       flex-direction: column;

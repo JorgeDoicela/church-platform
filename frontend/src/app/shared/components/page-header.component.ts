@@ -32,7 +32,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       font-size: 1.65rem;
       font-weight: 700;
       letter-spacing: -0.02em;
-      color: var(--accent-primary);
+      color: var(--text-primary);
     }
 
     .subtitle {
