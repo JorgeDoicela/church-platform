@@ -163,7 +163,7 @@ import { PublicBroadcastApiService } from '../services/public-broadcast-api.serv
       width: 8px;
       height: 8px;
       border-radius: var(--radius-pill);
-      background-color: var(--brand-gold);
+      background-color: var(--status-live);
     }
 
     .broadcast-meta {

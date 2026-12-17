@@ -202,7 +202,7 @@ import { BroadcastStatus, LiveBroadcast } from '../models/broadcasting.models';
       width: 8px;
       height: 8px;
       border-radius: var(--radius-pill);
-      background-color: var(--brand-gold);
+      background-color: var(--status-live);
     }
 
     .broadcast-title {

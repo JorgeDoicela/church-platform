@@ -13,165 +13,138 @@ interface NextRegularService {
   imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="offline-hero" aria-labelledby="offline-live-heading">
-      <div class="hero-grid">
-        <div class="hero-copy">
-          <span class="surface-glass hero-pill">
-            <span class="pill-dot" aria-hidden="true"></span>
-            TRANSMISIÓN EN VIVO · IBSS
-          </span>
+    <article class="card card-elevated offline-card" aria-labelledby="offline-live-heading">
+      <div class="offline-body">
+        <div class="meta-row">
+          <span class="badge badge-navy">TRANSMISIÓN EN VIVO</span>
+          <span class="eyebrow">{{ nextService().label }}</span>
+        </div>
 
-          <h1 id="offline-live-heading" class="hero-title">
-            Acompáñanos en nuestro próximo culto en vivo
-          </h1>
+        <h1 id="offline-live-heading" class="offline-title">
+          Acompáñanos en nuestro próximo culto en vivo
+        </h1>
 
-          <p class="hero-subtitle">
-            En este momento no hay una transmisión activa. Cuando iniciemos el próximo servicio, el reproductor aparecerá automáticamente aquí con señal simultánea.
-          </p>
+        <p class="offline-excerpt">
+          En este momento no hay una transmisión activa. Al iniciar el servicio, el reproductor aparecerá automáticamente aquí con señal simultánea en YouTube, Facebook y TikTok.
+        </p>
 
-          <div class="countdown-strip" aria-label="Cuenta regresiva al próximo culto regular">
-            <span class="countdown-caption">Próximo servicio regular: {{ nextService().label }}</span>
-            <div class="timer-row">
-              <div class="timer-box">
-                <span class="timer-num">{{ remaining().days }}</span>
-                <span class="timer-unit">Días</span>
-              </div>
-              <div class="timer-box">
-                <span class="timer-num">{{ remaining().hours }}</span>
-                <span class="timer-unit">Horas</span>
-              </div>
-              <div class="timer-box">
-                <span class="timer-num">{{ remaining().minutes }}</span>
-                <span class="timer-unit">Min</span>
-              </div>
-              <div class="timer-box">
-                <span class="timer-num">{{ remaining().seconds }}</span>
-                <span class="timer-unit">Seg</span>
-              </div>
+        <div class="countdown-block" aria-label="Cuenta regresiva al próximo culto regular">
+          <div class="timer-grid">
+            <div class="timer-cell">
+              <span class="timer-num">{{ remaining().days }}</span>
+              <span class="timer-unit">Días</span>
             </div>
-          </div>
-
-          <div class="hero-actions">
-            <button type="button" class="btn btn-gold" (click)="downloadNextServiceIcs()">
-              Recordármelo en mi calendario (.ics)
-            </button>
-            <a class="btn btn-outline-light" routerLink="/" fragment="visitanos">
-              Visítanos presencialmente
-            </a>
+            <div class="timer-cell">
+              <span class="timer-num">{{ remaining().hours }}</span>
+              <span class="timer-unit">Horas</span>
+            </div>
+            <div class="timer-cell">
+              <span class="timer-num">{{ remaining().minutes }}</span>
+              <span class="timer-unit">Min</span>
+            </div>
+            <div class="timer-cell">
+              <span class="timer-num">{{ remaining().seconds }}</span>
+              <span class="timer-unit">Seg</span>
+            </div>
           </div>
         </div>
 
-        <div class="hero-visual">
-          <div class="media-frame">
-            <img
-              class="media-img"
-              src="/images/landing/community/03-auditorio-adoracion-amplio.webp"
-              alt="Auditorio de la Iglesia Bautista Soberano Señor durante un tiempo de adoración"
-              loading="eager" />
-            <div class="media-scrim" aria-hidden="true"></div>
+        <div class="offline-actions">
+          <button type="button" class="btn btn-primary btn-sm" (click)="downloadNextServiceIcs()">
+            Agregar al calendario (.ics)
+          </button>
+          <a class="btn btn-secondary btn-sm" routerLink="/" fragment="visitanos">
+            Visítanos presencialmente
+          </a>
+        </div>
+      </div>
 
-            <div class="media-overlay">
-              <div class="schedule-cards">
-                <div class="surface-glass schedule-pill">
-                  <span class="schedule-day">Domingos</span>
-                  <strong class="schedule-time">8:00 AM y 11:00 AM</strong>
-                </div>
-                <div class="surface-glass schedule-pill">
-                  <span class="schedule-day">Miércoles · Estudio Bíblico</span>
-                  <strong class="schedule-time">7:30 PM</strong>
-                </div>
-              </div>
-
-              <p class="media-note">
-                Transmisión disponible en YouTube, Facebook y TikTok desde esta misma página.
-              </p>
+      <div class="offline-media">
+        <img
+          class="offline-image"
+          src="/images/landing/community/03-auditorio-adoracion-amplio.webp"
+          alt="Auditorio de la Iglesia Bautista Soberano Señor durante un tiempo de adoración"
+          loading="eager"
+          decoding="async" />
+        <div class="offline-media-overlay">
+          <div class="schedule-row">
+            <div class="surface-glass schedule-chip">
+              <span class="schedule-day">DOMINGOS</span>
+              <strong class="schedule-time">8:00 AM y 11:00 AM</strong>
             </div>
+            <div class="surface-glass schedule-chip">
+              <span class="schedule-day">MIÉRCOLES</span>
+              <strong class="schedule-time">7:30 PM · Estudio Bíblico</strong>
+            </div>
+          </div>
+
+          <div class="media-caption">
+            <span class="media-ref">IGLESIA BAUTISTA SOBERANO SEÑOR · QUITO</span>
+            <span class="media-script font-script">Adoremos juntos al Señor</span>
           </div>
         </div>
       </div>
-    </section>
+    </article>
   `,
   styles: [`
-    .offline-hero {
-      background-color: var(--brand-navy);
-      color: var(--brand-white);
+    .offline-card {
+      padding: 0;
       border-radius: var(--radius-xl);
-      padding: clamp(1.75rem, 4vw, 3.25rem);
-      box-shadow: var(--shadow-md);
       overflow: hidden;
-    }
-
-    .hero-grid {
       display: grid;
-      grid-template-columns: 1.15fr 1fr;
-      gap: clamp(1.75rem, 4vw, 3rem);
-      align-items: center;
+      grid-template-columns: 1.05fr 1.1fr;
     }
 
-    .hero-copy {
+    .offline-body {
+      padding: clamp(2rem, 4vw, 3.25rem);
       display: flex;
       flex-direction: column;
-      align-items: flex-start;
       gap: var(--space-4);
+      justify-content: center;
     }
 
-    .hero-pill {
-      display: inline-flex;
+    .meta-row {
+      display: flex;
       align-items: center;
-      gap: 0.5rem;
-      padding: 0.35rem 0.9rem;
-      border-radius: var(--radius-pill);
-      font-family: var(--font-heading);
-      font-size: 0.72rem;
-      font-weight: 700;
-      letter-spacing: 0.08em;
+      gap: var(--space-3);
+      flex-wrap: wrap;
     }
 
-    .pill-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: var(--radius-pill);
-      background-color: var(--brand-sky);
+    .badge-navy {
+      background-color: var(--surface-sidebar);
+      color: var(--text-on-dark);
     }
 
-    .hero-title {
+    .offline-title {
       margin: 0;
-      color: var(--brand-white);
-      font-size: clamp(1.65rem, 3vw, 2.35rem);
-      line-height: 1.15;
+      font-size: clamp(1.5rem, 2.5vw, 2.05rem);
+      color: var(--text-primary);
+      line-height: 1.2;
       letter-spacing: -0.02em;
     }
 
-    .hero-subtitle {
+    .offline-excerpt {
       margin: 0;
-      color: rgba(255, 255, 255, 0.82);
-      line-height: 1.65;
-      max-width: 54ch;
+      color: var(--text-secondary);
+      font-size: 0.96rem;
+      font-weight: 300;
+      line-height: 1.75;
     }
 
-    .countdown-strip {
-      width: 100%;
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-2);
+    .countdown-block {
+      padding-top: var(--space-1);
     }
 
-    .countdown-caption {
-      font-size: 0.82rem;
-      color: var(--brand-sky);
-      font-weight: 600;
-    }
-
-    .timer-row {
+    .timer-grid {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: var(--space-2);
-      max-width: 420px;
+      max-width: 400px;
     }
 
-    .timer-box {
-      background-color: rgba(255, 255, 255, 0.09);
-      border: 1px solid rgba(255, 255, 255, 0.16);
+    .timer-cell {
+      background-color: var(--surface-canvas);
+      border: 1px solid var(--border-subtle);
       border-radius: var(--radius-md);
       padding: var(--space-3) var(--space-2);
       display: flex;
@@ -184,64 +157,71 @@ interface NextRegularService {
       font-family: var(--font-heading);
       font-size: 1.35rem;
       font-weight: 700;
-      color: var(--brand-white);
+      color: var(--text-primary);
       font-variant-numeric: tabular-nums;
     }
 
     .timer-unit {
-      font-size: 0.68rem;
+      font-family: var(--font-heading);
+      font-size: 0.66rem;
+      font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.08em;
-      color: rgba(255, 255, 255, 0.72);
+      color: var(--text-secondary);
     }
 
-    .hero-actions {
+    .offline-actions {
       display: flex;
       flex-wrap: wrap;
-      gap: var(--space-3);
-      padding-top: var(--space-1);
+      gap: var(--space-2);
+      padding-top: var(--space-2);
     }
 
-    .media-frame {
+    .offline-media {
       position: relative;
-      border-radius: var(--radius-lg);
+      min-height: 380px;
+      background-color: var(--surface-sidebar);
       overflow: hidden;
-      aspect-ratio: 16 / 10;
-      background-color: #041029;
-      box-shadow: var(--shadow-md);
     }
 
-    .media-img {
+    .offline-image {
+      position: absolute;
+      inset: 0;
       width: 100%;
       height: 100%;
       object-fit: cover;
-      display: block;
+      transition: transform 320ms ease;
     }
 
-    .media-scrim {
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(180deg, rgba(7, 26, 63, 0.12) 0%, rgba(7, 26, 63, 0.84) 100%);
+    .offline-media:hover .offline-image {
+      transform: scale(1.03);
     }
 
-    .media-overlay {
+    .offline-media-overlay {
       position: absolute;
       inset: 0;
-      padding: var(--space-5);
+      padding: var(--space-6);
+      background: linear-gradient(
+        to top,
+        rgba(var(--scrim-rgb), 0.9) 0%,
+        rgba(var(--scrim-rgb), 0.34) 52%,
+        rgba(var(--scrim-rgb), 0.28) 100%
+      );
       display: flex;
       flex-direction: column;
-      justify-content: flex-end;
-      gap: var(--space-3);
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-4);
     }
 
-    .schedule-cards {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+    .schedule-row {
+      display: flex;
+      flex-wrap: wrap;
       gap: var(--space-2);
     }
 
-    .schedule-pill {
-      padding: var(--space-3);
+    .schedule-chip {
+      padding: var(--space-2) var(--space-4);
       border-radius: var(--radius-md);
       display: flex;
       flex-direction: column;
@@ -249,32 +229,47 @@ interface NextRegularService {
     }
 
     .schedule-day {
-      font-size: 0.72rem;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--brand-sky);
+      font-family: var(--font-heading);
+      font-size: 0.68rem;
       font-weight: 700;
+      letter-spacing: 0.1em;
+      color: var(--brand-sky);
     }
 
     .schedule-time {
       font-family: var(--font-heading);
-      font-size: 0.9rem;
+      font-size: 0.85rem;
       color: var(--brand-white);
     }
 
-    .media-note {
-      margin: 0;
-      font-size: 0.82rem;
-      color: rgba(255, 255, 255, 0.85);
+    .media-caption {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-1);
     }
 
-    @media (max-width: 960px) {
-      .hero-grid {
+    .media-ref {
+      font-family: var(--font-heading);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: var(--brand-sky);
+    }
+
+    .media-script {
+      font-size: clamp(1.85rem, 3vw, 2.45rem);
+      line-height: 1.15;
+      color: var(--brand-gold);
+    }
+
+    @media (max-width: 900px) {
+      .offline-card {
         grid-template-columns: 1fr;
       }
 
-      .schedule-cards {
-        grid-template-columns: 1fr;
+      .offline-media {
+        min-height: 270px;
+        order: -1;
       }
     }
   `]
@@ -324,11 +319,10 @@ export class LiveOfflineHeroComponent {
 }
 
 function computeNextRegularService(now: Date): NextRegularService {
-  // Regular schedule in Ecuador time (UTC-5): Sunday 08:00, Sunday 11:00, Wednesday 19:30
   const slots: readonly { dayOfWeek: number; hourUtc: number; minuteUtc: number; label: string }[] = [
-    { dayOfWeek: 0, hourUtc: 13, minuteUtc: 0, label: 'Domingo · 8:00 AM' },
-    { dayOfWeek: 0, hourUtc: 16, minuteUtc: 0, label: 'Domingo · 11:00 AM' },
-    { dayOfWeek: 4, hourUtc: 0, minuteUtc: 30, label: 'Miércoles · 7:30 PM' } // Wed 19:30 UTC-5 = Thu 00:30 UTC
+    { dayOfWeek: 0, hourUtc: 13, minuteUtc: 0, label: 'DOMINGO · 8:00 AM' },
+    { dayOfWeek: 0, hourUtc: 16, minuteUtc: 0, label: 'DOMINGO · 11:00 AM' },
+    { dayOfWeek: 4, hourUtc: 0, minuteUtc: 30, label: 'MIÉRCOLES · 7:30 PM' }
   ];
 
   let best: NextRegularService | null = null;

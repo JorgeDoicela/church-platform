@@ -109,9 +109,10 @@ import { buildCalendarIcsContent } from '../utils/live-helpers.util';
     }
 
     .timer-cell {
-      background-color: var(--brand-navy);
-      color: var(--brand-white);
-      border-radius: var(--radius-lg);
+      background-color: var(--surface-canvas);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      border-radius: var(--radius-md);
       padding: var(--space-4) var(--space-2);
       display: flex;
       flex-direction: column;
@@ -123,14 +124,17 @@ import { buildCalendarIcsContent } from '../utils/live-helpers.util';
       font-family: var(--font-heading);
       font-size: clamp(1.4rem, 2.8vw, 2.1rem);
       font-weight: 700;
+      color: var(--text-primary);
       font-variant-numeric: tabular-nums;
     }
 
     .timer-label {
-      font-size: 0.72rem;
+      font-family: var(--font-heading);
+      font-size: 0.68rem;
+      font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.08em;
-      color: var(--brand-sky);
+      color: var(--text-secondary);
     }
 
     @media (max-width: 900px) {
