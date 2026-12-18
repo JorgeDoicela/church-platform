@@ -88,6 +88,7 @@ public sealed record PublicSermonSummaryDto(
     string? SeriesSlug,
     string? SeriesTitle,
     SermonVideoPlatform VideoPlatform,
+    string? VideoEmbedUrl,
     string? ThumbnailUrl,
     int? DurationSeconds,
     IReadOnlyList<string> Tags,
@@ -183,5 +184,13 @@ public sealed record ResolveSermonVideoUrlResponse(
     string NormalizedUrl,
     string? EmbedUrl,
     string? ExternalVideoId,
+    string? SuggestedTitle,
+    string? SuggestedAuthor,
     string? SuggestedThumbnailUrl,
     bool SupportsEmbed);
+
+public sealed record UploadSermonImageResponse(
+    string Url,
+    string FileName,
+    long SizeBytes,
+    string ContentType);

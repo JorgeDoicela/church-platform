@@ -6,6 +6,21 @@ public sealed record PublicSermonFacets(
     IReadOnlyList<string> Speakers,
     IReadOnlyList<string> BibleBooks);
 
+public sealed record ResolvedSermonVideoMetadata(
+    SermonVideoPlatform Platform,
+    string NormalizedUrl,
+    string? EmbedUrl,
+    string? ExternalVideoId,
+    string? SuggestedTitle,
+    string? SuggestedAuthor,
+    string? SuggestedThumbnailUrl,
+    bool SupportsEmbed);
+
+public interface ISermonVideoMetadataProvider
+{
+    Task<ResolvedSermonVideoMetadata> ResolveAsync(string rawUrl, CancellationToken cancellationToken = default);
+}
+
 public interface ISermonRepository
 {
     Task<Sermon?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);

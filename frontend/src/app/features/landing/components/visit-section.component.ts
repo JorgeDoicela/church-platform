@@ -1,15 +1,16 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { RouterLink } from '@angular/router';
 import { ThemeService } from '../../../core/services/theme.service';
+import { VisitMap3dComponent } from '../../../shared/components/visit-map-3d/visit-map-3d.component';
 import { VisitInfo } from '../models/landing.models';
-import { VisitMap3dComponent } from './visit-map-3d.component';
 
 type MapViewMode = 'google' | '3d';
 
 @Component({
   selector: 'app-visit-section',
   standalone: true,
-  imports: [VisitMap3dComponent],
+  imports: [RouterLink, VisitMap3dComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="visit-layout">
@@ -19,8 +20,14 @@ type MapViewMode = 'google' | '3d';
           <h2 id="visit-heading" class="visit-title">{{ info().title }}</h2>
           <p class="visit-subtitle">{{ info().subtitle }}</p>
           <div class="visit-cta">
+            <a class="btn btn-primary" routerLink="/visitanos">
+              <span>Guía completa de visita</span>
+              <svg class="btn-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M5 12h14m-6-6 6 6-6 6" />
+              </svg>
+            </a>
             <a
-              class="btn btn-primary"
+              class="btn btn-secondary"
               [href]="info().directionsUrl ?? info().mapsUrl"
               target="_blank"
               rel="noopener noreferrer">

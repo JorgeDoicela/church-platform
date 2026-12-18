@@ -242,49 +242,8 @@ export class LiveWatchPageComponent implements OnInit, OnDestroy {
 
   protected readonly navItems = computed<readonly NavbarItem[]>(() => [
     { id: 'inicio', kind: 'route', label: 'Inicio', route: '/', exact: true },
-    {
-      id: 'iglesia',
-      kind: 'group',
-      label: 'Iglesia',
-      children: [
-        {
-          id: 'involucrate',
-          kind: 'route',
-          label: 'Involúcrate',
-          description: 'Ministerios y vida en comunidad',
-          icon: 'users',
-          route: '/',
-          fragment: 'involucrate'
-        },
-        {
-          id: 'eventos',
-          kind: 'route',
-          label: 'Eventos',
-          description: 'Próximas actividades de la iglesia',
-          icon: 'calendar',
-          route: '/',
-          fragment: 'eventos'
-        },
-        {
-          id: 'sermones',
-          kind: 'route',
-          label: 'Sermones',
-          description: 'Enseñanzas bíblicas recientes',
-          icon: 'book',
-          route: '/',
-          fragment: 'sermones'
-        },
-        {
-          id: 'visitanos',
-          kind: 'route',
-          label: 'Visítanos',
-          description: 'Horarios y ubicación',
-          icon: 'map-pin',
-          route: '/',
-          fragment: 'visitanos'
-        }
-      ]
-    },
+    { id: 'sermones', kind: 'route', label: 'Sermones', route: '/sermones' },
+    { id: 'visitanos', kind: 'route', label: 'Visítanos', route: '/visitanos' },
     {
       id: 'envivo',
       kind: 'route',

@@ -179,8 +179,15 @@
           <p class="resolved-hint">
             Plataforma detectada: <strong>{{ media.platform }}</strong>
             &middot;
-            {{ media.supportsEmbed ? 'Reproductor integrado listo' : 'Enlace externo' }}
+            {{ media.supportsEmbed ? 'Reproductor integrado listo (sin consumo de almacenamiento en servidor)' : 'Enlace externo' }}
           </p>
+        }
+
+        @if (thumbnailUrl().trim()) {
+          <div class="thumb-preview-row">
+            <img class="thumb-preview-img" [src]="thumbnailUrl().trim()" alt="Vista previa de miniatura" />
+            <span class="text-muted thumb-preview-caption">Vista previa de portada vinculada</span>
+          </div>
         }
 
         @if (resolveError()) {
@@ -189,15 +196,36 @@
 
         <div class="form-grid-2">
           <div class="field">
-            <label for="ed-thumb">URL de miniatura (opcional, auto en YouTube)</label>
-            <input
-              id="ed-thumb"
-              class="input"
-              type="text"
-              name="thumbnailUrl"
-              placeholder="https://... o /images/..."
-              [ngModel]="thumbnailUrl()"
-              (ngModelChange)="thumbnailUrl.set($event)" />
+            <label for="ed-thumb">Portada / Miniatura (WebP automático o URL)</label>
+            <div class="upload-inline-row">
+              <input
+                id="ed-thumb"
+                class="input flex-1"
+                type="text"
+                name="thumbnailUrl"
+                placeholder="https://... o /images/uploads/..."
+                [ngModel]="thumbnailUrl()"
+                (ngModelChange)="thumbnailUrl.set($event)" />
+              <label class="btn btn-secondary btn-sm upload-trigger" [class.is-disabled]="uploadingImage()">
+                @if (uploadingImage()) {
+                  <app-loader mode="inline" size="xs" tone="inherit" />
+                } @else {
+                  <span>Subir imagen</span>
+                }
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  hidden
+                  [disabled]="uploadingImage()"
+                  (change)="onImageSelected($event)" />
+              </label>
+            </div>
+            @if (uploadHint()) {
+              <span class="resolved-hint">{{ uploadHint() }}</span>
+            }
+            @if (uploadError()) {
+              <span class="resolve-error" role="alert">{{ uploadError() }}</span>
+            }
           </div>
 
           <div class="field">

@@ -118,6 +118,15 @@ export interface ResolveSermonVideoUrlResponse {
   readonly normalizedUrl: string;
   readonly embedUrl: string | null;
   readonly externalVideoId: string | null;
+  readonly suggestedTitle: string | null;
+  readonly suggestedAuthor: string | null;
   readonly suggestedThumbnailUrl: string | null;
   readonly supportsEmbed: boolean;
+}
+
+export interface UploadSermonImageResponse {
+  readonly url: string;
+  readonly fileName: string;
+  readonly sizeBytes: number;
+  readonly contentType: string;
 }

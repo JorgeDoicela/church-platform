@@ -18,6 +18,10 @@ export const routes: Routes = [
     loadChildren: () => import('./features/sermons/sermons.routes').then((m) => m.SERMONS_ROUTES)
   },
   {
+    path: 'visitanos',
+    loadChildren: () => import('./features/visit/visit.routes').then((m) => m.VISIT_ROUTES)
+  },
+  {
     path: 'auth',
     loadChildren: () => import('./features/auth/auth.routes').then((m) => m.AUTH_ROUTES)
   },

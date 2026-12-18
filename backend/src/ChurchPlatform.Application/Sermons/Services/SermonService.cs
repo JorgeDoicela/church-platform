@@ -23,7 +23,9 @@ public interface ISermonService
     Task<Result<SermonDto>> ArchiveAsync(Guid ministryId, Guid sermonId, CancellationToken cancellationToken = default);
     Task<Result<SermonDto>> SetFeaturedAsync(Guid ministryId, Guid sermonId, bool isFeatured, CancellationToken cancellationToken = default);
     Task<Result> DeleteAsync(Guid ministryId, Guid sermonId, CancellationToken cancellationToken = default);
-    Result<ResolveSermonVideoUrlResponse> ResolveVideoUrl(ResolveSermonVideoUrlRequest request);
+    Task<Result<ResolveSermonVideoUrlResponse>> ResolveVideoUrlAsync(
+        ResolveSermonVideoUrlRequest request,
+        CancellationToken cancellationToken = default);
 
     Task<Result<PublicSermonCatalogResponse>> ListPublicAsync(
         string? seriesSlug,
@@ -44,6 +46,7 @@ public sealed class SermonService(
     ISermonRepository sermonRepository,
     ISermonSeriesRepository seriesRepository,
     IMinistryRepository ministryRepository,
+    ISermonVideoMetadataProvider videoMetadataProvider,
     IUnitOfWork unitOfWork,
     IDateTimeProvider dateTimeProvider) : ISermonService
 {
@@ -264,16 +267,20 @@ public sealed class SermonService(
         return Result.Success();
     }
 
-    public Result<ResolveSermonVideoUrlResponse> ResolveVideoUrl(ResolveSermonVideoUrlRequest request)
+    public async Task<Result<ResolveSermonVideoUrlResponse>> ResolveVideoUrlAsync(
+        ResolveSermonVideoUrlRequest request,
+        CancellationToken cancellationToken = default)
     {
-        var parsed = SermonMediaUrl.Parse(request.Url);
+        var resolved = await videoMetadataProvider.ResolveAsync(request.Url, cancellationToken);
         return new ResolveSermonVideoUrlResponse(
-            parsed.Platform,
-            parsed.NormalizedUrl,
-            parsed.EmbedUrl,
-            parsed.ExternalVideoId,
-            parsed.SuggestedThumbnailUrl,
-            parsed.SupportsEmbed);
+            resolved.Platform,
+            resolved.NormalizedUrl,
+            resolved.EmbedUrl,
+            resolved.ExternalVideoId,
+            resolved.SuggestedTitle,
+            resolved.SuggestedAuthor,
+            resolved.SuggestedThumbnailUrl,
+            resolved.SupportsEmbed);
     }
 
     public async Task<Result<PublicSermonCatalogResponse>> ListPublicAsync(
@@ -483,6 +490,7 @@ public sealed class SermonService(
         sermon.Series?.Slug,
         sermon.Series?.Title,
         sermon.VideoPlatform,
+        sermon.VideoEmbedUrl,
         sermon.ThumbnailUrl,
         sermon.DurationSeconds,
         DeserializeTags(sermon.TagsJson),

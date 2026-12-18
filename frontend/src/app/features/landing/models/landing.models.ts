@@ -16,8 +16,10 @@ export interface InvolvementCardItem {
   readonly id: string;
   readonly eyebrow: string;
   readonly title: string;
+  readonly description?: string;
   readonly ctaLabel: string;
   readonly href: string;
+  readonly route?: string;
   readonly external?: boolean;
   readonly icon: 'community' | 'globe' | 'calendar' | 'heart';
   readonly imageUrl: string;
@@ -35,6 +37,8 @@ export interface SermonItem {
   readonly preacherRole: string;
   readonly dateLabel: string;
   readonly scriptureRef: string;
+  readonly durationLabel?: string;
+  readonly videoEmbedUrl?: string | null;
   readonly imageUrl: string;
   readonly imageAlt: string;
   readonly imagePosition?: string;

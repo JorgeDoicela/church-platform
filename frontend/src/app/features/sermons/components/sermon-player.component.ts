@@ -140,7 +140,8 @@ import { DEFAULT_SERMON_COVER, isAllowedSermonEmbedUrl } from '../utils/sermon-f
 
     .audio-control {
       flex: 1;
-      min-width: 240px;
+      min-width: 0;
+      width: 100%;
       max-width: 520px;
     }
   `]

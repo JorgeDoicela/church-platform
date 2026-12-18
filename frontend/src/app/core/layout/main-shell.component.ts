@@ -210,6 +210,7 @@ interface NavItem {
     .content {
       padding: var(--space-6);
       width: 100%;
+      min-width: 0;
     }
 
     @media (max-width: 900px) {
@@ -218,6 +219,11 @@ interface NavItem {
       }
 
       .sidebar {
+        padding: var(--space-4);
+        gap: var(--space-4);
+      }
+
+      .content {
         padding: var(--space-4);
       }
     }

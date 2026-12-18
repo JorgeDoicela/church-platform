@@ -1,14 +1,22 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { InvolvementCardItem } from '../models/landing.models';
 
 @Component({
   selector: 'app-involvement-cards',
   standalone: true,
+  imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="involvement-grid grid-2">
-      @for (card of cards(); track card.id) {
-        <article class="involvement-card">
+    <div class="involvement-accordion" (mouseleave)="activeIndex.set(null)">
+      @for (card of cards(); track card.id; let idx = $index) {
+        <article
+          class="involvement-card"
+          [class.is-expanded]="activeIndex() === idx"
+          [class.is-dimmed]="activeIndex() !== null && activeIndex() !== idx"
+          (mouseenter)="activeIndex.set(idx)"
+          (focusin)="activeIndex.set(idx)"
+          (focusout)="onFocusOut($event)">
           <img
             class="card-bg"
             [src]="card.imageUrl"
@@ -51,16 +59,32 @@ import { InvolvementCardItem } from '../models/landing.models';
             <div class="card-bottom">
               <span class="card-eyebrow">{{ card.eyebrow }}</span>
               <h3 class="card-title">{{ card.title }}</h3>
-              <a
-                class="btn btn-outline-light btn-sm card-cta"
-                [href]="card.href"
-                [attr.target]="card.external ? '_blank' : null"
-                [attr.rel]="card.external ? 'noopener noreferrer' : null">
-                <span>{{ card.ctaLabel }}</span>
-                <svg class="cta-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                  <path d="M5 12h14m-6-6 6 6-6 6" />
-                </svg>
-              </a>
+
+              @if (card.description) {
+                <div class="card-desc-collapse">
+                  <p class="card-desc">{{ card.description }}</p>
+                </div>
+              }
+
+              @if (card.route) {
+                <a class="btn btn-glass-dark card-cta" [routerLink]="card.route">
+                  <span>{{ card.ctaLabel }}</span>
+                  <svg class="btn-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M5 12h14m-6-6 6 6-6 6" />
+                  </svg>
+                </a>
+              } @else {
+                <a
+                  class="btn btn-glass-dark card-cta"
+                  [href]="card.href"
+                  [attr.target]="card.external ? '_blank' : null"
+                  [attr.rel]="card.external ? 'noopener noreferrer' : null">
+                  <span>{{ card.ctaLabel }}</span>
+                  <svg class="btn-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M5 12h14m-6-6 6 6-6 6" />
+                  </svg>
+                </a>
+              }
             </div>
           </div>
         </article>
@@ -68,18 +92,31 @@ import { InvolvementCardItem } from '../models/landing.models';
     </div>
   `,
   styles: [`
-    .involvement-grid {
+    .involvement-accordion {
+      display: flex;
       gap: var(--space-6);
+      align-items: stretch;
     }
 
     .involvement-card {
       position: relative;
-      min-height: clamp(320px, 38vw, 420px);
+      flex: 1 1 0%;
+      min-width: 0;
+      min-height: clamp(340px, 38vw, 440px);
       border-radius: var(--radius-xl);
       overflow: hidden;
       background-color: var(--surface-sidebar);
       box-shadow: var(--shadow-md);
       display: flex;
+      transition: flex 520ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 320ms ease;
+    }
+
+    .involvement-card.is-expanded {
+      flex: 1.55 1 0%;
+    }
+
+    .involvement-card.is-dimmed .card-scrim {
+      opacity: 0.92;
     }
 
     .card-bg {
@@ -88,10 +125,10 @@ import { InvolvementCardItem } from '../models/landing.models';
       width: 100%;
       height: 100%;
       object-fit: cover;
-      transition: transform 360ms ease;
+      transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .involvement-card:hover .card-bg {
+    .involvement-card.is-expanded .card-bg {
       transform: scale(1.04);
     }
 
@@ -101,8 +138,8 @@ import { InvolvementCardItem } from '../models/landing.models';
       background: linear-gradient(
         to top,
         rgba(var(--scrim-rgb), 0.92) 0%,
-        rgba(var(--scrim-rgb), 0.50) 52%,
-        rgba(var(--scrim-rgb), 0.28) 100%
+        rgba(var(--scrim-rgb), 0.48) 52%,
+        rgba(var(--scrim-rgb), 0.24) 100%
       );
     }
 
@@ -123,7 +160,7 @@ import { InvolvementCardItem } from '../models/landing.models';
       flex-direction: column;
       align-items: flex-start;
       gap: var(--space-3);
-      max-width: 440px;
+      max-width: 460px;
     }
 
     .card-eyebrow {
@@ -142,16 +179,57 @@ import { InvolvementCardItem } from '../models/landing.models';
       color: var(--brand-white);
     }
 
+    .card-desc-collapse {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition: grid-template-rows 420ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms ease;
+    }
+
+    .involvement-card.is-expanded .card-desc-collapse {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+
+    .card-desc {
+      overflow: hidden;
+      margin: 0;
+      font-size: 0.96rem;
+      line-height: 1.6;
+      color: rgba(255, 255, 255, 0.88);
+    }
+
     .card-cta {
       margin-top: var(--space-1);
     }
 
-    .cta-arrow {
-      width: 14px;
-      height: 14px;
+    @media (max-width: 900px) {
+      .involvement-accordion {
+        flex-direction: column;
+      }
+
+      .involvement-card,
+      .involvement-card.is-expanded {
+        flex: none;
+        min-height: 320px;
+      }
+
+      .card-desc-collapse {
+        grid-template-rows: 1fr;
+        opacity: 1;
+      }
     }
   `]
 })
 export class InvolvementCardsComponent {
   readonly cards = input.required<readonly InvolvementCardItem[]>();
+  protected readonly activeIndex = signal<number | null>(null);
+
+  protected onFocusOut(event: FocusEvent): void {
+    const current = event.currentTarget as HTMLElement | null;
+    const next = event.relatedTarget as Node | null;
+    if (current && (!next || !current.contains(next))) {
+      this.activeIndex.set(null);
+    }
+  }
 }

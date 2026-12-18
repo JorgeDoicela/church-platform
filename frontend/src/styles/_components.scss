@@ -82,6 +82,64 @@
   background-color: rgba(255, 255, 255, 0.14);
 }
 
+.btn-glass {
+  background-color: var(--glass-bg);
+  border-color: var(--glass-border);
+  color: var(--brand-white);
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  box-shadow: var(--glass-highlight), var(--glass-shadow);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.btn-glass:hover:not(:disabled) {
+  background-color: var(--glass-bg-hover);
+  border-color: var(--glass-border-hover);
+  transform: translateY(-1px);
+}
+
+.btn-glass-dark {
+  background-color: var(--glass-dark-bg);
+  border-color: var(--glass-dark-border);
+  color: var(--brand-white);
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  box-shadow: var(--glass-highlight), var(--glass-shadow);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.btn-glass-dark:hover:not(:disabled) {
+  background-color: var(--glass-dark-bg-hover);
+  border-color: var(--glass-dark-border-hover);
+  transform: translateY(-1px);
+}
+
+.btn-glass-surface {
+  background-color: var(--glass-surface-bg);
+  border-color: var(--border-subtle);
+  color: var(--text-primary);
+  backdrop-filter: blur(var(--glass-surface-blur)) saturate(135%);
+  -webkit-backdrop-filter: blur(var(--glass-surface-blur)) saturate(135%);
+  box-shadow: var(--shadow-sm);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast);
+}
+
+.btn-glass-surface:hover:not(:disabled) {
+  border-color: var(--accent-primary);
+  transform: translateY(-1px);
+}
+
+.btn .btn-arrow {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  transition: transform var(--transition-fast);
+}
+
+.btn:hover .btn-arrow {
+  transform: translateX(3px);
+}
+
 .icon-btn {
   width: 38px;
   height: 38px;
@@ -285,8 +343,18 @@
 .surface-glass {
   background-color: var(--glass-bg);
   border: 1px solid var(--glass-border);
-  backdrop-filter: blur(var(--glass-blur));
-  -webkit-backdrop-filter: blur(var(--glass-blur));
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  box-shadow: var(--glass-highlight);
+  color: var(--brand-white);
+}
+
+.surface-glass-dark {
+  background-color: var(--glass-dark-bg);
+  border: 1px solid var(--glass-dark-border);
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  box-shadow: var(--glass-highlight), var(--glass-shadow);
   color: var(--brand-white);
 }
 
@@ -298,18 +366,28 @@
   box-shadow: var(--shadow-md);
 }
 
+.badge-glass {
+  background-color: var(--glass-dark-bg);
+  border: 1px solid var(--glass-dark-border);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  color: var(--brand-white);
+}
+
 .glass-icon {
   width: 46px;
   height: 46px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-md);
   background-color: var(--glass-bg);
   border: 1px solid var(--glass-border);
-  backdrop-filter: blur(var(--glass-blur));
-  -webkit-backdrop-filter: blur(var(--glass-blur));
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  box-shadow: var(--glass-highlight);
   display: grid;
   place-items: center;
   color: var(--brand-white);
   flex-shrink: 0;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
 }
 
 .glass-icon svg {

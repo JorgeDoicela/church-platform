@@ -35,7 +35,9 @@ interface PublicSermonSummary {
   readonly preachedOn: string;
   readonly scriptureReference: string;
   readonly seriesTitle: string | null;
+  readonly videoEmbedUrl: string | null;
   readonly thumbnailUrl: string | null;
+  readonly durationSeconds: number | null;
 }
 
 interface PublicFeaturedSermonsPayload {
@@ -117,14 +119,13 @@ interface PublicArchivePayload {
         </div>
       </section>
 
-      <section id="eventos" class="public-section public-section-white" aria-labelledby="events-heading">
+      <section id="sermones" class="public-section public-section-white" aria-labelledby="recent-heading">
         <div class="public-container stack-lg">
           <div class="public-section-header">
-            <span class="public-eyebrow">{{ content().eventsEyebrow }}</span>
-            <h2 id="events-heading" class="public-heading">{{ content().eventsHeading }}</h2>
-            <p class="public-subtitle">{{ content().eventsSubtitle }}</p>
+            <span class="public-eyebrow">ENSEÑANZA BÍBLICA</span>
+            <h2 id="recent-heading" class="public-heading">Nuestros sermones recientes</h2>
           </div>
-          <app-events-grid [events]="content().events" />
+          <app-recent-sermons-grid [sermons]="content().recentSermons" />
         </div>
       </section>
 
@@ -133,13 +134,14 @@ interface PublicArchivePayload {
         [attribution]="content().quoteAttribution"
         [backgroundUrl]="content().quoteBackgroundUrl" />
 
-      <section id="sermones" class="public-section public-section-tinted" aria-labelledby="recent-heading">
+      <section id="eventos" class="public-section public-section-tinted" aria-labelledby="events-heading">
         <div class="public-container stack-lg">
           <div class="public-section-header">
-            <span class="public-eyebrow">ENSEÑANZA BÍBLICA</span>
-            <h2 id="recent-heading" class="public-heading">Nuestros sermones recientes</h2>
+            <span class="public-eyebrow">{{ content().eventsEyebrow }}</span>
+            <h2 id="events-heading" class="public-heading">{{ content().eventsHeading }}</h2>
+            <p class="public-subtitle">{{ content().eventsSubtitle }}</p>
           </div>
-          <app-recent-sermons-grid [sermons]="content().recentSermons" />
+          <app-events-grid [events]="content().events" />
         </div>
       </section>
 
@@ -225,16 +227,23 @@ export class LandingPageComponent implements OnInit {
             .toUpperCase()
         : 'RECIENTE';
 
+    const durationLabel =
+      item.durationSeconds && item.durationSeconds > 0
+        ? `${Math.round(item.durationSeconds / 60)} min`
+        : undefined;
+
     return {
       id: item.id,
       slug: item.slug,
-      seriesTag: item.seriesTitle ? item.seriesTitle.toUpperCase() : 'ENSEÑANZA BÍBLICA',
+      seriesTag: item.seriesTitle ? item.seriesTitle.toUpperCase() : 'ÚLTIMA PREDICACIÓN',
       title: item.title,
       excerpt: item.summary || 'Escucha y estudia este sermón en nuestra biblioteca de predicaciones.',
       preacher: item.speakerName || 'Equipo Pastoral',
       preacherRole: item.speakerRole || 'Pastor',
       dateLabel,
       scriptureRef: item.scriptureReference ? item.scriptureReference.toUpperCase() : 'ENSEÑANZA BÍBLICA',
+      durationLabel,
+      videoEmbedUrl: item.videoEmbedUrl,
       imageUrl: item.thumbnailUrl || '/images/landing/community/15-biblia-pulpito-coliseo.webp',
       imageAlt: item.title
     };
@@ -269,11 +278,9 @@ export class LandingPageComponent implements OnInit {
   }));
 
   protected readonly navItems = computed<readonly NavbarItem[]>(() => [
-    { id: 'involucrate', kind: 'anchor', label: 'Involúcrate', href: '#involucrate' },
-    { id: 'ultimo-sermon', kind: 'anchor', label: 'Prédica', href: '#ultimo-sermon' },
-    { id: 'eventos', kind: 'anchor', label: 'Eventos', href: '#eventos' },
+    { id: 'home', kind: 'route', label: 'Inicio', route: '/', exact: true },
     { id: 'sermones', kind: 'route', label: 'Sermones', route: '/sermones' },
-    { id: 'visitanos', kind: 'anchor', label: 'Visítanos', href: '#visitanos' },
+    { id: 'visitanos', kind: 'route', label: 'Visítanos', route: '/visitanos' },
     {
       id: 'envivo',
       kind: 'route',

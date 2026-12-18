@@ -10,7 +10,8 @@ import {
   SermonSeriesAdmin,
   SermonStatus,
   UpdateSermonRequest,
-  UpdateSermonSeriesRequest
+  UpdateSermonSeriesRequest,
+  UploadSermonImageResponse
 } from '../models/sermons-admin.models';
 
 @Injectable({ providedIn: 'root' })
@@ -82,6 +83,24 @@ export class SermonsAdminApiService {
     return this.http.post<ResolveSermonVideoUrlResponse>(
       `${environment.apiBaseUrl}/ministries/${ministryId}/sermons/resolve-video-url`,
       { url }
+    );
+  }
+
+  uploadImage(
+    ministryId: string,
+    file: File,
+    category: 'sermons' | 'series' = 'sermons',
+    slugHint?: string | null
+  ): Observable<UploadSermonImageResponse> {
+    const formData = new FormData();
+    formData.append('file', file, file.name);
+    formData.append('category', category);
+    if (slugHint?.trim()) {
+      formData.append('slugHint', slugHint.trim());
+    }
+    return this.http.post<UploadSermonImageResponse>(
+      `${environment.apiBaseUrl}/ministries/${ministryId}/sermons/upload-image`,
+      formData
     );
   }
 

@@ -45,6 +45,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       display: flex;
       gap: var(--space-2);
       align-items: center;
+      flex-wrap: wrap;
     }
   `]
 })

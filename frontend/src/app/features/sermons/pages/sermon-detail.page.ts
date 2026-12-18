@@ -59,7 +59,7 @@ import {
     </app-top-navbar>
 
     <main class="detail-main">
-      <section class="public-section public-section-white detail-section">
+      <section class="detail-section public-section-tinted">
         <div class="public-container stack-lg">
           <nav class="breadcrumb" aria-label="Ruta de navegación">
             <a routerLink="/sermones">Sermones</a>
@@ -164,7 +164,7 @@ import {
       </section>
 
       @if (sermon()?.relatedSermons?.length) {
-        <section class="public-section public-section-tinted" aria-labelledby="related-heading">
+        <section class="public-section public-section-white" aria-labelledby="related-heading">
           <div class="public-container stack-lg">
             <div class="public-section-header">
               <span class="public-eyebrow">CONTINÚA ESTUDIANDO</span>
@@ -182,12 +182,21 @@ import {
     </main>
   `,
   styles: [`
+    :host {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
     .detail-main {
-      padding-top: 72px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
     }
 
     .detail-section {
-      padding-top: clamp(2rem, 4vw, 3rem);
+      flex: 1;
+      padding: clamp(1.5rem, 3vw, 2.25rem) var(--public-section-x) clamp(2.5rem, 4vw, 3.5rem);
     }
 
     .breadcrumb {
@@ -320,8 +329,9 @@ export class SermonDetailPageComponent implements OnInit {
   protected readonly userMenuItems = PUBLIC_USER_MENU_ITEMS;
 
   protected readonly navItems: readonly NavbarItem[] = [
-    { id: 'home', kind: 'route', label: 'Inicio', route: '/' },
+    { id: 'home', kind: 'route', label: 'Inicio', route: '/', exact: true },
     { id: 'sermones', kind: 'route', label: 'Sermones', route: '/sermones' },
+    { id: 'visitanos', kind: 'route', label: 'Visítanos', route: '/visitanos' },
     { id: 'envivo', kind: 'route', label: 'En vivo', route: '/envivo', emphasized: true }
   ];
 

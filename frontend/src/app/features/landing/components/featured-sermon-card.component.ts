@@ -1,6 +1,17 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { SermonItem } from '../models/landing.models';
+
+const ALLOWED_EMBED_HOSTS = new Set<string>([
+  'www.youtube-nocookie.com',
+  'youtube-nocookie.com',
+  'www.youtube.com',
+  'youtube.com',
+  'player.vimeo.com',
+  'www.facebook.com',
+  'facebook.com'
+]);
 
 @Component({
   selector: 'app-featured-sermon-card',
@@ -8,241 +19,304 @@ import { SermonItem } from '../models/landing.models';
   imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <article class="card card-elevated featured-card">
-      <div class="featured-body">
-        <div class="meta-row">
-          <span class="badge badge-navy">{{ sermon().seriesTag }}</span>
-          <span class="eyebrow">{{ sermon().dateLabel }}</span>
-        </div>
+    <article class="featured-cinema" [class.is-playing]="playing()">
+      @if (playing() && safeAutoplayUrl(); as embedUrl) {
+        <div class="cinema-player-stage">
+          <iframe
+            class="cinema-iframe"
+            [src]="embedUrl"
+            [title]="'Reproducir sermón: ' + sermon().title"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowfullscreen
+            referrerpolicy="strict-origin-when-cross-origin">
+          </iframe>
 
-        <h3 class="featured-title">{{ sermon().title }}</h3>
-        <p class="featured-excerpt">{{ sermon().excerpt }}</p>
-
-        <div class="featured-footer">
-          <div class="preacher-info">
-            <span class="preacher-avatar font-heading" aria-hidden="true">
-              {{ sermon().preacher.slice(0, 2).toUpperCase() }}
-            </span>
-            <div>
-              <strong class="preacher-name">{{ sermon().preacher }}</strong>
-              <span class="text-muted preacher-role">{{ sermon().preacherRole }} · {{ sermon().scriptureRef }}</span>
-            </div>
+          <div class="playing-toolbar">
+            @if (sermon().slug) {
+              <a class="btn btn-glass-dark btn-sm" [routerLink]="['/sermones', sermon().slug]">
+                <span>Ver notas</span>
+                <svg class="btn-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M5 12h14m-6-6 6 6-6 6" />
+                </svg>
+              </a>
+            }
+            <button type="button" class="btn btn-glass-dark btn-sm" (click)="playing.set(false)">
+              Cerrar
+            </button>
           </div>
-
-          <div class="featured-actions">
-            <a [routerLink]="sermon().slug ? ['/sermones', sermon().slug] : ['/sermones']" class="btn btn-primary btn-sm">Ver ahora</a>
-            <a routerLink="/sermones" class="btn btn-secondary btn-sm">Todos los sermones</a>
-          </div>
         </div>
-      </div>
-
-      <a class="featured-media" [routerLink]="sermon().slug ? ['/sermones', sermon().slug] : ['/sermones']" [attr.aria-label]="'Reproducir prédica: ' + sermon().title">
+      } @else {
         <img
-          class="featured-image"
+          class="cinema-bg"
           [src]="sermon().imageUrl"
           [alt]="sermon().imageAlt"
-          [style.object-position]="sermon().imagePosition ?? 'center 20%'"
+          [style.object-position]="sermon().imagePosition ?? 'center center'"
           loading="lazy"
           decoding="async" />
-        <div class="featured-media-overlay">
-          <span class="play-badge" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="currentColor">
-              <path d="M8 5.5v13l11-6.5-11-6.5Z" />
-            </svg>
-          </span>
+        <div class="cinema-scrim" aria-hidden="true"></div>
 
-          <div class="media-caption">
-            <span class="media-ref">{{ sermon().seriesTag }} · {{ sermon().scriptureRef }}</span>
-            <span class="media-script font-script">{{ sermon().title }}</span>
-          </div>
+        <div class="cinema-overlay">
+          @if (canPlayInline()) {
+            <button
+              type="button"
+              class="cinema-play-btn"
+              [attr.aria-label]="'Reproducir prédica: ' + sermon().title"
+              (click)="playing.set(true)">
+              <span class="play-ring" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M8 5.5v13l11-6.5-11-6.5Z" />
+                </svg>
+              </span>
+            </button>
+          } @else {
+            <a
+              class="cinema-play-btn"
+              [routerLink]="sermon().slug ? ['/sermones', sermon().slug] : ['/sermones']"
+              [attr.aria-label]="'Ver prédica: ' + sermon().title">
+              <span class="play-ring" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M8 5.5v13l11-6.5-11-6.5Z" />
+                </svg>
+              </span>
+            </a>
+          }
+
+          <footer class="cinema-bottom">
+            <div class="cinema-copy">
+              <span class="cinema-eyebrow">{{ sermon().seriesTag }}</span>
+              <h3 class="cinema-title">
+                @if (sermon().slug) {
+                  <a class="cinema-title-link" [routerLink]="['/sermones', sermon().slug]">{{ sermon().title }}</a>
+                } @else {
+                  {{ sermon().title }}
+                }
+              </h3>
+              <p class="cinema-meta">
+                <span>{{ sermon().preacher }}</span>
+                @if (sermon().scriptureRef) {
+                  <span>&middot;</span>
+                  <span>{{ sermon().scriptureRef }}</span>
+                }
+                <span>&middot;</span>
+                <span>{{ sermon().dateLabel }}</span>
+              </p>
+            </div>
+
+            <a class="btn btn-glass-dark" routerLink="/sermones">
+              <span>Ver todos los sermones</span>
+              <svg class="btn-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M5 12h14m-6-6 6 6-6 6" />
+              </svg>
+            </a>
+          </footer>
         </div>
-      </a>
+      }
     </article>
   `,
   styles: [`
-    .featured-card {
-      padding: 0;
+    .featured-cinema {
+      position: relative;
+      width: 100%;
+      max-width: 1220px;
+      margin-inline: auto;
+      aspect-ratio: 16 / 9;
+      min-height: 440px;
       border-radius: var(--radius-xl);
       overflow: hidden;
-      display: grid;
-      grid-template-columns: 1.05fr 1.1fr;
-    }
-
-    .featured-body {
-      padding: clamp(2rem, 4vw, 3.25rem);
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-4);
-      justify-content: center;
-    }
-
-    .meta-row {
-      display: flex;
-      align-items: center;
-      gap: var(--space-3);
-      flex-wrap: wrap;
-    }
-
-    .badge-navy {
       background-color: var(--surface-sidebar);
-      color: var(--text-on-dark);
+      box-shadow: var(--shadow-md);
     }
 
-    .featured-title {
-      font-size: clamp(1.45rem, 2.5vw, 1.95rem);
-      color: var(--text-primary);
-    }
-
-    .featured-excerpt {
-      color: var(--text-secondary);
-      font-size: 0.96rem;
-      font-weight: 300;
-      line-height: 1.75;
-    }
-
-    .featured-footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: var(--space-4);
-      margin-top: var(--space-3);
-      flex-wrap: wrap;
-    }
-
-    .preacher-info {
-      display: flex;
-      align-items: center;
-      gap: var(--space-3);
-    }
-
-    .preacher-avatar {
-      width: 42px;
-      height: 42px;
-      border-radius: var(--radius-pill);
-      background-color: var(--brand-navy);
-      color: var(--brand-gold);
-      border: 1px solid var(--brand-gold);
-      display: grid;
-      place-items: center;
-      font-size: 0.8rem;
-      font-weight: 700;
-      flex-shrink: 0;
-    }
-
-    .preacher-name {
-      display: block;
-      font-size: 0.875rem;
-      color: var(--text-primary);
-    }
-
-    .preacher-role {
-      display: block;
-      font-size: 0.78rem;
-    }
-
-    .featured-actions {
-      display: flex;
-      gap: var(--space-2);
-      flex-wrap: wrap;
-    }
-
-    .featured-media {
-      position: relative;
-      min-height: 360px;
-      background-color: var(--surface-sidebar);
-      overflow: hidden;
-      display: block;
-      text-decoration: none;
-    }
-
-    .featured-image {
+    .cinema-bg {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
       object-fit: cover;
-      transition: transform 320ms ease;
+      transition: transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .featured-media:hover .featured-image {
-      transform: scale(1.03);
+    .featured-cinema:hover .cinema-bg {
+      transform: scale(1.025);
     }
 
-    .featured-media-overlay {
+    .cinema-scrim {
       position: absolute;
       inset: 0;
-      padding: var(--space-6);
       background: linear-gradient(
         to top,
         rgba(var(--scrim-rgb), 0.88) 0%,
-        rgba(var(--scrim-rgb), 0.28) 52%,
-        rgba(var(--scrim-rgb), 0.36) 100%
+        rgba(var(--scrim-rgb), 0.36) 36%,
+        transparent 62%
       );
+    }
+
+    .cinema-overlay {
+      position: relative;
+      z-index: 1;
+      height: 100%;
+      padding: clamp(1.25rem, 3vw, 2.5rem);
       display: flex;
       flex-direction: column;
       justify-content: flex-end;
-      align-items: flex-start;
+      color: var(--brand-white);
     }
 
-    .play-badge {
+    .cinema-play-btn {
       position: absolute;
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%);
-      width: 70px;
-      height: 70px;
+      background: transparent;
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-grid;
+      place-items: center;
+    }
+
+    .play-ring {
+      width: clamp(68px, 6.2vw, 82px);
+      height: clamp(68px, 6.2vw, 82px);
       border-radius: var(--radius-pill);
       background-color: rgba(255, 255, 255, 0.94);
       color: var(--brand-navy);
       display: grid;
       place-items: center;
-      box-shadow: var(--shadow-md);
-      transition: transform var(--transition-fast), background-color var(--transition-fast);
+      box-shadow: 0 0 0 10px rgba(255, 255, 255, 0.14), var(--shadow-md);
+      transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), background-color var(--transition-fast), box-shadow 240ms ease;
     }
 
-    .play-badge svg {
-      width: 28px;
-      height: 28px;
-      margin-left: 2px;
+    .play-ring svg {
+      width: 30px;
+      height: 30px;
+      margin-left: 3px;
     }
 
-    .featured-media:hover .play-badge {
-      transform: translate(-50%, -50%) scale(1.06);
+    .cinema-play-btn:hover .play-ring,
+    .cinema-play-btn:focus-visible .play-ring {
+      transform: scale(1.08);
       background-color: var(--brand-gold);
+      box-shadow: 0 0 0 14px rgba(217, 177, 88, 0.24), var(--shadow-md);
     }
 
-    .media-caption {
+    .cinema-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: var(--space-5);
+      flex-wrap: wrap;
+    }
+
+    .cinema-copy {
       display: flex;
       flex-direction: column;
-      gap: var(--space-1);
+      gap: 0.35rem;
+      max-width: 680px;
     }
 
-    .media-ref {
+    .cinema-eyebrow {
       font-family: var(--font-heading);
       font-size: 0.72rem;
       font-weight: 700;
       letter-spacing: 0.12em;
-      color: var(--brand-sky);
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.78);
     }
 
-    .media-script {
-      font-size: clamp(1.85rem, 3vw, 2.45rem);
+    .cinema-title {
+      font-size: clamp(1.45rem, 2.8vw, 2.25rem);
+      font-weight: 700;
       line-height: 1.15;
+      letter-spacing: -0.02em;
+      color: var(--brand-white);
+    }
+
+    .cinema-title-link {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .cinema-title-link:hover {
       color: var(--brand-gold);
     }
 
-    @media (max-width: 900px) {
-      .featured-card {
-        grid-template-columns: 1fr;
+    .cinema-meta {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      flex-wrap: wrap;
+      font-size: 0.85rem;
+      color: rgba(255, 255, 255, 0.76);
+    }
+
+    .cinema-player-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+
+    .cinema-iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+
+    .playing-toolbar {
+      position: absolute;
+      top: var(--space-4);
+      right: var(--space-4);
+      z-index: 2;
+      display: flex;
+      gap: var(--space-2);
+    }
+
+    @media (max-width: 768px) {
+      .featured-cinema {
+        aspect-ratio: auto;
+        min-height: 420px;
       }
 
-      .featured-media {
-        min-height: 260px;
-        order: -1;
+      .cinema-play-btn {
+        top: 36%;
+      }
+
+      .cinema-bottom {
+        align-items: flex-start;
       }
     }
   `]
 })
 export class FeaturedSermonCardComponent {
+  private readonly sanitizer = inject(DomSanitizer);
+
   readonly sermon = input.required<SermonItem>();
+  protected readonly playing = signal(false);
+
+  protected readonly canPlayInline = computed(() => Boolean(this.buildSafeEmbedUrl(this.sermon().videoEmbedUrl)));
+
+  protected readonly safeAutoplayUrl = computed<SafeResourceUrl | null>(() => {
+    const url = this.buildSafeEmbedUrl(this.sermon().videoEmbedUrl);
+    return url ? this.sanitizer.bypassSecurityTrustResourceUrl(url) : null;
+  });
+
+  private buildSafeEmbedUrl(rawUrl: string | null | undefined): string | null {
+    if (!rawUrl) {
+      return null;
+    }
+
+    try {
+      const parsed = new URL(rawUrl);
+      if (parsed.protocol !== 'https:' || !ALLOWED_EMBED_HOSTS.has(parsed.hostname.toLowerCase())) {
+        return null;
+      }
+      parsed.searchParams.set('autoplay', '1');
+      return parsed.toString();
+    } catch {
+      return null;
+    }
+  }
 }

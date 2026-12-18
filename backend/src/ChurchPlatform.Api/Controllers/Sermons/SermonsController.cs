@@ -1,4 +1,5 @@
 using ChurchPlatform.Api.Common;
+using ChurchPlatform.Application.Common.Interfaces;
 using ChurchPlatform.Application.Sermons.DTOs;
 using ChurchPlatform.Application.Sermons.Services;
 using ChurchPlatform.Domain.Identity;
@@ -9,7 +10,9 @@ using Microsoft.AspNetCore.Mvc;
 namespace ChurchPlatform.Api.Controllers.Sermons;
 
 [Route("api/ministries/{ministryId:guid}/sermons")]
-public sealed class SermonsController(ISermonService sermonService) : ApiControllerBase
+public sealed class SermonsController(
+    ISermonService sermonService,
+    IPublicImageStorageService imageStorageService) : ApiControllerBase
 {
     [HttpGet]
     [HasPermission(Permissions.Sermons.CatalogRead)]
@@ -127,13 +130,54 @@ public sealed class SermonsController(ISermonService sermonService) : ApiControl
     [HasPermission(Permissions.Sermons.CatalogManage)]
     [ProducesResponseType(typeof(ResolveSermonVideoUrlResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
-    public IActionResult ResolveVideoUrl(
+    public async Task<IActionResult> ResolveVideoUrl(
         Guid ministryId,
-        [FromBody] ResolveSermonVideoUrlRequest request)
+        [FromBody] ResolveSermonVideoUrlRequest request,
+        CancellationToken cancellationToken = default)
     {
         _ = ministryId;
-        var result = sermonService.ResolveVideoUrl(request);
+        var result = await sermonService.ResolveVideoUrlAsync(request, cancellationToken);
         return ToActionResult(result);
+    }
+
+    [HttpPost("upload-image")]
+    [HasPermission(Permissions.Sermons.CatalogManage)]
+    [RequestSizeLimit(10_485_760)]
+    [ProducesResponseType(typeof(UploadSermonImageResponse), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> UploadImage(
+        Guid ministryId,
+        IFormFile? file,
+        [FromForm] string category = "sermons",
+        [FromForm] string? slugHint = null,
+        CancellationToken cancellationToken = default)
+    {
+        _ = ministryId;
+        if (file is null || file.Length == 0)
+        {
+            return HandleFailure(Domain.Common.Error.Validation("PublicImage.EmptyFile", "Debes seleccionar una imagen para subir."));
+        }
+
+        var safeCategory = string.Equals(category, "series", StringComparison.OrdinalIgnoreCase)
+            ? "series"
+            : "sermons";
+
+        await using var stream = file.OpenReadStream();
+        var result = await imageStorageService.SaveAsWebpAsync(
+            stream,
+            file.FileName,
+            safeCategory,
+            slugHint,
+            cancellationToken);
+
+        if (result.IsFailure)
+        {
+            return HandleFailure(result.Error);
+        }
+
+        var stored = result.Value;
+        var dto = new UploadSermonImageResponse(stored.RelativeUrl, stored.FileName, stored.SizeBytes, stored.ContentType);
+        return StatusCode(StatusCodes.Status201Created, dto);
     }
 
     [HttpDelete("{sermonId:guid}")]

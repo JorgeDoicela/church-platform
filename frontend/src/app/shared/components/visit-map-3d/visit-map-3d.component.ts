@@ -13,7 +13,7 @@ import {
   viewChild
 } from '@angular/core';
 import type { Map as MapLibreMap, Marker as MapLibreMarker } from 'maplibre-gl';
-import { LoaderComponent } from '../../../shared/components/loader/loader.component';
+import { LoaderComponent } from '../loader/loader.component';
 import {
   INITIAL_MAP_CAMERA,
   NOISY_MAP_LAYERS,

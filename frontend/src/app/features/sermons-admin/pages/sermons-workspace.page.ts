@@ -163,8 +163,9 @@ type WorkspaceTab = 'sermons' | 'series';
         (updated)="onUpdateSermon($event)" />
     }
 
-    @if (seriesDrawerOpen()) {
+    @if (seriesDrawerOpen() && activeMinistryId()) {
       <app-sermon-series-drawer
+        [ministryId]="activeMinistryId()!"
         [series]="editingSeries()"
         [saving]="state.saving()"
         (closed)="closeSeriesDrawer()"

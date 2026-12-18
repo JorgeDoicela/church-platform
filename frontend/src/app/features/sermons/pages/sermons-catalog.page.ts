@@ -52,7 +52,7 @@ import { PublicSermonsApiService } from '../services/public-sermons-api.service'
     </app-top-navbar>
 
     <main class="catalog-main">
-      <section class="public-section public-section-white catalog-hero">
+      <section class="catalog-hero public-section-tinted">
         <div class="public-container stack-lg">
           <div class="public-section-header">
             <span class="public-eyebrow">ENSEÑANZA BÍBLICA EXPOSITIVA</span>
@@ -70,48 +70,43 @@ import { PublicSermonsApiService } from '../services/public-sermons-api.service'
         </div>
       </section>
 
-      @if (seriesList().length > 0) {
-        <section class="public-section public-section-tinted series-strip" aria-labelledby="series-heading">
-          <div class="public-container stack">
-            <div class="strip-header">
-              <div>
-                <span class="eyebrow">Recorridos bíblicos</span>
-                <h2 id="series-heading" class="strip-title">Explorar por serie</h2>
+      <section class="catalog-body public-section-white" aria-labelledby="catalog-list-heading">
+        <div class="public-container stack-lg">
+          @if (seriesList().length > 0) {
+            <div class="series-block stack-sm">
+              <div class="strip-header">
+                <span class="eyebrow">Explorar por serie</span>
+                @if (selectedSeries()) {
+                  <button type="button" class="btn btn-secondary btn-sm" (click)="selectSeries(null)">
+                    Ver todas las series
+                  </button>
+                }
               </div>
-              @if (selectedSeries()) {
-                <button type="button" class="btn btn-secondary btn-sm" (click)="selectSeries(null)">
-                  Ver todas las series
-                </button>
-              }
-            </div>
 
-            <div class="series-pills" role="group" aria-label="Filtrar por serie">
-              <button
-                type="button"
-                class="series-pill"
-                [class.active]="!selectedSeries()"
-                (click)="selectSeries(null)">
-                <span>Todas</span>
-                <span class="pill-count">{{ totalCount() }}</span>
-              </button>
-
-              @for (s of seriesList(); track s.id) {
+              <div class="series-pills" role="group" aria-label="Filtrar por serie">
                 <button
                   type="button"
                   class="series-pill"
-                  [class.active]="selectedSeries() === s.slug"
-                  (click)="selectSeries(s.slug)">
-                  <span>{{ s.title }}</span>
-                  <span class="pill-count">{{ s.publishedSermons }}</span>
+                  [class.active]="!selectedSeries()"
+                  (click)="selectSeries(null)">
+                  <span>Todas</span>
+                  <span class="pill-count">{{ totalCount() }}</span>
                 </button>
-              }
-            </div>
-          </div>
-        </section>
-      }
 
-      <section class="public-section public-section-white" aria-labelledby="catalog-list-heading">
-        <div class="public-container stack-lg">
+                @for (s of seriesList(); track s.id) {
+                  <button
+                    type="button"
+                    class="series-pill"
+                    [class.active]="selectedSeries() === s.slug"
+                    (click)="selectSeries(s.slug)">
+                    <span>{{ s.title }}</span>
+                    <span class="pill-count">{{ s.publishedSermons }}</span>
+                  </button>
+                }
+              </div>
+            </div>
+          }
+
           <app-sermon-filter-bar
             [searchTerm]="searchTerm()"
             [selectedSpeaker]="selectedSpeaker()"
@@ -194,16 +189,33 @@ import { PublicSermonsApiService } from '../services/public-sermons-api.service'
     </footer>
   `,
   styles: [`
-    .catalog-main { padding-top: 72px; }
-    .catalog-hero { padding-top: clamp(2.5rem, 5vw, 4rem); padding-bottom: clamp(2rem, 4vw, 3.5rem); }
-    .series-strip { padding-top: var(--space-6); padding-bottom: var(--space-6); }
-    .strip-header { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
-    .strip-title { font-size: 1.25rem; color: var(--text-primary); }
+    :host {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    .catalog-main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .catalog-hero {
+      padding: clamp(1.75rem, 3vw, 2.5rem) var(--public-section-x) clamp(2rem, 3.5vw, 2.75rem);
+    }
+
+    .catalog-body {
+      flex: 1;
+      padding: clamp(2rem, 3.5vw, 2.75rem) var(--public-section-x) clamp(2.5rem, 4vw, 3.5rem);
+    }
+
+    .strip-header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
     .series-pills { display: flex; gap: var(--space-2); flex-wrap: wrap; }
     .series-pill {
       display: inline-flex; align-items: center; gap: var(--space-2);
       padding: 0.5rem 1rem; border-radius: var(--radius-pill);
-      border: 1px solid var(--border-subtle); background-color: var(--surface-card);
+      border: 1px solid var(--border-subtle); background-color: var(--surface-canvas);
       color: var(--text-primary); font-family: var(--font-heading);
       font-size: 0.82rem; font-weight: 600; cursor: pointer;
       transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
@@ -214,7 +226,7 @@ import { PublicSermonsApiService } from '../services/public-sermons-api.service'
     .results-title { font-size: 1.25rem; color: var(--text-primary); }
     .pagination { display: flex; align-items: center; justify-content: center; gap: var(--space-4); padding-top: var(--space-4); }
     .pagination-info { font-size: 0.85rem; }
-    .catalog-footer { background-color: var(--surface-sidebar); color: var(--text-on-dark); padding: var(--space-6) 0; }
+    .catalog-footer { background-color: var(--surface-sidebar); color: var(--text-on-dark); padding: var(--space-6) var(--public-section-x); }
     .footer-inner { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; }
     .footer-brand { font-size: 0.9rem; font-weight: 700; }
     .footer-links { display: flex; gap: var(--space-4); font-size: 0.85rem; }
@@ -233,8 +245,9 @@ export class SermonsCatalogPageComponent implements OnInit {
   protected readonly navbarBrand = IBSS_NAVBAR_BRAND;
   protected readonly userMenuItems = PUBLIC_USER_MENU_ITEMS;
   protected readonly navItems: readonly NavbarItem[] = [
-    { id: 'home', kind: 'route', label: 'Inicio', route: '/' },
+    { id: 'home', kind: 'route', label: 'Inicio', route: '/', exact: true },
     { id: 'sermones', kind: 'route', label: 'Sermones', route: '/sermones' },
+    { id: 'visitanos', kind: 'route', label: 'Visítanos', route: '/visitanos' },
     { id: 'envivo', kind: 'route', label: 'En vivo', route: '/envivo', emphasized: true }
   ];
 

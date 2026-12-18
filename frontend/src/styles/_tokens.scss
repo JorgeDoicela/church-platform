@@ -77,8 +77,15 @@
   /* Glassmorphism (Frosted Glass) */
   --glass-bg: rgba(255, 255, 255, 0.14);
   --glass-bg-hover: rgba(255, 255, 255, 0.24);
-  --glass-border: rgba(255, 255, 255, 0.22);
-  --glass-blur: 8px;
+  --glass-border: rgba(255, 255, 255, 0.26);
+  --glass-border-hover: rgba(255, 255, 255, 0.48);
+  --glass-blur: 12px;
+  --glass-dark-bg: rgba(var(--brand-navy-rgb), 0.44);
+  --glass-dark-bg-hover: rgba(var(--brand-navy-rgb), 0.64);
+  --glass-dark-border: rgba(255, 255, 255, 0.28);
+  --glass-dark-border-hover: rgba(255, 255, 255, 0.52);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  --glass-shadow: 0 8px 24px rgba(var(--brand-navy-rgb), 0.22);
   --glass-surface-bg: color-mix(in srgb, var(--surface-card) 92%, transparent);
   --glass-surface-blur: 12px;
 

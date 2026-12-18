@@ -43,7 +43,8 @@ Implementados en [SermonsController.cs](../../backend/src/ChurchPlatform.Api/Con
 | `POST` | `/api/ministries/{ministryId}/sermons/{sermonId}/unpublish` | `sermons:catalog:manage` | Regresa un sermón a estado `Draft` y remueve `IsFeatured`. |
 | `POST` | `/api/ministries/{ministryId}/sermons/{sermonId}/archive` | `sermons:catalog:manage` | Archiva un sermón y remueve `IsFeatured`. |
 | `POST` | `/api/ministries/{ministryId}/sermons/{sermonId}/feature` | `sermons:catalog:manage` | Activa o desactiva el destacado en portada (`?featured=true\|false`). |
-| `POST` | `/api/ministries/{ministryId}/sermons/resolve-video-url` | `sermons:catalog:manage` | Valida una URL de video y devuelve plataforma, URL de embed y miniatura sugerida. |
+| `POST` | `/api/ministries/{ministryId}/sermons/resolve-video-url` | `sermons:catalog:manage` | Valida una URL de video y devuelve plataforma, URL de embed, título/autor (`oEmbed`) y miniatura sugerida. |
+| `POST` | `/api/ministries/{ministryId}/sermons/upload-image` | `sermons:catalog:manage` | Recibe una imagen (`multipart/form-data`, máx. 10 MB, PNG/JPG/WebP/GIF validados por magic bytes), la redimensiona a máx. 1600px y la convierte a WebP optimizado vía FFmpeg bajo `PublicMedia:RootPath/{category}/{yyyy}/{MM}/`. |
 | `DELETE` | `/api/ministries/{ministryId}/sermons/{sermonId}` | `sermons:catalog:delete` | Elimina definitivamente un sermón. |
 
 ### Series (`/api/ministries/{ministryId}/sermon-series`)

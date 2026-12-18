@@ -5,6 +5,7 @@ using ChurchPlatform.Infrastructure.Broadcasting;
 using ChurchPlatform.Infrastructure.Media;
 using ChurchPlatform.Infrastructure.Persistence;
 using ChurchPlatform.Infrastructure.Persistence.Repositories;
+using ChurchPlatform.Infrastructure.Sermons;
 using ChurchPlatform.Infrastructure.Storage;
 using Fido2NetLib;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -39,6 +40,7 @@ public static class DependencyInjection
 
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<ApplicationDbContext>());
         services.AddScoped<DbInitializer>();
+        services.AddScoped<DevelopmentCorpusSeeder>();
 
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IPasskeyRepository, PasskeyRepository>();
@@ -52,6 +54,7 @@ public static class DependencyInjection
         services.AddScoped<IBroadcastPrayerRepository, BroadcastPrayerRepository>();
         services.AddScoped<ISermonRepository, SermonRepository>();
         services.AddScoped<ISermonSeriesRepository, SermonSeriesRepository>();
+        services.AddScoped<ISermonVideoMetadataProvider, SermonVideoMetadataProvider>();
         services.AddScoped<ILivePlatformMetadataProvider, PlatformMetadataProvider>();
         services.AddSingleton<IYouTubeMetricsClient, YouTubeMetricsClient>();
         services.AddSingleton<IAnalyticsSaltProvider, ConfiguredAnalyticsSaltProvider>();
@@ -65,6 +68,7 @@ public static class DependencyInjection
         services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
         services.Configure<WebAuthnOptions>(configuration.GetSection(WebAuthnOptions.SectionName));
         services.Configure<StorageOptions>(configuration.GetSection(StorageOptions.SectionName));
+        services.Configure<PublicMediaOptions>(configuration.GetSection(PublicMediaOptions.SectionName));
         services.Configure<MediaProcessingOptions>(configuration.GetSection(MediaProcessingOptions.SectionName));
         services.Configure<YouTubeApiOptions>(configuration.GetSection(YouTubeApiOptions.SectionName));
         services.Configure<BroadcastingAnalyticsOptions>(configuration.GetSection(BroadcastingAnalyticsOptions.SectionName));
@@ -84,6 +88,7 @@ public static class DependencyInjection
         services.AddScoped<IWebAuthnProvider, Fido2WebAuthnProvider>();
 
         services.AddSingleton<IFileStorageService, LocalEphemeralFileStorageService>();
+        services.AddSingleton<IPublicImageStorageService, PublicWebpImageStorageService>();
         services.AddSingleton<InProcessMediaJobQueue>();
         services.AddSingleton<IMediaJobQueue>(sp => sp.GetRequiredService<InProcessMediaJobQueue>());
         services.AddScoped<MediaJobProcessor>();

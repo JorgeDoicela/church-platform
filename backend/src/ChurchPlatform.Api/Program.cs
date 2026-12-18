@@ -130,16 +130,25 @@ var app = builder.Build();
 
 app.UseExceptionHandler();
 
-if (builder.Configuration.GetValue<bool>("Database:AutoMigrateOnStartup"))
+if (builder.Configuration.GetValue<bool>("Database:AutoMigrateOnStartup") || app.Environment.IsDevelopment())
 {
     using var scope = app.Services.CreateScope();
     var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-    await dbContext.Database.MigrateAsync();
+    if (builder.Configuration.GetValue<bool>("Database:AutoMigrateOnStartup"))
+    {
+        await dbContext.Database.MigrateAsync();
+    }
 
     var initializer = scope.ServiceProvider.GetRequiredService<DbInitializer>();
     await initializer.SeedAsync(
         builder.Configuration["BootstrapAdmin:Email"],
         builder.Configuration["BootstrapAdmin:Password"]);
+
+    if (app.Environment.IsDevelopment())
+    {
+        var devSeeder = scope.ServiceProvider.GetRequiredService<DevelopmentCorpusSeeder>();
+        await devSeeder.SeedAsync();
+    }
 }
 
 app.UseCors("FrontendPolicy");

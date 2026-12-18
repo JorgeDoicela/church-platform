@@ -56,6 +56,10 @@ export class SermonEditorDrawerComponent implements OnInit {
   protected readonly resolvedMedia = signal<ResolveSermonVideoUrlResponse | null>(null);
   protected readonly resolveError = signal<string | null>(null);
 
+  protected readonly uploadingImage = signal(false);
+  protected readonly uploadHint = signal<string | null>(null);
+  protected readonly uploadError = signal<string | null>(null);
+
   ngOnInit(): void {
     const existing = this.sermon();
     if (!existing) {
@@ -95,6 +99,9 @@ export class SermonEditorDrawerComponent implements OnInit {
         this.resolving.set(false);
         this.resolvedMedia.set(res);
         this.videoUrl.set(res.normalizedUrl);
+        if (!this.title().trim() && res.suggestedTitle) {
+          this.title.set(res.suggestedTitle);
+        }
         if (!this.thumbnailUrl().trim() && res.suggestedThumbnailUrl) {
           this.thumbnailUrl.set(res.suggestedThumbnailUrl);
         }
@@ -103,6 +110,37 @@ export class SermonEditorDrawerComponent implements OnInit {
         this.resolving.set(false);
         this.resolvedMedia.set(null);
         this.resolveError.set(err?.error?.detail ?? 'No se pudo validar la URL del video.');
+      }
+    });
+  }
+
+  protected onImageSelected(event: Event): void {
+    const input = event.target as HTMLInputElement | null;
+    const file = input?.files?.[0];
+    if (!file) {
+      return;
+    }
+
+    this.uploadingImage.set(true);
+    this.uploadError.set(null);
+    this.uploadHint.set(null);
+
+    this.api.uploadImage(this.ministryId(), file, 'sermons', this.title() || file.name).subscribe({
+      next: (res) => {
+        this.uploadingImage.set(false);
+        this.thumbnailUrl.set(res.url);
+        const kb = Math.max(1, Math.round(res.sizeBytes / 1024));
+        this.uploadHint.set(`Convertida a WebP optimizado (${kb} KB).`);
+        if (input) {
+          input.value = '';
+        }
+      },
+      error: (err: { error?: { detail?: string } }) => {
+        this.uploadingImage.set(false);
+        this.uploadError.set(err?.error?.detail ?? 'No se pudo subir y convertir la imagen.');
+        if (input) {
+          input.value = '';
+        }
       }
     });
   }
