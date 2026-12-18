@@ -4,7 +4,7 @@ import { ThemeService } from '../../../core/services/theme.service';
 import { VisitInfo } from '../models/landing.models';
 import { VisitMap3dComponent } from './visit-map-3d.component';
 
-type MapViewMode = '3d' | 'google';
+type MapViewMode = 'google' | '3d';
 
 @Component({
   selector: 'app-visit-section',
@@ -66,19 +66,19 @@ type MapViewMode = '3d' | 'google';
             type="button"
             role="tab"
             class="map-mode-btn"
-            [class.is-active]="mapMode() === '3d'"
-            [attr.aria-selected]="mapMode() === '3d'"
-            (click)="mapMode.set('3d')">
-            Mapa 3D
+            [class.is-active]="mapMode() === 'google'"
+            [attr.aria-selected]="mapMode() === 'google'"
+            (click)="mapMode.set('google')">
+            Google Maps
           </button>
           <button
             type="button"
             role="tab"
             class="map-mode-btn"
-            [class.is-active]="mapMode() === 'google'"
-            [attr.aria-selected]="mapMode() === 'google'"
-            (click)="mapMode.set('google')">
-            Google Maps
+            [class.is-active]="mapMode() === '3d'"
+            [attr.aria-selected]="mapMode() === '3d'"
+            (click)="mapMode.set('3d')">
+            Mapa 3D
           </button>
         </div>
 
@@ -380,7 +380,7 @@ export class VisitSectionComponent {
   protected readonly themeService = inject(ThemeService);
 
   readonly info = input.required<VisitInfo>();
-  protected readonly mapMode = signal<MapViewMode>('3d');
+  protected readonly mapMode = signal<MapViewMode>('google');
 
   readonly safeEmbedUrl = computed<SafeResourceUrl | null>(() => {
     const rawUrl = this.info().mapEmbedUrl?.trim();

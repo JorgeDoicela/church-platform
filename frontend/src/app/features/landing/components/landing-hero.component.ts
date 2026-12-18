@@ -45,7 +45,7 @@ import { HeroSlide } from '../models/landing.models';
         <div class="hero-scrim" aria-hidden="true"></div>
 
         <div class="hero-inner">
-          <div class="hero-bottom-bar">
+          <div class="hero-container">
             <div class="hero-content">
               <h1 class="hero-title">
                 <span>{{ slide.title }}</span>
@@ -70,151 +70,26 @@ import { HeroSlide } from '../models/landing.models';
             </div>
           </div>
         </div>
+
+        @if (slides().length > 1) {
+          <div class="hero-indicators" role="tablist" aria-label="Diapositivas">
+            @for (item of slides(); track item.id; let idx = $index) {
+              <button
+                type="button"
+                role="tab"
+                class="hero-indicator"
+                [class.is-active]="idx === currentIndex()"
+                [attr.aria-selected]="idx === currentIndex()"
+                [attr.aria-label]="'Ir a diapositiva ' + (idx + 1) + ': ' + item.title"
+                (click)="goToSlide(idx)">
+              </button>
+            }
+          </div>
+        }
       </section>
     }
   `,
-  styles: [`
-    .hero {
-      position: relative;
-      min-height: clamp(560px, calc(100svh - 76px), 840px);
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      background-color: var(--surface-sidebar);
-      color: var(--brand-white);
-      touch-action: pan-y;
-      cursor: grab;
-    }
-
-    .hero.is-dragging {
-      cursor: grabbing;
-      user-select: none;
-    }
-
-    .hero-image {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      object-position: center;
-      opacity: 0;
-      transform: scale(1.02);
-      transition: opacity 600ms ease, transform 700ms ease;
-    }
-
-    .hero-image.is-visible {
-      opacity: 1;
-      transform: scale(1);
-    }
-
-    .hero-scrim {
-      position: absolute;
-      inset: 0;
-      background:
-        linear-gradient(
-          to top,
-          rgba(var(--scrim-rgb), 0.90) 0%,
-          rgba(var(--scrim-rgb), 0.62) 38%,
-          rgba(var(--scrim-rgb), 0.16) 70%,
-          rgba(var(--scrim-rgb), 0.06) 100%
-        ),
-        linear-gradient(
-          to right,
-          rgba(var(--scrim-rgb), 0.56) 0%,
-          rgba(var(--scrim-rgb), 0.20) 45%,
-          transparent 75%
-        );
-    }
-
-    .hero-inner {
-      position: relative;
-      z-index: 1;
-      flex: 1;
-      width: 100%;
-      padding: clamp(2.5rem, 5vw, 4rem) clamp(1.25rem, 3.5vw, 3.5rem) clamp(2.25rem, 4.5vw, 3.5rem);
-      display: flex;
-      flex-direction: column;
-      justify-content: flex-end;
-    }
-
-    .hero-bottom-bar {
-      display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: var(--space-6);
-      width: 100%;
-    }
-
-    .hero-content {
-      max-width: 680px;
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: var(--space-4);
-    }
-
-    .hero-title {
-      display: flex;
-      flex-direction: column;
-      gap: 0.12rem;
-      font-size: clamp(2.35rem, 4.6vw, 3.85rem);
-      font-weight: 700;
-      line-height: 1.05;
-      color: var(--brand-white);
-      letter-spacing: -0.025em;
-      text-shadow: 0 2px 24px rgba(0, 0, 0, 0.32);
-    }
-
-    .hero-accent {
-      font-style: italic;
-      font-weight: 500;
-      color: var(--brand-gold);
-    }
-
-    .hero-subtitle {
-      font-size: clamp(0.96rem, 1.2vw, 1.08rem);
-      font-weight: 400;
-      line-height: 1.65;
-      color: rgba(255, 255, 255, 0.88);
-      max-width: 50ch;
-      text-shadow: 0 1px 12px rgba(0, 0, 0, 0.35);
-    }
-
-    .hero-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--space-3);
-      margin-top: var(--space-1);
-    }
-
-    .hero-cta {
-      padding: 0.68rem 1.55rem;
-    }
-
-    .hero-cta-glass {
-      background-color: rgba(255, 255, 255, 0.08);
-      backdrop-filter: blur(8px);
-    }
-
-    .cta-arrow {
-      width: 16px;
-      height: 16px;
-    }
-
-    @media (max-width: 860px) {
-      .hero-bottom-bar {
-        flex-direction: column;
-        align-items: flex-start;
-      }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .hero-image {
-        transition: none;
-      }
-    }
-  `]
+  styleUrl: './landing-hero.component.scss'
 })
 export class LandingHeroComponent {
   private readonly platformId = inject(PLATFORM_ID);
@@ -260,6 +135,13 @@ export class LandingHeroComponent {
 
       onCleanup(() => window.clearInterval(timerId));
     });
+  }
+
+  protected goToSlide(index: number): void {
+    const count = this.slides().length;
+    if (count > 0) {
+      this.currentIndex.set(((index % count) + count) % count);
+    }
   }
 
   protected onPointerDown(event: PointerEvent): void {
