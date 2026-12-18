@@ -1,9 +1,11 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { SermonItem } from '../models/landing.models';
 
 @Component({
   selector: 'app-recent-sermons-grid',
   standalone: true,
+  imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="grid-3">
@@ -28,7 +30,7 @@ import { SermonItem } from '../models/landing.models';
 
             <div class="sermon-footer">
               <span class="text-muted">{{ sermon.preacher }} · {{ sermon.dateLabel }}</span>
-              <a href="#ultimo-sermon" class="sermon-link font-heading">Ver sermón &rarr;</a>
+              <a [routerLink]="sermon.slug ? ['/sermones', sermon.slug] : ['/sermones']" class="sermon-link font-heading">Ver sermón &rarr;</a>
             </div>
           </div>
         </article>

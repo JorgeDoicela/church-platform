@@ -25,6 +25,24 @@ import { VisitSectionComponent } from '../components/visit-section.component';
 import { DEFAULT_LANDING_CONTENT } from '../data/landing.content';
 import { SermonItem } from '../models/landing.models';
 
+interface PublicSermonSummary {
+  readonly id: string;
+  readonly slug: string;
+  readonly title: string;
+  readonly summary: string;
+  readonly speakerName: string;
+  readonly speakerRole: string;
+  readonly preachedOn: string;
+  readonly scriptureReference: string;
+  readonly seriesTitle: string | null;
+  readonly thumbnailUrl: string | null;
+}
+
+interface PublicFeaturedSermonsPayload {
+  readonly featured: PublicSermonSummary | null;
+  readonly recent: readonly PublicSermonSummary[];
+}
+
 interface PublicBroadcastSummary {
   readonly id: string;
   readonly slug: string;
@@ -156,6 +174,28 @@ export class LandingPageComponent implements OnInit {
       });
 
     this.http
+      .get<PublicFeaturedSermonsPayload>(`${environment.apiBaseUrl}/public/sermons/featured?recentCount=3`)
+      .subscribe({
+        next: (res) => {
+          if (res.featured || (res.recent && res.recent.length > 0)) {
+            this.content.update((current) => ({
+              ...current,
+              featuredSermon: res.featured ? this.mapSermonToCard(res.featured) : current.featuredSermon,
+              recentSermons:
+                res.recent && res.recent.length > 0
+                  ? res.recent.map((s) => this.mapSermonToCard(s))
+                  : current.recentSermons
+            }));
+            return;
+          }
+          this.loadBroadcastArchiveFallback();
+        },
+        error: () => this.loadBroadcastArchiveFallback()
+      });
+  }
+
+  private loadBroadcastArchiveFallback(): void {
+    this.http
       .get<PublicArchivePayload>(`${environment.apiBaseUrl}/public/broadcasts/archive?page=1&pageSize=4`)
       .subscribe({
         next: (res) => {
@@ -174,6 +214,30 @@ export class LandingPageComponent implements OnInit {
           // Keep static fallback content if public archive is unavailable
         }
       });
+  }
+
+  private mapSermonToCard(item: PublicSermonSummary): SermonItem {
+    const parts = item.preachedOn.split('-').map((n) => Number(n));
+    const dateLabel =
+      parts.length === 3 && !parts.some((n) => Number.isNaN(n))
+        ? new Intl.DateTimeFormat('es-EC', { day: '2-digit', month: 'short', year: 'numeric' })
+            .format(new Date(parts[0], parts[1] - 1, parts[2]))
+            .toUpperCase()
+        : 'RECIENTE';
+
+    return {
+      id: item.id,
+      slug: item.slug,
+      seriesTag: item.seriesTitle ? item.seriesTitle.toUpperCase() : 'ENSEÑANZA BÍBLICA',
+      title: item.title,
+      excerpt: item.summary || 'Escucha y estudia este sermón en nuestra biblioteca de predicaciones.',
+      preacher: item.speakerName || 'Equipo Pastoral',
+      preacherRole: item.speakerRole || 'Pastor',
+      dateLabel,
+      scriptureRef: item.scriptureReference ? item.scriptureReference.toUpperCase() : 'ENSEÑANZA BÍBLICA',
+      imageUrl: item.thumbnailUrl || '/images/landing/community/15-biblia-pulpito-coliseo.webp',
+      imageAlt: item.title
+    };
   }
 
   private mapBroadcastToSermon(item: PublicBroadcastSummary): SermonItem {
@@ -208,7 +272,7 @@ export class LandingPageComponent implements OnInit {
     { id: 'involucrate', kind: 'anchor', label: 'Involúcrate', href: '#involucrate' },
     { id: 'ultimo-sermon', kind: 'anchor', label: 'Prédica', href: '#ultimo-sermon' },
     { id: 'eventos', kind: 'anchor', label: 'Eventos', href: '#eventos' },
-    { id: 'sermones', kind: 'anchor', label: 'Sermones', href: '#sermones' },
+    { id: 'sermones', kind: 'route', label: 'Sermones', route: '/sermones' },
     { id: 'visitanos', kind: 'anchor', label: 'Visítanos', href: '#visitanos' },
     {
       id: 'envivo',

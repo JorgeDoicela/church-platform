@@ -3,6 +3,7 @@ using ChurchPlatform.Domain.Broadcasting;
 using ChurchPlatform.Domain.Common;
 using ChurchPlatform.Domain.Communications;
 using ChurchPlatform.Domain.Identity;
+using ChurchPlatform.Domain.Sermons;
 using Microsoft.EntityFrameworkCore;
 
 namespace ChurchPlatform.Infrastructure.Persistence;
@@ -30,6 +31,9 @@ public sealed class ApplicationDbContext(
     public DbSet<BroadcastMetricSnapshot> BroadcastMetricSnapshots => Set<BroadcastMetricSnapshot>();
     public DbSet<BroadcastEngagementEvent> BroadcastEngagementEvents => Set<BroadcastEngagementEvent>();
     public DbSet<BroadcastPrayerRequest> BroadcastPrayerRequests => Set<BroadcastPrayerRequest>();
+
+    public DbSet<SermonSeries> SermonSeries => Set<SermonSeries>();
+    public DbSet<Sermon> Sermons => Set<Sermon>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

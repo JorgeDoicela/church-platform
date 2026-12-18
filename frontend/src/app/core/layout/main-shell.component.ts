@@ -257,6 +257,14 @@ export class MainShellComponent implements OnInit {
       ]
     },
     {
+      label: 'Sermones',
+      route: '/sermons',
+      requiredPermissions: [
+        PERMISSIONS.sermons.catalogRead,
+        PERMISSIONS.sermons.catalogManage
+      ]
+    },
+    {
       label: 'Seguridad y acceso',
       route: '/security',
       requiredPermissions: []

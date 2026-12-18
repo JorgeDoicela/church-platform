@@ -79,8 +79,11 @@ Definidos en [Permissions.cs](../../backend/src/ChurchPlatform.Domain/Identity/P
 | `broadcasting:analytics:record_manual` | Broadcasting | Registrar métricas manuales de cierre (TikTok/Instagram) |
 | `broadcasting:prayers:read` | Broadcasting | Leer peticiones de oración enviadas en los lives |
 | `broadcasting:prayers:manage` | Broadcasting | Actualizar estado pastoral de peticiones de oración |
+| `sermons:catalog:read` | Sermons | Consultar catálogo y series de sermones en el panel administrativo |
+| `sermons:catalog:manage` | Sermons | Crear, editar, publicar, destacar y archivar sermones y series |
+| `sermons:catalog:delete` | Sermons | Eliminar sermones y series bíblicas |
 
 ## 4. Roles Base Sembrados
 
-- **Communications Leader:** Todos los permisos de los módulos `Communications` y `Broadcasting` (sincronizados de forma idempotente al arranque).
-- **Communications Volunteer:** `projects:read`, `assets:read`, `assets:upload`, `assets:download`, `tasks:read`, `tasks:manage`, `broadcasting:lives:read`, `broadcasting:analytics:read`.
+- **Communications Leader:** Todos los permisos de los módulos `Communications`, `Broadcasting` y `Sermons` (sincronizados de forma idempotente al arranque).
+- **Communications Volunteer:** `projects:read`, `assets:read`, `assets:upload`, `assets:download`, `tasks:read`, `tasks:manage`, `broadcasting:lives:read`, `broadcasting:analytics:read`, `sermons:catalog:read`.

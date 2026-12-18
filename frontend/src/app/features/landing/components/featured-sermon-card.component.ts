@@ -1,9 +1,11 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { SermonItem } from '../models/landing.models';
 
 @Component({
   selector: 'app-featured-sermon-card',
   standalone: true,
+  imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <article class="card card-elevated featured-card">
@@ -28,13 +30,13 @@ import { SermonItem } from '../models/landing.models';
           </div>
 
           <div class="featured-actions">
-            <a href="#sermones" class="btn btn-primary btn-sm">Ver ahora</a>
-            <a href="#sermones" class="btn btn-secondary btn-sm">Todos los sermones</a>
+            <a [routerLink]="sermon().slug ? ['/sermones', sermon().slug] : ['/sermones']" class="btn btn-primary btn-sm">Ver ahora</a>
+            <a routerLink="/sermones" class="btn btn-secondary btn-sm">Todos los sermones</a>
           </div>
         </div>
       </div>
 
-      <a class="featured-media" href="#sermones" [attr.aria-label]="'Reproducir prédica: ' + sermon().title">
+      <a class="featured-media" [routerLink]="sermon().slug ? ['/sermones', sermon().slug] : ['/sermones']" [attr.aria-label]="'Reproducir prédica: ' + sermon().title">
         <img
           class="featured-image"
           [src]="sermon().imageUrl"

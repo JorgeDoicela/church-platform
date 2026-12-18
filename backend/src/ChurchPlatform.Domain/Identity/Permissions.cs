@@ -36,6 +36,13 @@ public static class Permissions
         public const string PrayersManage = "broadcasting:prayers:manage";
     }
 
+    public static class Sermons
+    {
+        public const string CatalogRead = "sermons:catalog:read";
+        public const string CatalogManage = "sermons:catalog:manage";
+        public const string CatalogDelete = "sermons:catalog:delete";
+    }
+
     public static IReadOnlyList<(string Code, string Module, string Description)> All() =>
     [
         (Identity.UsersRead, "Identity", "View platform users"),
@@ -61,6 +68,10 @@ public static class Permissions
         (Broadcasting.AnalyticsRead, "Broadcasting", "View broadcast analytics dashboards and export reports"),
         (Broadcasting.AnalyticsRecordManual, "Broadcasting", "Record manual end-of-stream platform metrics"),
         (Broadcasting.PrayersRead, "Broadcasting", "Read prayer requests submitted during live broadcasts"),
-        (Broadcasting.PrayersManage, "Broadcasting", "Review and update live prayer request statuses")
+        (Broadcasting.PrayersManage, "Broadcasting", "Review and update live prayer request statuses"),
+
+        (Sermons.CatalogRead, "Sermons", "View sermons catalog and series in the admin panel"),
+        (Sermons.CatalogManage, "Sermons", "Create, edit, publish, feature and archive sermons and series"),
+        (Sermons.CatalogDelete, "Sermons", "Delete sermons and sermon series")
     ];
 }

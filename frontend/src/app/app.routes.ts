@@ -14,6 +14,10 @@ export const routes: Routes = [
     loadChildren: () => import('./features/live/live.routes').then((m) => m.LIVE_ROUTES)
   },
   {
+    path: 'sermones',
+    loadChildren: () => import('./features/sermons/sermons.routes').then((m) => m.SERMONS_ROUTES)
+  },
+  {
     path: 'auth',
     loadChildren: () => import('./features/auth/auth.routes').then((m) => m.AUTH_ROUTES)
   },
@@ -49,6 +53,17 @@ export const routes: Routes = [
         ],
         loadChildren: () =>
           import('./features/broadcasting/broadcasting.routes').then((m) => m.BROADCASTING_ROUTES)
+      },
+      {
+        path: 'sermons',
+        canActivate: [
+          permissionGuard([
+            PERMISSIONS.sermons.catalogRead,
+            PERMISSIONS.sermons.catalogManage
+          ])
+        ],
+        loadChildren: () =>
+          import('./features/sermons-admin/sermons-admin.routes').then((m) => m.SERMONS_ADMIN_ROUTES)
       },
       {
         path: 'security',

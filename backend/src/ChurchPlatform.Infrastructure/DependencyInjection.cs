@@ -50,6 +50,8 @@ public static class DependencyInjection
         services.AddScoped<ILiveBroadcastRepository, LiveBroadcastRepository>();
         services.AddScoped<IBroadcastAnalyticsRepository, BroadcastAnalyticsRepository>();
         services.AddScoped<IBroadcastPrayerRepository, BroadcastPrayerRepository>();
+        services.AddScoped<ISermonRepository, SermonRepository>();
+        services.AddScoped<ISermonSeriesRepository, SermonSeriesRepository>();
         services.AddScoped<ILivePlatformMetadataProvider, PlatformMetadataProvider>();
         services.AddSingleton<IYouTubeMetricsClient, YouTubeMetricsClient>();
         services.AddSingleton<IAnalyticsSaltProvider, ConfiguredAnalyticsSaltProvider>();

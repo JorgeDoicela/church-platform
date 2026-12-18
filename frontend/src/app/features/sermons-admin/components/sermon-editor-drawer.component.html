@@ -1,0 +1,296 @@
+<div class="drawer-backdrop" (click)="closed.emit()">
+  <section
+    class="card drawer-panel"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="sermon() ? 'Editar sermón' : 'Nuevo sermón'"
+    (click)="$event.stopPropagation()">
+    <header class="drawer-header">
+      <div>
+        <span class="eyebrow">{{ sermon() ? 'Edición de sermón' : 'Nuevo sermón' }}</span>
+        <h2 class="drawer-title">{{ sermon() ? sermon()!.title : 'Publicar o redactar sermón' }}</h2>
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="closed.emit()">Cerrar</button>
+    </header>
+
+    <form class="drawer-body form-stack" (ngSubmit)="onSubmit()">
+      <div class="form-grid-2">
+        <div class="field span-2">
+          <label for="ed-title">Título del sermón *</label>
+          <input
+            id="ed-title"
+            class="input"
+            type="text"
+            name="title"
+            required
+            maxlength="200"
+            placeholder="Ej. La luz que disipa nuestras tinieblas"
+            [ngModel]="title()"
+            (ngModelChange)="title.set($event)" />
+        </div>
+
+        <div class="field">
+          <label for="ed-speaker">Predicador *</label>
+          <input
+            id="ed-speaker"
+            class="input"
+            type="text"
+            name="speakerName"
+            required
+            maxlength="160"
+            placeholder="Ej. Pastor Juan Pérez"
+            [ngModel]="speakerName()"
+            (ngModelChange)="speakerName.set($event)" />
+        </div>
+
+        <div class="field">
+          <label for="ed-role">Rol / Ministerio</label>
+          <input
+            id="ed-role"
+            class="input"
+            type="text"
+            name="speakerRole"
+            maxlength="80"
+            placeholder="Ej. Pastor, Anciano, Invitado"
+            [ngModel]="speakerRole()"
+            (ngModelChange)="speakerRole.set($event)" />
+        </div>
+
+        <div class="field">
+          <label for="ed-date">Fecha de predicación *</label>
+          <input
+            id="ed-date"
+            class="input"
+            type="date"
+            name="preachedOn"
+            required
+            [ngModel]="preachedOn()"
+            (ngModelChange)="preachedOn.set($event)" />
+        </div>
+
+        <div class="field">
+          <label for="ed-series">Serie</label>
+          <select
+            id="ed-series"
+            class="input"
+            name="seriesId"
+            [ngModel]="seriesId()"
+            (ngModelChange)="seriesId.set($event)">
+            <option value="">Sin serie asignada</option>
+            @for (s of seriesList(); track s.id) {
+              <option [value]="s.id">{{ s.title }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="ed-scripture">Pasaje bíblico</label>
+          <input
+            id="ed-scripture"
+            class="input"
+            type="text"
+            name="scriptureReference"
+            maxlength="160"
+            placeholder="Ej. 1 Juan 1:5-10"
+            [ngModel]="scriptureReference()"
+            (ngModelChange)="scriptureReference.set($event)" />
+        </div>
+
+        <div class="field">
+          <label for="ed-book">Libro bíblico (para filtro)</label>
+          <input
+            id="ed-book"
+            class="input"
+            type="text"
+            name="bibleBook"
+            maxlength="80"
+            placeholder="Ej. 1 Juan, Hebreos, Lucas"
+            [ngModel]="bibleBook()"
+            (ngModelChange)="bibleBook.set($event)" />
+        </div>
+
+        <div class="field">
+          <label for="ed-duration">Duración (minutos)</label>
+          <input
+            id="ed-duration"
+            class="input"
+            type="number"
+            name="durationMinutes"
+            min="0"
+            max="600"
+            placeholder="Ej. 45"
+            [ngModel]="durationMinutes()"
+            (ngModelChange)="durationMinutes.set($event)" />
+        </div>
+
+        <div class="field">
+          <label for="ed-tags">Etiquetas (separadas por coma)</label>
+          <input
+            id="ed-tags"
+            class="input"
+            type="text"
+            name="tagsText"
+            placeholder="gracia, evangelio, comunion"
+            [ngModel]="tagsText()"
+            (ngModelChange)="tagsText.set($event)" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="ed-summary">Resumen breve</label>
+        <textarea
+          id="ed-summary"
+          class="input"
+          name="summary"
+          rows="3"
+          maxlength="2000"
+          placeholder="Descripción corta que aparecerá en la tarjeta y portada..."
+          [ngModel]="summary()"
+          (ngModelChange)="summary.set($event)"></textarea>
+      </div>
+
+      <div class="media-box stack-sm">
+        <div class="video-url-row">
+          <div class="field flex-1">
+            <label for="ed-video-url">URL del video (YouTube, Vimeo o Facebook)</label>
+            <input
+              id="ed-video-url"
+              class="input"
+              type="url"
+              name="videoUrl"
+              placeholder="https://www.youtube.com/watch?v=..."
+              [ngModel]="videoUrl()"
+              (ngModelChange)="videoUrl.set($event)" />
+          </div>
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm resolve-btn"
+            [disabled]="resolving() || !videoUrl().trim()"
+            (click)="onResolveVideo()">
+            @if (resolving()) {
+              <app-loader mode="inline" size="xs" tone="inherit" />
+            } @else {
+              Detectar video
+            }
+          </button>
+        </div>
+
+        @if (resolvedMedia(); as media) {
+          <p class="resolved-hint">
+            Plataforma detectada: <strong>{{ media.platform }}</strong>
+            &middot;
+            {{ media.supportsEmbed ? 'Reproductor integrado listo' : 'Enlace externo' }}
+          </p>
+        }
+
+        @if (resolveError()) {
+          <p class="resolve-error" role="alert">{{ resolveError() }}</p>
+        }
+
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="ed-thumb">URL de miniatura (opcional, auto en YouTube)</label>
+            <input
+              id="ed-thumb"
+              class="input"
+              type="text"
+              name="thumbnailUrl"
+              placeholder="https://... o /images/..."
+              [ngModel]="thumbnailUrl()"
+              (ngModelChange)="thumbnailUrl.set($event)" />
+          </div>
+
+          <div class="field">
+            <label for="ed-audio">URL de audio MP3 (opcional)</label>
+            <input
+              id="ed-audio"
+              class="input"
+              type="url"
+              name="audioUrl"
+              placeholder="https://..."
+              [ngModel]="audioUrl()"
+              (ngModelChange)="audioUrl.set($event)" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="ed-guide">URL de guía de estudio / PDF (opcional)</label>
+          <input
+            id="ed-guide"
+            class="input"
+            type="url"
+            name="studyGuideUrl"
+            placeholder="https://..."
+            [ngModel]="studyGuideUrl()"
+            (ngModelChange)="studyGuideUrl.set($event)" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="ed-quote">Frase clave del sermón (opcional)</label>
+        <input
+          id="ed-quote"
+          class="input"
+          type="text"
+          name="keyQuote"
+          maxlength="600"
+          placeholder="Cita breve para destacar visualmente en la página del sermón..."
+          [ngModel]="keyQuote()"
+          (ngModelChange)="keyQuote.set($event)" />
+      </div>
+
+      <div class="field">
+        <label for="ed-notes">Notas y bosquejo (admite #, ##, - listas y &gt; citas)</label>
+        <textarea
+          id="ed-notes"
+          class="input notes-area"
+          name="notesMarkdown"
+          rows="6"
+          placeholder="# Introducción&#10;- Punto principal 1&#10;- Punto principal 2&#10;> Cita bíblica o reflexión"
+          [ngModel]="notesMarkdown()"
+          (ngModelChange)="notesMarkdown.set($event)"></textarea>
+      </div>
+
+      <div class="toggles-row">
+        @if (!sermon()) {
+          <label class="checkbox-row">
+            <input
+              type="checkbox"
+              name="publishImmediately"
+              [ngModel]="publishImmediately()"
+              (ngModelChange)="publishImmediately.set($event)" />
+            <span>Publicar inmediatamente en /sermones</span>
+          </label>
+        }
+
+        @if (sermon()?.status === 'Published' || publishImmediately()) {
+          <label class="checkbox-row">
+            <input
+              type="checkbox"
+              name="isFeatured"
+              [ngModel]="isFeatured()"
+              (ngModelChange)="isFeatured.set($event)" />
+            <span>Destacar como prédica de la semana en portada</span>
+          </label>
+        }
+      </div>
+
+      <footer class="drawer-footer">
+        <button type="button" class="btn btn-secondary" [disabled]="saving()" (click)="closed.emit()">
+          Cancelar
+        </button>
+        <button
+          type="submit"
+          class="btn btn-primary"
+          [disabled]="saving() || !title().trim() || !speakerName().trim() || !preachedOn()">
+          @if (saving()) {
+            <app-loader mode="inline" size="xs" tone="inherit" />
+            <span>Guardando...</span>
+          } @else {
+            <span>{{ sermon() ? 'Guardar cambios' : 'Crear sermón' }}</span>
+          }
+        </button>
+      </footer>
+    </form>
+  </section>
+</div>

@@ -1,9 +1,10 @@
 # Modelo de Datos PostgreSQL
 
-La persistencia se gestiona mediante EF Core 10 y `Npgsql.EntityFrameworkCore.PostgreSQL` con un único `ApplicationDbContext` y **schemas PostgreSQL separados por dominio** (`identity`, `communications` y `broadcasting`).
+La persistencia se gestiona mediante EF Core 10 y `Npgsql.EntityFrameworkCore.PostgreSQL` con un único `ApplicationDbContext` y **schemas PostgreSQL separados por dominio** (`identity`, `communications`, `broadcasting` y `sermons`).
 
 > [!NOTE]
 > El schema `broadcasting` aloja las tablas `live_broadcasts`, `broadcast_platform_links`, `broadcast_metric_snapshots`, `broadcast_engagement_events` y `broadcast_prayer_requests`, versionadas mediante las migraciones `AddBroadcastingCore`, `AddBroadcastingAnalytics` y `AddBroadcastingPrayers`.
+> El schema `sermons` aloja las tablas `sermon_series` y `sermons`, versionadas mediante la migración `AddSermonsModule` y configuradas en [SermonsConfigurations.cs](../../backend/src/ChurchPlatform.Infrastructure/Persistence/Configurations/SermonsConfigurations.cs).
 
 ## 1. Diagrama Entidad-Relación
 

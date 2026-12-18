@@ -27,6 +27,7 @@ export interface InvolvementCardItem {
 
 export interface SermonItem {
   readonly id: string;
+  readonly slug?: string;
   readonly seriesTag: string;
   readonly title: string;
   readonly excerpt: string;

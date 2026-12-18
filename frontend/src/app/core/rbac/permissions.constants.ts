@@ -26,5 +26,10 @@ export const PERMISSIONS = {
     analyticsRecordManual: 'broadcasting:analytics:record_manual',
     prayersRead: 'broadcasting:prayers:read',
     prayersManage: 'broadcasting:prayers:manage'
+  },
+  sermons: {
+    catalogRead: 'sermons:catalog:read',
+    catalogManage: 'sermons:catalog:manage',
+    catalogDelete: 'sermons:catalog:delete'
   }
 } as const;
