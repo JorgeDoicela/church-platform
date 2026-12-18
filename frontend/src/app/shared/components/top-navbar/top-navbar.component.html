@@ -1,0 +1,296 @@
+@if (behavior() === 'smart-hide' && revealOnTopHover() && isHidden()) {
+  <div
+    class="navbar-reveal-zone"
+    aria-hidden="true"
+    (pointerenter)="revealTemporarily()">
+  </div>
+}
+
+<div
+  class="navbar-shell"
+  [class.is-hidden]="isHidden()"
+  (pointerenter)="onPointerEnter()"
+  (pointerleave)="onPointerLeave()"
+  (focusin)="onFocusIn()"
+  (focusout)="onFocusOut($event)">
+
+  @if (visibleAnnouncement(); as banner) {
+    <app-top-navbar-announcement
+      [banner]="banner"
+      [maxWidth]="maxWidth()"
+      (actionClick)="announcementAction.emit($event)"
+      (dismiss)="dismissAnnouncement($event)" />
+  }
+
+  <header
+    class="navbar"
+    [class.size-sm]="size() === 'sm'"
+    [class.size-md]="size() === 'md'"
+    [class.size-lg]="size() === 'lg'"
+    [class.align-center]="alignment() === 'center'"
+    [class.align-start]="alignment() === 'start'"
+    [class.is-scrolled]="isScrolled()"
+    [class.is-compact]="compactOnScroll() && isScrolled()"
+    [class.is-borderless]="!bordered()"
+    [class.elevate-on-scroll]="elevatedOnScroll()"
+    [class.is-menu-open]="mobileMenuOpen()"
+    [class.variant-glass]="variant() === 'glass'"
+    [class.variant-transparent]="variant() === 'transparent'"
+    [class.variant-solid-dark]="variant() === 'solid-dark'"
+    [attr.aria-label]="ariaLabel()">
+    <div class="navbar-inner" [style.max-width]="maxWidth()">
+      <div class="navbar-brand-slot">
+        @if (showSidebarToggle()) {
+          <button
+            type="button"
+            class="icon-btn sidebar-toggle"
+            [attr.aria-expanded]="sidebarOpen()"
+            [attr.aria-label]="sidebarOpen() ? 'Ocultar menú lateral' : 'Mostrar menú lateral'"
+            (click)="sidebarToggle.emit()">
+            <app-top-navbar-icon name="menu" />
+          </button>
+        }
+
+        <ng-content select="[navbarStart]" />
+        <ng-content select="[navbarBrand]" />
+
+        @if (brand(); as brandConfig) {
+          <a
+            class="brand"
+            [routerLink]="brandConfig.route ?? '/'"
+            [attr.aria-label]="brandConfig.ariaLabel ?? brandConfig.shortName">
+            @if (brandConfig.logoUrl) {
+              <img
+                class="brand-logo"
+                [src]="brandConfig.logoUrl"
+                [alt]="brandConfig.logoAlt ?? brandConfig.fullName ?? brandConfig.shortName"
+                width="42"
+                height="50"
+                decoding="async" />
+            }
+            <span class="brand-names">
+              <strong class="brand-short font-heading">{{ brandConfig.shortName }}</strong>
+              @if (brandConfig.fullName) {
+                <span class="brand-full">{{ brandConfig.fullName }}</span>
+              } @else if (brandConfig.tagline) {
+                <span class="brand-full">{{ brandConfig.tagline }}</span>
+              }
+            </span>
+          </a>
+        }
+      </div>
+
+      <div class="navbar-center">
+        @if (items().length > 0) {
+          <nav class="nav-links" [attr.aria-label]="navAriaLabel()">
+            @for (item of items(); track item.id) {
+              <app-top-navbar-item
+                [item]="item"
+                [mobile]="false"
+                [openGroupId]="openGroupId()"
+                [activeAnchorId]="activeAnchorId()"
+                (groupToggle)="toggleGroup($event)"
+                (itemSelected)="onLeafSelected($event, false)"
+                (anchorNavigate)="onAnchorNavigate($event)" />
+            }
+          </nav>
+        }
+
+        <ng-content select="[navbarCenter]" />
+      </div>
+
+      <div class="nav-actions">
+        @if (search(); as searchConfig) {
+          <app-top-navbar-search
+            class="desktop-search"
+            [config]="searchConfig"
+            (queryChange)="searchChange.emit($event)"
+            (querySubmit)="searchSubmit.emit($event)" />
+        }
+
+        <ng-content select="[navbarActions]" />
+
+        @for (action of actions(); track action.id) {
+          @if (action.kind === 'route' && action.route) {
+            <a
+              class="btn btn-sm desktop-action"
+              [class]="actionVariantClass(action)"
+              [routerLink]="action.route"
+              [attr.aria-label]="action.ariaLabel ?? null"
+              (click)="onActionClick(action, $event)">
+              @if (action.icon) {
+                <app-top-navbar-icon [name]="action.icon" />
+              }
+              <span>{{ action.label }}</span>
+            </a>
+          } @else if (action.kind === 'external' && action.href) {
+            <a
+              class="btn btn-sm desktop-action"
+              [class]="actionVariantClass(action)"
+              [href]="action.href"
+              target="_blank"
+              rel="noopener noreferrer"
+              [attr.aria-label]="action.ariaLabel ?? null"
+              (click)="onActionClick(action, $event)">
+              @if (action.icon) {
+                <app-top-navbar-icon [name]="action.icon" />
+              }
+              <span>{{ action.label }}</span>
+            </a>
+          } @else {
+            <button
+              type="button"
+              class="btn btn-sm desktop-action"
+              [class]="actionVariantClass(action)"
+              [disabled]="action.disabled ?? false"
+              [attr.aria-label]="action.ariaLabel ?? null"
+              (click)="onActionClick(action, $event)">
+              @if (action.icon) {
+                <app-top-navbar-icon [name]="action.icon" />
+              }
+              <span>{{ action.label }}</span>
+            </button>
+          }
+        }
+
+        @if (user(); as currentUser) {
+          <app-top-navbar-user-menu
+            [user]="currentUser"
+            [items]="userMenuItems()"
+            [open]="userMenuOpen()"
+            (toggle)="toggleUserMenu()"
+            (itemSelected)="onUserMenuItemSelected($event)" />
+        }
+
+        @if (theme(); as currentTheme) {
+          <button
+            type="button"
+            class="icon-btn theme-toggle-btn"
+            (click)="themeToggle.emit()"
+            [attr.aria-label]="currentTheme === 'light' ? 'Activar modo oscuro' : 'Activar modo claro'"
+            [attr.title]="currentTheme === 'light' ? 'Modo oscuro' : 'Modo claro'">
+            @if (currentTheme === 'light') {
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z" />
+              </svg>
+            } @else {
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41" />
+              </svg>
+            }
+          </button>
+        }
+
+        <ng-content select="[navbarEnd]" />
+
+        @if (hasMobileDrawerContent()) {
+          <button
+            type="button"
+            class="icon-btn menu-toggle"
+            [attr.aria-expanded]="mobileMenuOpen()"
+            aria-controls="top-navbar-mobile-panel"
+            [attr.aria-label]="mobileMenuOpen() ? 'Cerrar menú de navegación' : 'Abrir menú de navegación'"
+            (click)="toggleMobileMenu()">
+            @if (mobileMenuOpen()) {
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
+            } @else {
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                <path d="M4 7h16M4 12h16M4 17h16" />
+              </svg>
+            }
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="navbar-subbar">
+      <ng-content select="[navbarSubbar]" />
+    </div>
+
+    @if (mobileMenuOpen() && hasMobileDrawerContent()) {
+      <div class="mobile-backdrop" aria-hidden="true" (click)="closeAllMenus()"></div>
+      <div id="top-navbar-mobile-panel" class="mobile-panel">
+        @if (search(); as searchConfig) {
+          <app-top-navbar-search
+            class="mobile-search"
+            [fullWidth]="true"
+            [config]="{ placeholder: searchConfig.placeholder, ariaLabel: searchConfig.ariaLabel, initialValue: searchConfig.initialValue, expandable: false }"
+            (queryChange)="searchChange.emit($event)"
+            (querySubmit)="onMobileSearchSubmit($event)" />
+        }
+
+        @if (items().length > 0) {
+          <nav class="mobile-nav-list" [attr.aria-label]="navAriaLabel()">
+            @for (item of items(); track item.id) {
+              <app-top-navbar-item
+                [item]="item"
+                [mobile]="true"
+                [openGroupId]="openGroupId()"
+                [activeAnchorId]="activeAnchorId()"
+                (groupToggle)="toggleGroup($event)"
+                (itemSelected)="onLeafSelected($event, true)"
+                (anchorNavigate)="onAnchorNavigate($event)" />
+            }
+          </nav>
+        }
+
+        @if (mobileActions().length > 0) {
+          <div class="mobile-actions">
+            @for (action of mobileActions(); track action.id) {
+              @if (action.kind === 'route' && action.route) {
+                <a
+                  class="btn mobile-action-btn"
+                  [class]="actionVariantClass(action)"
+                  [routerLink]="action.route"
+                  (click)="onActionClick(action, $event, true)">
+                  @if (action.icon) {
+                    <app-top-navbar-icon [name]="action.icon" />
+                  }
+                  <span>{{ action.label }}</span>
+                </a>
+              } @else if (action.kind === 'external' && action.href) {
+                <a
+                  class="btn mobile-action-btn"
+                  [class]="actionVariantClass(action)"
+                  [href]="action.href"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  (click)="onActionClick(action, $event, true)">
+                  @if (action.icon) {
+                    <app-top-navbar-icon [name]="action.icon" />
+                  }
+                  <span>{{ action.label }}</span>
+                </a>
+              } @else {
+                <button
+                  type="button"
+                  class="btn mobile-action-btn"
+                  [class]="actionVariantClass(action)"
+                  [disabled]="action.disabled ?? false"
+                  (click)="onActionClick(action, $event, true)">
+                  @if (action.icon) {
+                    <app-top-navbar-icon [name]="action.icon" />
+                  }
+                  <span>{{ action.label }}</span>
+                </button>
+              }
+            }
+          </div>
+        }
+
+        <div class="mobile-footer">
+          <ng-content select="[navbarMobileFooter]" />
+        </div>
+      </div>
+    }
+
+    @if (showProgress()) {
+      <div class="scroll-progress-track" aria-hidden="true">
+        <div class="scroll-progress-fill" [style.transform]="'scaleX(' + scrollProgress() + ')'"></div>
+      </div>
+    }
+  </header>
+</div>

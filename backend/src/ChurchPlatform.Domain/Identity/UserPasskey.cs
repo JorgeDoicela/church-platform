@@ -35,22 +35,22 @@ public sealed class UserPasskey : AuditableEntity
     {
         if (userId == Guid.Empty)
         {
-            throw new DomainException("Passkey.InvalidUser", "User identifier is required.");
+            throw new DomainException("Passkey.InvalidUser", "El identificador de usuario es obligatorio.");
         }
 
         if (credentialId is null || credentialId.Length == 0)
         {
-            throw new DomainException("Passkey.InvalidCredentialId", "Credential identifier is required.");
+            throw new DomainException("Passkey.InvalidCredentialId", "El identificador de credencial es obligatorio.");
         }
 
         if (publicKey is null || publicKey.Length == 0)
         {
-            throw new DomainException("Passkey.InvalidPublicKey", "Credential public key is required.");
+            throw new DomainException("Passkey.InvalidPublicKey", "La clave pública de la credencial es obligatoria.");
         }
 
         if (userHandle is null || userHandle.Length == 0)
         {
-            throw new DomainException("Passkey.InvalidUserHandle", "User handle is required.");
+            throw new DomainException("Passkey.InvalidUserHandle", "El identificador de usuario WebAuthn es obligatorio.");
         }
 
         var normalizedName = NormalizeDeviceName(deviceName);
@@ -85,7 +85,7 @@ public sealed class UserPasskey : AuditableEntity
         {
             throw new DomainException(
                 "Passkey.SignCountRegression",
-                "Authenticator signature counter did not advance. Possible cloned credential.");
+                "El contador de firma del autenticador no avanzó. Posible credencial clonada.");
         }
 
         SignCount = newSignCount;
@@ -115,7 +115,7 @@ public sealed class UserPasskey : AuditableEntity
         {
             throw new DomainException(
                 "Passkey.DeviceNameTooLong",
-                $"Device name cannot exceed {MaxDeviceNameLength} characters.");
+                $"El nombre del dispositivo no puede superar los {MaxDeviceNameLength} caracteres.");
         }
 
         return trimmed;

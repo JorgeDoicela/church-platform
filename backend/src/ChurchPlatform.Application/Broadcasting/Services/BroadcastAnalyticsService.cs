@@ -56,7 +56,7 @@ public sealed class BroadcastAnalyticsService(
         var broadcast = await broadcastRepository.GetByIdAsync(broadcastId, cancellationToken);
         if (broadcast is null || broadcast.Status == BroadcastStatus.Draft)
         {
-            return Result.Failure(Error.NotFound("Broadcasting.NotFound", "Broadcast was not found."));
+            return Result.Failure(Error.NotFound("Broadcasting.NotFound", "No se encontró la transmisión."));
         }
 
         var now = dateTimeProvider.UtcNow;
@@ -90,7 +90,7 @@ public sealed class BroadcastAnalyticsService(
         var broadcast = await broadcastRepository.GetByIdAsync(broadcastId, cancellationToken);
         if (broadcast is null || broadcast.MinistryId != ministryId)
         {
-            return Error.NotFound("Broadcasting.NotFound", "Live broadcast was not found.");
+            return Error.NotFound("Broadcasting.NotFound", "No se encontró la transmisión en vivo.");
         }
 
         var snapshot = BroadcastMetricSnapshot.Create(
@@ -124,7 +124,7 @@ public sealed class BroadcastAnalyticsService(
         var broadcast = await broadcastRepository.GetByIdAsync(broadcastId, cancellationToken);
         if (broadcast is null || broadcast.MinistryId != ministryId)
         {
-            return Error.NotFound("Broadcasting.NotFound", "Live broadcast was not found.");
+            return Error.NotFound("Broadcasting.NotFound", "No se encontró la transmisión en vivo.");
         }
 
         var snapshots = await analyticsRepository.ListSnapshotsByBroadcastAsync(broadcastId, cancellationToken);

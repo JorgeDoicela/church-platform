@@ -35,7 +35,7 @@ public sealed class MediaJob : AuditableEntity
 
         if (string.IsNullOrWhiteSpace(outputFileName))
         {
-            throw new DomainException("MediaJob.InvalidOutputFileName", "Output file name is required.");
+            throw new DomainException("MediaJob.InvalidOutputFileName", "El nombre del archivo de salida es obligatorio.");
         }
 
         var parameters = JsonSerializer.Serialize(new
@@ -71,12 +71,12 @@ public sealed class MediaJob : AuditableEntity
 
         if (audioAssetId == Guid.Empty)
         {
-            throw new DomainException("MediaJob.InvalidAudioAsset", "Secondary audio asset ID is required.");
+            throw new DomainException("MediaJob.InvalidAudioAsset", "El identificador del archivo de audio secundario es obligatorio.");
         }
 
         if (string.IsNullOrWhiteSpace(outputFileName))
         {
-            throw new DomainException("MediaJob.InvalidOutputFileName", "Output file name is required.");
+            throw new DomainException("MediaJob.InvalidOutputFileName", "El nombre del archivo de salida es obligatorio.");
         }
 
         var parameters = JsonSerializer.Serialize(new
@@ -113,7 +113,7 @@ public sealed class MediaJob : AuditableEntity
 
         if (string.IsNullOrWhiteSpace(outputFileName))
         {
-            throw new DomainException("MediaJob.InvalidOutputFileName", "Output file name is required.");
+            throw new DomainException("MediaJob.InvalidOutputFileName", "El nombre del archivo de salida es obligatorio.");
         }
 
         var parameters = JsonSerializer.Serialize(new
@@ -148,17 +148,17 @@ public sealed class MediaJob : AuditableEntity
     {
         if (ministryId == Guid.Empty)
         {
-            throw new DomainException("MediaJob.InvalidMinistry", "Ministry ID is required.");
+            throw new DomainException("MediaJob.InvalidMinistry", "El identificador del ministerio es obligatorio.");
         }
 
         if (sourceUrl.Scheme is not ("http" or "https"))
         {
-            throw new DomainException("MediaJob.InvalidSourceUrl", "Only HTTP and HTTPS URLs are supported.");
+            throw new DomainException("MediaJob.InvalidSourceUrl", "Solo se admiten URLs con protocolo HTTP o HTTPS.");
         }
 
         if (string.IsNullOrWhiteSpace(outputFileName))
         {
-            throw new DomainException("MediaJob.InvalidOutputFileName", "Output file name is required.");
+            throw new DomainException("MediaJob.InvalidOutputFileName", "El nombre del archivo de salida es obligatorio.");
         }
 
         var parameters = JsonSerializer.Serialize(new
@@ -182,7 +182,7 @@ public sealed class MediaJob : AuditableEntity
     {
         if (Status != MediaJobStatus.Queued)
         {
-            throw new DomainException("MediaJob.InvalidTransition", $"Cannot start a job in status '{Status}'.");
+            throw new DomainException("MediaJob.InvalidTransition", $"No se puede iniciar un trabajo en estado '{Status}'.");
         }
 
         Status = MediaJobStatus.Processing;
@@ -194,7 +194,7 @@ public sealed class MediaJob : AuditableEntity
     {
         if (Status != MediaJobStatus.Processing)
         {
-            throw new DomainException("MediaJob.InvalidTransition", "Progress can only be updated while processing.");
+            throw new DomainException("MediaJob.InvalidTransition", "El progreso solo puede actualizarse mientras el trabajo está en proceso.");
         }
 
         ProgressPercentage = Math.Clamp(percentage, 0, 99);
@@ -204,12 +204,12 @@ public sealed class MediaJob : AuditableEntity
     {
         if (Status != MediaJobStatus.Processing)
         {
-            throw new DomainException("MediaJob.InvalidTransition", $"Cannot complete a job in status '{Status}'.");
+            throw new DomainException("MediaJob.InvalidTransition", $"No se puede completar un trabajo en estado '{Status}'.");
         }
 
         if (outputAssetId == Guid.Empty)
         {
-            throw new DomainException("MediaJob.InvalidOutputAsset", "Output asset ID is required on completion.");
+            throw new DomainException("MediaJob.InvalidOutputAsset", "El identificador del archivo de salida es obligatorio al completar.");
         }
 
         OutputAssetId = outputAssetId;
@@ -222,7 +222,7 @@ public sealed class MediaJob : AuditableEntity
     public void Fail(string errorMessage, DateTimeOffset failedAtUtc)
     {
         Status = MediaJobStatus.Failed;
-        ErrorMessage = string.IsNullOrWhiteSpace(errorMessage) ? "Unknown media processing error." : errorMessage.Trim();
+        ErrorMessage = string.IsNullOrWhiteSpace(errorMessage) ? "Error desconocido al procesar el archivo multimedia." : errorMessage.Trim();
         CompletedAtUtc = failedAtUtc;
     }
 
@@ -230,7 +230,7 @@ public sealed class MediaJob : AuditableEntity
     {
         if (Status is MediaJobStatus.Completed or MediaJobStatus.Failed)
         {
-            throw new DomainException("MediaJob.InvalidTransition", $"Cannot cancel a job in status '{Status}'.");
+            throw new DomainException("MediaJob.InvalidTransition", $"No se puede cancelar un trabajo en estado '{Status}'.");
         }
 
         Status = MediaJobStatus.Cancelled;
@@ -241,12 +241,12 @@ public sealed class MediaJob : AuditableEntity
     {
         if (ministryId == Guid.Empty)
         {
-            throw new DomainException("MediaJob.InvalidMinistry", "Ministry ID is required.");
+            throw new DomainException("MediaJob.InvalidMinistry", "El identificador del ministerio es obligatorio.");
         }
 
         if (sourceAssetId == Guid.Empty)
         {
-            throw new DomainException("MediaJob.InvalidSourceAsset", "Source asset ID is required.");
+            throw new DomainException("MediaJob.InvalidSourceAsset", "El identificador del archivo de origen es obligatorio.");
         }
     }
 }

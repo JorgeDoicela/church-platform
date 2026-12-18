@@ -101,6 +101,7 @@ import { LoaderComponent } from '../../../shared/components/loader/loader.compon
                 type="email"
                 class="auth-input"
                 formControlName="email"
+                placeholder="nombre@correo.com"
                 autocomplete="email webauthn" />
               @if (form.controls.email.touched && form.controls.email.invalid) {
                 <span class="field-error" role="alert">Ingresa un correo electrónico válido.</span>
@@ -115,6 +116,7 @@ import { LoaderComponent } from '../../../shared/components/loader/loader.compon
                   [type]="showPassword() ? 'text' : 'password'"
                   class="auth-input"
                   formControlName="password"
+                  placeholder="Ingresa tu contraseña"
                   autocomplete="current-password" />
                 <button
                   type="button"

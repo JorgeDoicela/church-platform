@@ -15,12 +15,12 @@ public sealed class Ministry : AuditableEntity
     {
         if (string.IsNullOrWhiteSpace(code))
         {
-            throw new DomainException("Ministry.InvalidCode", "Ministry code is required.");
+            throw new DomainException("Ministry.InvalidCode", "El código del ministerio es obligatorio.");
         }
 
         if (string.IsNullOrWhiteSpace(name))
         {
-            throw new DomainException("Ministry.InvalidName", "Ministry name is required.");
+            throw new DomainException("Ministry.InvalidName", "El nombre del ministerio es obligatorio.");
         }
 
         return new Ministry

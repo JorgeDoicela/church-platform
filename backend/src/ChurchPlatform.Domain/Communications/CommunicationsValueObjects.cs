@@ -18,12 +18,12 @@ public sealed record TimeRange
     {
         if (double.IsNaN(startSeconds) || double.IsInfinity(startSeconds) || startSeconds < 0)
         {
-            throw new DomainException("TimeRange.InvalidStart", "Start time must be a non-negative finite number of seconds.");
+            throw new DomainException("TimeRange.InvalidStart", "El tiempo inicial debe ser un número finito mayor o igual a cero.");
         }
 
         if (double.IsNaN(endSeconds) || double.IsInfinity(endSeconds) || endSeconds <= startSeconds)
         {
-            throw new DomainException("TimeRange.InvalidEnd", "End time must be strictly greater than start time.");
+            throw new DomainException("TimeRange.InvalidEnd", "El tiempo final debe ser estrictamente mayor que el tiempo inicial.");
         }
 
         return new TimeRange(startSeconds, endSeconds);
@@ -47,12 +47,12 @@ public sealed record AudioAlignmentOptions
     {
         if (offsetMilliseconds is < -600_000 or > 600_000)
         {
-            throw new DomainException("AudioAlignment.InvalidOffset", "Offset must be between -600,000 ms and +600,000 ms.");
+            throw new DomainException("AudioAlignment.InvalidOffset", "El desfase debe estar entre -600,000 ms y +600,000 ms.");
         }
 
         if (normalizeLoudness && (targetLufs < -36.0 || targetLufs > -6.0))
         {
-            throw new DomainException("AudioAlignment.InvalidTargetLufs", "Target loudness must be between -36 LUFS and -6 LUFS.");
+            throw new DomainException("AudioAlignment.InvalidTargetLufs", "El nivel objetivo (LUFS) debe estar entre -36 LUFS y -6 LUFS.");
         }
 
         return new AudioAlignmentOptions(offsetMilliseconds, normalizeLoudness, targetLufs);
@@ -82,22 +82,22 @@ public sealed record AudioNormalizationOptions
     {
         if (double.IsNaN(targetLufs) || double.IsInfinity(targetLufs) || targetLufs < -36.0 || targetLufs > -6.0)
         {
-            throw new DomainException("AudioNormalization.InvalidTargetLufs", "Target loudness must be between -36 LUFS and -6 LUFS.");
+            throw new DomainException("AudioNormalization.InvalidTargetLufs", "El nivel objetivo (LUFS) debe estar entre -36 LUFS y -6 LUFS.");
         }
 
         if (double.IsNaN(truePeakDb) || double.IsInfinity(truePeakDb) || truePeakDb < -9.0 || truePeakDb > 0.0)
         {
-            throw new DomainException("AudioNormalization.InvalidTruePeak", "True peak ceiling must be between -9.0 dBTP and 0.0 dBTP.");
+            throw new DomainException("AudioNormalization.InvalidTruePeak", "El límite de pico real debe estar entre -9.0 dBTP y 0.0 dBTP.");
         }
 
         if (double.IsNaN(loudnessRange) || double.IsInfinity(loudnessRange) || loudnessRange < 1.0 || loudnessRange > 20.0)
         {
-            throw new DomainException("AudioNormalization.InvalidLoudnessRange", "Loudness range (LRA) must be between 1.0 LU and 20.0 LU.");
+            throw new DomainException("AudioNormalization.InvalidLoudnessRange", "El rango dinámico (LRA) debe estar entre 1.0 LU y 20.0 LU.");
         }
 
         if (audioBitrateKbps is < 96 or > 320)
         {
-            throw new DomainException("AudioNormalization.InvalidBitrate", "Audio bitrate must be between 96 kbps and 320 kbps.");
+            throw new DomainException("AudioNormalization.InvalidBitrate", "La tasa de bits de audio debe estar entre 96 kbps y 320 kbps.");
         }
 
         return new AudioNormalizationOptions(targetLufs, truePeakDb, loudnessRange, audioBitrateKbps);

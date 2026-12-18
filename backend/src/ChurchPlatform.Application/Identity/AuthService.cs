@@ -20,7 +20,7 @@ public sealed class AuthService(
     {
         if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Password))
         {
-            return Error.Validation("Auth.ValidationFailed", "Email and password are required.");
+            return Error.Validation("Auth.ValidationFailed", "El correo electrónico y la contraseña son obligatorios.");
         }
 
         var normalizedEmail = request.Email.Trim().ToLowerInvariant();
@@ -28,7 +28,7 @@ public sealed class AuthService(
 
         if (user is null || !user.IsActive || !passwordHasher.Verify(request.Password, user.PasswordHash))
         {
-            return Error.Unauthorized("Auth.InvalidCredentials", "Invalid email or password.");
+            return Error.Unauthorized("Auth.InvalidCredentials", "Correo electrónico o contraseña incorrectos.");
         }
 
         var permissions = await userRepository.GetEffectivePermissionsAsync(user.Id, null, cancellationToken);
@@ -41,13 +41,13 @@ public sealed class AuthService(
     {
         if (!currentUserService.IsAuthenticated || currentUserService.UserId is null)
         {
-            return Error.Unauthorized("Auth.Unauthenticated", "User is not authenticated.");
+            return Error.Unauthorized("Auth.Unauthenticated", "El usuario no está autenticado.");
         }
 
         var user = await userRepository.GetByIdWithRolesAsync(currentUserService.UserId.Value, cancellationToken);
         if (user is null || !user.IsActive)
         {
-            return Error.NotFound("Auth.UserNotFound", "Authenticated user was not found.");
+            return Error.NotFound("Auth.UserNotFound", "No se encontró el usuario autenticado.");
         }
 
         var permissions = await userRepository.GetEffectivePermissionsAsync(user.Id, null, cancellationToken);

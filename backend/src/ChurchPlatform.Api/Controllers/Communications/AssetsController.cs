@@ -43,7 +43,7 @@ public sealed class AssetsController(IMediaAssetService assetService) : ApiContr
             return Problem(
                 statusCode: StatusCodes.Status400BadRequest,
                 title: "Communications.Asset.EmptyFile",
-                detail: "A non-empty media file is required.");
+                detail: "Debes adjuntar un archivo multimedia válido y no vacío.");
         }
 
         var request = new UploadAssetStreamRequest(

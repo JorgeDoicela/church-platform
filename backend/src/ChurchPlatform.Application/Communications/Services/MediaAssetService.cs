@@ -38,7 +38,7 @@ public sealed class MediaAssetService(
     {
         if (request.SizeBytes <= 0)
         {
-            return Error.Validation("Communications.Asset.InvalidSize", "File size must be greater than zero.");
+            return Error.Validation("Communications.Asset.InvalidSize", "El tamaño del archivo debe ser mayor que cero.");
         }
 
         var safeFileName = Path.GetFileName(request.FileName).Replace(' ', '_');
@@ -71,18 +71,18 @@ public sealed class MediaAssetService(
         var asset = await assetRepository.GetByIdAsync(assetId, cancellationToken);
         if (asset is null || asset.MinistryId != ministryId)
         {
-            return Error.NotFound("Communications.Asset.NotFound", "Media asset was not found.");
+            return Error.NotFound("Communications.Asset.NotFound", "No se encontró el archivo multimedia.");
         }
 
         if (asset.Status != MediaAssetStatus.Ready)
         {
-            return Error.Conflict("Communications.Asset.NotReady", "Asset is not ready for download.");
+            return Error.Conflict("Communications.Asset.NotReady", "El archivo aún no está listo para descargarse.");
         }
 
         var stream = await fileStorageService.OpenReadStreamAsync(asset.StorageKey, cancellationToken);
         if (stream is null)
         {
-            return Error.NotFound("Communications.Asset.Expired", "Temporary media file has expired or was cleaned up.");
+            return Error.NotFound("Communications.Asset.Expired", "El archivo multimedia temporal expiró o fue eliminado.");
         }
 
         return new AssetFileDownload(stream, asset.FileName, asset.ContentType);

@@ -1,12 +1,19 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ThemeService } from '../../../core/services/theme.service';
 import { ErrorBannerComponent } from '../../../shared/components/error-banner.component';
 import { LoaderComponent } from '../../../shared/components/loader/loader.component';
-import { TopNavbarComponent } from '../../../shared/components/top-navbar/top-navbar.component';
-import { NavbarBrand, NavbarItem } from '../../../shared/components/top-navbar/top-navbar.models';
+import {
+  IBSS_NAVBAR_BRAND,
+  NavbarActionButton,
+  NavbarItem,
+  NavbarUserMenuItem,
+  PUBLIC_USER_MENU_ITEMS,
+  TopNavbarComponent,
+  toNavbarUser
+} from '../../../shared/components/top-navbar';
 import { BroadcastArchiveGridComponent } from '../components/broadcast-archive-grid.component';
 import { LiveCountdownComponent } from '../components/live-countdown.component';
 import { LiveEngagementPanelComponent } from '../components/live-engagement-panel.component';
@@ -21,7 +28,6 @@ import { PublicBroadcastApiService } from '../services/public-broadcast-api.serv
   standalone: true,
   imports: [
     DatePipe,
-    RouterLink,
     TopNavbarComponent,
     LoaderComponent,
     ErrorBannerComponent,
@@ -35,17 +41,18 @@ import { PublicBroadcastApiService } from '../services/public-broadcast-api.serv
   template: `
     <app-top-navbar
       [brand]="navbarBrand"
-      [items]="navItems"
+      [items]="navItems()"
+      [actions]="navActions()"
+      [user]="navbarUser()"
+      [userMenuItems]="userMenuItems"
       behavior="smart-hide"
-      [compactOnScroll]="true"
+      variant="glass"
+      [elevatedOnScroll]="true"
+      [revealOnTopHover]="true"
       maxWidth="calc(var(--public-container-max) + 2 * var(--public-section-x))"
       [theme]="themeService.theme()"
-      (themeToggle)="themeService.toggle()">
-      @if (authService.isAuthenticated()) {
-        <a navbarActions class="btn btn-primary btn-sm" routerLink="/broadcasting">Administrar Lives</a>
-      } @else {
-        <a navbarActions class="btn btn-primary btn-sm" routerLink="/auth/login">Ingresar</a>
-      }
+      (themeToggle)="themeService.toggle()"
+      (userMenuSelected)="onUserMenuSelected($event)">
     </app-top-navbar>
 
     <main class="live-main">
@@ -231,19 +238,89 @@ export class LiveWatchPageComponent implements OnInit, OnDestroy {
     this.selectedBroadcast() ?? this.activeLive() ?? this.latestReplay()
   );
 
-  protected readonly navbarBrand: NavbarBrand = {
-    shortName: 'IBSS',
-    fullName: 'Iglesia Bautista Soberano Señor',
-    logoUrl: '/images/brand/logo.webp',
-    logoAlt: 'Logo oficial Iglesia Bautista Soberano Señor (IBSS)',
-    route: '/',
-    ariaLabel: 'Inicio'
-  };
+  protected readonly navbarBrand = IBSS_NAVBAR_BRAND;
 
-  protected readonly navItems: readonly NavbarItem[] = [
-    { id: 'inicio', kind: 'route', label: 'Inicio', route: '/' },
-    { id: 'envivo', kind: 'route', label: 'En vivo', route: '/envivo', emphasized: true }
-  ];
+  protected readonly navItems = computed<readonly NavbarItem[]>(() => [
+    { id: 'inicio', kind: 'route', label: 'Inicio', route: '/', exact: true },
+    {
+      id: 'iglesia',
+      kind: 'group',
+      label: 'Iglesia',
+      children: [
+        {
+          id: 'involucrate',
+          kind: 'route',
+          label: 'Involúcrate',
+          description: 'Ministerios y vida en comunidad',
+          icon: 'users',
+          route: '/',
+          fragment: 'involucrate'
+        },
+        {
+          id: 'eventos',
+          kind: 'route',
+          label: 'Eventos',
+          description: 'Próximas actividades de la iglesia',
+          icon: 'calendar',
+          route: '/',
+          fragment: 'eventos'
+        },
+        {
+          id: 'sermones',
+          kind: 'route',
+          label: 'Sermones',
+          description: 'Enseñanzas bíblicas recientes',
+          icon: 'book',
+          route: '/',
+          fragment: 'sermones'
+        },
+        {
+          id: 'visitanos',
+          kind: 'route',
+          label: 'Visítanos',
+          description: 'Horarios y ubicación',
+          icon: 'map-pin',
+          route: '/',
+          fragment: 'visitanos'
+        }
+      ]
+    },
+    {
+      id: 'envivo',
+      kind: 'route',
+      label: this.activeLive() ? 'En vivo ahora' : 'En vivo',
+      route: '/envivo',
+      indicator: this.activeLive() ? 'live' : 'none',
+      emphasized: true
+    }
+  ]);
+
+  protected readonly navActions = computed<readonly NavbarActionButton[]>(() => {
+    if (this.authService.isAuthenticated()) {
+      return [];
+    }
+    return [
+      {
+        id: 'login',
+        kind: 'route',
+        label: 'Ingresar',
+        route: '/auth/login',
+        variant: 'primary'
+      }
+    ];
+  });
+
+  protected readonly navbarUser = computed(() =>
+    this.authService.isAuthenticated() ? toNavbarUser(this.authService.user()) : null
+  );
+
+  protected readonly userMenuItems = PUBLIC_USER_MENU_ITEMS;
+
+  protected onUserMenuSelected(item: NavbarUserMenuItem): void {
+    if (item.id === 'logout') {
+      this.authService.logout();
+    }
+  }
 
   ngOnInit(): void {
     this.route.paramMap.subscribe((params) => {

@@ -1,11 +1,19 @@
 import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { environment } from '../../../../environments/environment';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ThemeService } from '../../../core/services/theme.service';
-import { TopNavbarComponent } from '../../../shared/components/top-navbar/top-navbar.component';
-import { NavbarBrand, NavbarItem } from '../../../shared/components/top-navbar/top-navbar.models';
+import {
+  IBSS_NAVBAR_BRAND,
+  NavbarActionButton,
+  NavbarAnnouncement,
+  NavbarBrand,
+  NavbarItem,
+  NavbarUserMenuItem,
+  PUBLIC_USER_MENU_ITEMS,
+  TopNavbarComponent,
+  toNavbarUser
+} from '../../../shared/components/top-navbar';
 import { EventsGridComponent } from '../components/events-grid.component';
 import { FeaturedSermonCardComponent } from '../components/featured-sermon-card.component';
 import { InvolvementCardsComponent } from '../components/involvement-cards.component';
@@ -38,7 +46,6 @@ interface PublicArchivePayload {
   selector: 'app-landing-page',
   standalone: true,
   imports: [
-    RouterLink,
     TopNavbarComponent,
     LandingHeroComponent,
     InvolvementCardsComponent,
@@ -54,16 +61,19 @@ interface PublicArchivePayload {
     <app-top-navbar
       [brand]="navbarBrand()"
       [items]="navItems()"
+      [actions]="navActions()"
+      [announcement]="liveAnnouncement()"
+      [user]="navbarUser()"
+      [userMenuItems]="userMenuItems"
       behavior="smart-hide"
-      [compactOnScroll]="true"
+      variant="glass"
+      [elevatedOnScroll]="true"
+      [scrollSpy]="true"
+      [revealOnTopHover]="true"
       maxWidth="calc(var(--public-container-max) + 2 * var(--public-section-x))"
       [theme]="themeService.theme()"
-      (themeToggle)="themeService.toggle()">
-      @if (authService.isAuthenticated()) {
-        <a navbarActions class="btn btn-primary btn-sm" routerLink="/communications">Portal Ministerios</a>
-      } @else {
-        <a navbarActions class="btn btn-primary btn-sm" routerLink="/auth/login">Ingresar</a>
-      }
+      (themeToggle)="themeService.toggle()"
+      (userMenuSelected)="onUserMenuSelected($event)">
     </app-top-navbar>
 
     <main>
@@ -189,12 +199,9 @@ export class LandingPageComponent implements OnInit {
   }
 
   protected readonly navbarBrand = computed<NavbarBrand>(() => ({
+    ...IBSS_NAVBAR_BRAND,
     shortName: this.content().churchShortName,
-    fullName: this.content().churchFullName,
-    logoUrl: '/images/brand/logo.webp',
-    logoAlt: 'Logo oficial Iglesia Bautista Soberano Señor (IBSS)',
-    route: '/',
-    ariaLabel: 'Inicio'
+    fullName: this.content().churchFullName
   }));
 
   protected readonly navItems = computed<readonly NavbarItem[]>(() => [
@@ -208,7 +215,50 @@ export class LandingPageComponent implements OnInit {
       kind: 'route',
       label: this.hasLiveNow() ? 'En vivo ahora' : 'En vivo',
       route: '/envivo',
+      indicator: this.hasLiveNow() ? 'live' : 'none',
       emphasized: true
     }
   ]);
+
+  protected readonly liveAnnouncement = computed<NavbarAnnouncement | null>(() => {
+    if (!this.hasLiveNow()) {
+      return null;
+    }
+    return {
+      id: 'live-now-banner',
+      badge: 'En vivo',
+      message: 'Estamos transmitiendo nuestro culto en directo.',
+      tone: 'live',
+      actionLabel: 'Ver ahora',
+      actionRoute: '/envivo',
+      dismissible: true
+    };
+  });
+
+  protected readonly navActions = computed<readonly NavbarActionButton[]>(() => {
+    if (this.authService.isAuthenticated()) {
+      return [];
+    }
+    return [
+      {
+        id: 'login',
+        kind: 'route',
+        label: 'Ingresar',
+        route: '/auth/login',
+        variant: 'primary'
+      }
+    ];
+  });
+
+  protected readonly navbarUser = computed(() =>
+    this.authService.isAuthenticated() ? toNavbarUser(this.authService.user()) : null
+  );
+
+  protected readonly userMenuItems = PUBLIC_USER_MENU_ITEMS;
+
+  protected onUserMenuSelected(item: NavbarUserMenuItem): void {
+    if (item.id === 'logout') {
+      this.authService.logout();
+    }
+  }
 }

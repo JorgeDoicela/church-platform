@@ -35,7 +35,7 @@ public sealed class GlobalExceptionHandler(
             {
                 Status = StatusCodes.Status500InternalServerError,
                 Title = "Internal.ServerError",
-                Detail = "An unexpected error occurred while processing the request.",
+                Detail = "Ocurrió un error inesperado al procesar la solicitud.",
                 Instance = httpContext.Request.Path,
                 Extensions = { ["traceId"] = traceId }
             };

@@ -178,6 +178,11 @@
   transition: border-color var(--transition-fast), background-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
+.auth-input::placeholder {
+  color: var(--text-secondary);
+  opacity: 0.72;
+}
+
 .auth-input:focus {
   background-color: var(--surface-card);
   box-shadow: 0 0 0 3px var(--accent-soft);

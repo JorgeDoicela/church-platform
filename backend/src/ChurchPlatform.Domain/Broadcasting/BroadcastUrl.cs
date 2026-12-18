@@ -32,23 +32,23 @@ public sealed partial record BroadcastUrl
     {
         if (string.IsNullOrWhiteSpace(rawUrl))
         {
-            throw new DomainException("BroadcastUrl.Empty", "Broadcast URL is required.");
+            throw new DomainException("BroadcastUrl.Empty", "La URL de la transmisión es obligatoria.");
         }
 
         var trimmed = rawUrl.Trim();
         if (trimmed.Length > 1000)
         {
-            throw new DomainException("BroadcastUrl.TooLong", "Broadcast URL exceeds the maximum allowed length.");
+            throw new DomainException("BroadcastUrl.TooLong", "La URL de la transmisión excede la longitud máxima permitida.");
         }
 
         if (!Uri.TryCreate(trimmed, UriKind.Absolute, out var uri))
         {
-            throw new DomainException("BroadcastUrl.InvalidFormat", "Broadcast URL must be a valid absolute URL.");
+            throw new DomainException("BroadcastUrl.InvalidFormat", "La URL de la transmisión debe ser una dirección absoluta válida.");
         }
 
         if (uri.Scheme is not ("https" or "http"))
         {
-            throw new DomainException("BroadcastUrl.InvalidScheme", "Only HTTP and HTTPS URLs are allowed.");
+            throw new DomainException("BroadcastUrl.InvalidScheme", "Solo se permiten URLs con protocolo HTTP o HTTPS.");
         }
 
         var httpsUri = uri.Scheme == "http"
@@ -68,14 +68,14 @@ public sealed partial record BroadcastUrl
                 => ParseInstagram(httpsUri),
             "vimeo.com" or "www.vimeo.com" or "player.vimeo.com"
                 => ParseVimeo(httpsUri),
-            _ => throw new DomainException("BroadcastUrl.UnsupportedHost", $"Host '{host}' is not in the supported broadcast platforms allowlist.")
+            _ => throw new DomainException("BroadcastUrl.UnsupportedHost", $"El dominio '{host}' no pertenece a las plataformas de transmisión autorizadas.")
         };
 
         if (expectedPlatform.HasValue && parsed.Platform != expectedPlatform.Value)
         {
             throw new DomainException(
                 "BroadcastUrl.PlatformMismatch",
-                $"The provided URL belongs to '{parsed.Platform}', not '{expectedPlatform.Value}'.");
+                $"La URL proporcionada pertenece a '{parsed.Platform}', no a '{expectedPlatform.Value}'.");
         }
 
         return parsed;
@@ -126,7 +126,7 @@ public sealed partial record BroadcastUrl
 
         if (string.IsNullOrWhiteSpace(videoId) || !YouTubeVideoIdRegex().IsMatch(videoId))
         {
-            throw new DomainException("BroadcastUrl.InvalidYouTubeVideoId", "Could not extract a valid YouTube video ID from the URL.");
+            throw new DomainException("BroadcastUrl.InvalidYouTubeVideoId", "No se pudo extraer un identificador válido de video de YouTube desde la URL.");
         }
 
         var canonicalWatch = $"https://www.youtube.com/watch?v={videoId}";
@@ -148,7 +148,7 @@ public sealed partial record BroadcastUrl
 
         if (segments.Length == 0)
         {
-            throw new DomainException("BroadcastUrl.InvalidFacebookUrl", "Facebook broadcast URL must point to a video, live stream or page.");
+            throw new DomainException("BroadcastUrl.InvalidFacebookUrl", "La URL de Facebook debe apuntar a un video, transmisión en vivo o página.");
         }
 
         var videoId = TryReadQueryParameter(uri.Query, "v")
@@ -172,7 +172,7 @@ public sealed partial record BroadcastUrl
 
         if (segments.Length == 0)
         {
-            throw new DomainException("BroadcastUrl.InvalidTikTokUrl", "TikTok URL must point to a live stream or video.");
+            throw new DomainException("BroadcastUrl.InvalidTikTokUrl", "La URL de TikTok debe apuntar a un video o transmisión en vivo.");
         }
 
         // TikTok VOD: https://www.tiktok.com/@user/video/7123456789012345678
@@ -204,7 +204,7 @@ public sealed partial record BroadcastUrl
         var segments = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
         if (segments.Length == 0)
         {
-            throw new DomainException("BroadcastUrl.InvalidInstagramUrl", "Instagram URL must point to a profile, live stream or reel.");
+            throw new DomainException("BroadcastUrl.InvalidInstagramUrl", "La URL de Instagram debe apuntar a un perfil, reel o transmisión en vivo.");
         }
 
         return new BroadcastUrl(
@@ -223,7 +223,7 @@ public sealed partial record BroadcastUrl
 
         if (string.IsNullOrWhiteSpace(videoId))
         {
-            throw new DomainException("BroadcastUrl.InvalidVimeoId", "Could not extract a valid numeric Vimeo video ID from the URL.");
+            throw new DomainException("BroadcastUrl.InvalidVimeoId", "No se pudo extraer un identificador numérico válido de Vimeo desde la URL.");
         }
 
         return new BroadcastUrl(

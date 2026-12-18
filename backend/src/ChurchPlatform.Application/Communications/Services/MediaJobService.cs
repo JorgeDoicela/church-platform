@@ -33,7 +33,7 @@ public sealed class MediaJobService(
         var job = await jobRepository.GetByIdAsync(jobId, cancellationToken);
         if (job is null || job.MinistryId != ministryId)
         {
-            return Error.NotFound("Communications.Job.NotFound", "Media job was not found.");
+            return Error.NotFound("Communications.Job.NotFound", "No se encontró el trabajo de procesamiento multimedia.");
         }
 
         return MapToDto(job);
@@ -44,7 +44,7 @@ public sealed class MediaJobService(
         var sourceAsset = await assetRepository.GetByIdAsync(request.SourceAssetId, cancellationToken);
         if (sourceAsset is null || sourceAsset.MinistryId != ministryId || sourceAsset.Status != MediaAssetStatus.Ready)
         {
-            return Error.NotFound("Communications.Asset.SourceNotReady", "Source media asset was not found or is not ready.");
+            return Error.NotFound("Communications.Asset.SourceNotReady", "El archivo multimedia de origen no existe o no está listo.");
         }
 
         var range = TimeRange.Create(request.StartSeconds, request.EndSeconds);
@@ -64,12 +64,12 @@ public sealed class MediaJobService(
 
         if (videoAsset is null || videoAsset.MinistryId != ministryId || videoAsset.Status != MediaAssetStatus.Ready)
         {
-            return Error.NotFound("Communications.Asset.VideoNotReady", "Source video asset was not found or is not ready.");
+            return Error.NotFound("Communications.Asset.VideoNotReady", "El archivo de video de origen no existe o no está listo.");
         }
 
         if (audioAsset is null || audioAsset.MinistryId != ministryId || audioAsset.Status != MediaAssetStatus.Ready)
         {
-            return Error.NotFound("Communications.Asset.AudioNotReady", "Source audio asset was not found or is not ready.");
+            return Error.NotFound("Communications.Asset.AudioNotReady", "El archivo de audio de origen no existe o no está listo.");
         }
 
         var options = AudioAlignmentOptions.Create(request.OffsetMilliseconds, request.NormalizeLoudness, request.TargetLufs);
@@ -161,7 +161,7 @@ public sealed class MediaJobService(
     {
         if (!Uri.TryCreate(request.SourceUrl, UriKind.Absolute, out var sourceUri))
         {
-            return Error.Validation("Communications.Job.InvalidUrl", "SourceUrl must be a valid HTTP or HTTPS URL.");
+            return Error.Validation("Communications.Job.InvalidUrl", "La URL de origen debe ser una dirección HTTP o HTTPS válida.");
         }
 
         var job = MediaJob.CreateExternalDownload(ministryId, request.MediaProjectId, sourceUri, request.OutputFileName);

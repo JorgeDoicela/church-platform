@@ -37,7 +37,7 @@ public sealed class MediaProjectService(
         var project = await projectRepository.GetByIdAsync(projectId, cancellationToken);
         if (project is null || project.MinistryId != ministryId)
         {
-            return Result.Failure(Error.NotFound("Communications.Project.NotFound", "Media project was not found."));
+            return Result.Failure(Error.NotFound("Communications.Project.NotFound", "No se encontró el proyecto multimedia."));
         }
 
         project.Archive();

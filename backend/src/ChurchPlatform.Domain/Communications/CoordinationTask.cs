@@ -27,12 +27,12 @@ public sealed class CoordinationTask : AuditableEntity
     {
         if (ministryId == Guid.Empty)
         {
-            throw new DomainException("CoordinationTask.InvalidMinistry", "Ministry ID is required.");
+            throw new DomainException("CoordinationTask.InvalidMinistry", "El identificador del ministerio es obligatorio.");
         }
 
         if (string.IsNullOrWhiteSpace(title))
         {
-            throw new DomainException("CoordinationTask.InvalidTitle", "Task title is required.");
+            throw new DomainException("CoordinationTask.InvalidTitle", "El título de la tarea es obligatorio.");
         }
 
         return new CoordinationTask
@@ -62,7 +62,7 @@ public sealed class CoordinationTask : AuditableEntity
     {
         if (string.IsNullOrWhiteSpace(title))
         {
-            throw new DomainException("CoordinationTask.InvalidTitle", "Task title is required.");
+            throw new DomainException("CoordinationTask.InvalidTitle", "El título de la tarea es obligatorio.");
         }
 
         Title = title.Trim();

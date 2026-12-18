@@ -94,7 +94,7 @@ public sealed class Fido2WebAuthnProvider(
             var response = attestationResponse.Deserialize<AuthenticatorAttestationRawResponse>();
             if (response is null)
             {
-                return Error.Validation("Passkey.InvalidPayload", "Invalid WebAuthn registration payload.");
+                return Error.Validation("Passkey.InvalidPayload", "Los datos de registro WebAuthn no son válidos.");
             }
 
             var credential = await fido2.MakeNewCredentialAsync(new MakeNewCredentialParams
@@ -121,12 +121,12 @@ public sealed class Fido2WebAuthnProvider(
         catch (Fido2VerificationException ex)
         {
             logger.LogWarning(ex, "WebAuthn registration verification failed.");
-            return Error.Validation("Passkey.VerificationFailed", $"Passkey verification failed: {ex.Message}");
+            return Error.Validation("Passkey.VerificationFailed", $"No se pudo verificar la llave de acceso: {ex.Message}");
         }
         catch (JsonException ex)
         {
             logger.LogWarning(ex, "WebAuthn registration JSON deserialization failed.");
-            return Error.Validation("Passkey.InvalidPayload", "Malformed WebAuthn registration payload.");
+            return Error.Validation("Passkey.InvalidPayload", "El formato de registro WebAuthn es inválido.");
         }
     }
 
@@ -151,7 +151,7 @@ public sealed class Fido2WebAuthnProvider(
         {
             if (assertionResponse.ValueKind != JsonValueKind.Object)
             {
-                return Error.Validation("Passkey.InvalidPayload", "Invalid WebAuthn authentication payload.");
+                return Error.Validation("Passkey.InvalidPayload", "Los datos de autenticación WebAuthn no son válidos.");
             }
 
             string? rawIdText = null;
@@ -166,14 +166,14 @@ public sealed class Fido2WebAuthnProvider(
 
             if (string.IsNullOrWhiteSpace(rawIdText))
             {
-                return Error.Validation("Passkey.MissingCredentialId", "Credential identifier is missing.");
+                return Error.Validation("Passkey.MissingCredentialId", "Falta el identificador de la credencial.");
             }
 
             return Base64UrlDecode(rawIdText);
         }
         catch (FormatException)
         {
-            return Error.Validation("Passkey.InvalidCredentialId", "Credential identifier encoding is invalid.");
+            return Error.Validation("Passkey.InvalidCredentialId", "La codificación del identificador de credencial no es válida.");
         }
     }
 
@@ -190,7 +190,7 @@ public sealed class Fido2WebAuthnProvider(
             var response = assertionResponse.Deserialize<AuthenticatorAssertionRawResponse>();
             if (response is null)
             {
-                return Error.Validation("Passkey.InvalidPayload", "Invalid WebAuthn authentication payload.");
+                return Error.Validation("Passkey.InvalidPayload", "Los datos de autenticación WebAuthn no son válidos.");
             }
 
             var result = await fido2.MakeAssertionAsync(new MakeAssertionParams
@@ -208,12 +208,12 @@ public sealed class Fido2WebAuthnProvider(
         catch (Fido2VerificationException ex)
         {
             logger.LogWarning(ex, "WebAuthn assertion verification failed for passkey {PasskeyId}.", storedPasskey.Id);
-            return Error.Unauthorized("Passkey.AuthenticationFailed", "Biometric authentication could not be verified.");
+            return Error.Unauthorized("Passkey.AuthenticationFailed", "No se pudo verificar la autenticación biométrica.");
         }
         catch (JsonException ex)
         {
             logger.LogWarning(ex, "WebAuthn assertion JSON deserialization failed.");
-            return Error.Validation("Passkey.InvalidPayload", "Malformed WebAuthn authentication payload.");
+            return Error.Validation("Passkey.InvalidPayload", "El formato de autenticación WebAuthn es inválido.");
         }
     }
 

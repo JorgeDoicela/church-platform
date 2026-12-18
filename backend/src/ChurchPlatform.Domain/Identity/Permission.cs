@@ -14,7 +14,7 @@ public sealed class Permission : BaseEntity
     {
         if (string.IsNullOrWhiteSpace(code))
         {
-            throw new DomainException("Permission.InvalidCode", "Permission code is required.");
+            throw new DomainException("Permission.InvalidCode", "El código del permiso es obligatorio.");
         }
 
         return new Permission

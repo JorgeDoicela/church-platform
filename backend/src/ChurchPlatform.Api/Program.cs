@@ -25,10 +25,40 @@ if (!builder.Environment.IsDevelopment())
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 
-builder.Services.AddControllers()
+builder.Services.AddControllers(options =>
+    {
+        var messages = options.ModelBindingMessageProvider;
+        messages.SetValueMustNotBeNullAccessor(_ => "Este campo es obligatorio.");
+        messages.SetMissingBindRequiredValueAccessor(name => $"El parámetro '{name}' es obligatorio.");
+        messages.SetMissingKeyOrValueAccessor(() => "Se requiere un valor.");
+        messages.SetValueIsInvalidAccessor(value => $"El valor '{value}' no es válido.");
+        messages.SetValueMustBeANumberAccessor(name => $"El campo '{name}' debe ser un número válido.");
+        messages.SetMissingRequestBodyRequiredValueAccessor(() => "El cuerpo de la solicitud es obligatorio.");
+        messages.SetNonPropertyValueMustBeANumberAccessor(() => "El valor debe ser numérico.");
+        messages.SetAttemptedValueIsInvalidAccessor((value, name) => $"El valor '{value}' no es válido para '{name}'.");
+        messages.SetUnknownValueIsInvalidAccessor(name => $"El valor proporcionado no es válido para '{name}'.");
+    })
     .AddJsonOptions(options =>
     {
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    })
+    .ConfigureApiBehaviorOptions(options =>
+    {
+        options.InvalidModelStateResponseFactory = context =>
+        {
+            var problemDetails = new ValidationProblemDetails(context.ModelState)
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Validation.Failed",
+                Detail = "Uno o más campos contienen errores de validación.",
+                Instance = context.HttpContext.Request.Path,
+                Extensions = { ["traceId"] = context.HttpContext.TraceIdentifier }
+            };
+            return new BadRequestObjectResult(problemDetails)
+            {
+                ContentTypes = { "application/problem+json" }
+            };
+        };
     });
 
 builder.Services.AddProblemDetails();
@@ -44,7 +74,7 @@ builder.Services.AddRateLimiter(options =>
         {
             Status = StatusCodes.Status429TooManyRequests,
             Title = "RateLimit.Exceeded",
-            Detail = "Too many requests. Please wait a moment before trying again.",
+            Detail = "Demasiadas solicitudes. Por favor, espera un momento antes de intentar nuevamente.",
             Instance = context.HttpContext.Request.Path,
             Extensions = { ["traceId"] = context.HttpContext.TraceIdentifier }
         };

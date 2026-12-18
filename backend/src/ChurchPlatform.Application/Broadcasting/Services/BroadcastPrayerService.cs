@@ -33,12 +33,12 @@ public sealed class BroadcastPrayerService(
         var broadcast = await broadcastRepository.GetByIdAsync(broadcastId, cancellationToken);
         if (broadcast is null || broadcast.Status == BroadcastStatus.Draft)
         {
-            return Result.Failure(Error.NotFound("Broadcasting.NotFound", "Broadcast was not found."));
+            return Result.Failure(Error.NotFound("Broadcasting.NotFound", "No se encontró la transmisión."));
         }
 
         if (!broadcast.PrayerRequestsEnabled)
         {
-            return Result.Failure(Error.Validation("Broadcasting.PrayersDisabled", "Prayer requests are disabled for this broadcast."));
+            return Result.Failure(Error.Validation("Broadcasting.PrayersDisabled", "Las peticiones de oración están deshabilitadas para esta transmisión."));
         }
 
         var prayer = BroadcastPrayerRequest.Create(
@@ -73,7 +73,7 @@ public sealed class BroadcastPrayerService(
         var prayer = await prayerRepository.GetByIdAsync(prayerId, cancellationToken);
         if (prayer is null || prayer.Broadcast.MinistryId != ministryId)
         {
-            return Error.NotFound("Broadcasting.Prayer.NotFound", "Prayer request was not found.");
+            return Error.NotFound("Broadcasting.Prayer.NotFound", "No se encontró la petición de oración.");
         }
 
         prayer.UpdateStatus(request.Status, currentUserService.UserId, dateTimeProvider.UtcNow);

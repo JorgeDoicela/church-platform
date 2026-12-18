@@ -49,7 +49,7 @@ public sealed class CoordinationTaskService(
         var task = await taskRepository.GetByIdAsync(taskId, cancellationToken);
         if (task is null || task.MinistryId != ministryId)
         {
-            return Error.NotFound("Communications.Task.NotFound", "Coordination task was not found.");
+            return Error.NotFound("Communications.Task.NotFound", "No se encontró la tarea de coordinación.");
         }
 
         task.ChangeStatus(request.Status);

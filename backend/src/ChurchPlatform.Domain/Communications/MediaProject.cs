@@ -16,12 +16,12 @@ public sealed class MediaProject : AuditableEntity
     {
         if (ministryId == Guid.Empty)
         {
-            throw new DomainException("MediaProject.InvalidMinistry", "Ministry ID is required.");
+            throw new DomainException("MediaProject.InvalidMinistry", "El identificador del ministerio es obligatorio.");
         }
 
         if (string.IsNullOrWhiteSpace(name))
         {
-            throw new DomainException("MediaProject.InvalidName", "Project name is required.");
+            throw new DomainException("MediaProject.InvalidName", "El nombre del proyecto es obligatorio.");
         }
 
         return new MediaProject
@@ -38,7 +38,7 @@ public sealed class MediaProject : AuditableEntity
     {
         if (string.IsNullOrWhiteSpace(name))
         {
-            throw new DomainException("MediaProject.InvalidName", "Project name is required.");
+            throw new DomainException("MediaProject.InvalidName", "El nombre del proyecto es obligatorio.");
         }
 
         Name = name.Trim();

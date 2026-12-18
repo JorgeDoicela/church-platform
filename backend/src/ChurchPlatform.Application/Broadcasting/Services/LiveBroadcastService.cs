@@ -48,7 +48,7 @@ public sealed class LiveBroadcastService(
         var broadcast = await broadcastRepository.GetByIdAsync(broadcastId, cancellationToken);
         if (broadcast is null || broadcast.MinistryId != ministryId)
         {
-            return Error.NotFound("Broadcasting.NotFound", "Live broadcast was not found.");
+            return Error.NotFound("Broadcasting.NotFound", "No se encontró la transmisión en vivo.");
         }
 
         return MapToAdminDto(broadcast);
@@ -102,7 +102,7 @@ public sealed class LiveBroadcastService(
         var broadcast = await broadcastRepository.GetByIdAsync(broadcastId, cancellationToken);
         if (broadcast is null || broadcast.MinistryId != ministryId)
         {
-            return Error.NotFound("Broadcasting.NotFound", "Live broadcast was not found.");
+            return Error.NotFound("Broadcasting.NotFound", "No se encontró la transmisión en vivo.");
         }
 
         broadcast.UpdateDetails(
@@ -141,7 +141,7 @@ public sealed class LiveBroadcastService(
         var broadcast = await broadcastRepository.GetByIdAsync(broadcastId, cancellationToken);
         if (broadcast is null || broadcast.MinistryId != ministryId)
         {
-            return Error.NotFound("Broadcasting.NotFound", "Live broadcast was not found.");
+            return Error.NotFound("Broadcasting.NotFound", "No se encontró la transmisión en vivo.");
         }
 
         var parsedUrl = BroadcastUrl.Parse(request.Url, request.ExpectedPlatform);
@@ -160,12 +160,12 @@ public sealed class LiveBroadcastService(
         var broadcast = await broadcastRepository.GetByIdAsync(broadcastId, cancellationToken);
         if (broadcast is null || broadcast.MinistryId != ministryId)
         {
-            return Error.NotFound("Broadcasting.NotFound", "Live broadcast was not found.");
+            return Error.NotFound("Broadcasting.NotFound", "No se encontró la transmisión en vivo.");
         }
 
         if (!broadcast.RemovePlatformLink(platform))
         {
-            return Error.NotFound("Broadcasting.PlatformLink.NotFound", $"No platform link found for '{platform}'.");
+            return Error.NotFound("Broadcasting.PlatformLink.NotFound", $"No se encontró un enlace de plataforma para '{platform}'.");
         }
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
@@ -181,7 +181,7 @@ public sealed class LiveBroadcastService(
         var broadcast = await broadcastRepository.GetByIdAsync(broadcastId, cancellationToken);
         if (broadcast is null || broadcast.MinistryId != ministryId)
         {
-            return Error.NotFound("Broadcasting.NotFound", "Live broadcast was not found.");
+            return Error.NotFound("Broadcasting.NotFound", "No se encontró la transmisión en vivo.");
         }
 
         broadcast.Schedule(request.ScheduledStartUtc);
@@ -197,7 +197,7 @@ public sealed class LiveBroadcastService(
         var broadcast = await broadcastRepository.GetByIdAsync(broadcastId, cancellationToken);
         if (broadcast is null || broadcast.MinistryId != ministryId)
         {
-            return Error.NotFound("Broadcasting.NotFound", "Live broadcast was not found.");
+            return Error.NotFound("Broadcasting.NotFound", "No se encontró la transmisión en vivo.");
         }
 
         broadcast.GoLive(dateTimeProvider.UtcNow);
@@ -213,7 +213,7 @@ public sealed class LiveBroadcastService(
         var broadcast = await broadcastRepository.GetByIdAsync(broadcastId, cancellationToken);
         if (broadcast is null || broadcast.MinistryId != ministryId)
         {
-            return Error.NotFound("Broadcasting.NotFound", "Live broadcast was not found.");
+            return Error.NotFound("Broadcasting.NotFound", "No se encontró la transmisión en vivo.");
         }
 
         broadcast.End(dateTimeProvider.UtcNow);
@@ -229,7 +229,7 @@ public sealed class LiveBroadcastService(
         var broadcast = await broadcastRepository.GetByIdAsync(broadcastId, cancellationToken);
         if (broadcast is null || broadcast.MinistryId != ministryId)
         {
-            return Error.NotFound("Broadcasting.NotFound", "Live broadcast was not found.");
+            return Error.NotFound("Broadcasting.NotFound", "No se encontró la transmisión en vivo.");
         }
 
         broadcast.Archive();
@@ -245,12 +245,12 @@ public sealed class LiveBroadcastService(
         var broadcast = await broadcastRepository.GetByIdAsync(broadcastId, cancellationToken);
         if (broadcast is null || broadcast.MinistryId != ministryId)
         {
-            return Result.Failure(Error.NotFound("Broadcasting.NotFound", "Live broadcast was not found."));
+            return Result.Failure(Error.NotFound("Broadcasting.NotFound", "No se encontró la transmisión en vivo."));
         }
 
         if (broadcast.Status == BroadcastStatus.Live)
         {
-            return Result.Failure(Error.Conflict("Broadcasting.CannotDeleteLive", "End the live broadcast before deleting it."));
+            return Result.Failure(Error.Conflict("Broadcasting.CannotDeleteLive", "Finaliza la transmisión en vivo antes de eliminarla."));
         }
 
         broadcastRepository.Remove(broadcast);
@@ -320,13 +320,13 @@ public sealed class LiveBroadcastService(
     {
         if (string.IsNullOrWhiteSpace(slug))
         {
-            return Error.Validation("Broadcasting.InvalidSlug", "Broadcast slug is required.");
+            return Error.Validation("Broadcasting.InvalidSlug", "El identificador (slug) de la transmisión es obligatorio.");
         }
 
         var broadcast = await broadcastRepository.GetBySlugAsync(slug.Trim().ToLowerInvariant(), cancellationToken);
         if (broadcast is null || broadcast.Status == BroadcastStatus.Draft)
         {
-            return Error.NotFound("Broadcasting.NotFound", "Broadcast was not found.");
+            return Error.NotFound("Broadcasting.NotFound", "No se encontró la transmisión.");
         }
 
         return MapToPublicDto(broadcast);

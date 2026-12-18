@@ -30,22 +30,22 @@ public sealed class MediaAsset : AuditableEntity
     {
         if (ministryId == Guid.Empty)
         {
-            throw new DomainException("MediaAsset.InvalidMinistry", "Ministry ID is required.");
+            throw new DomainException("MediaAsset.InvalidMinistry", "El identificador del ministerio es obligatorio.");
         }
 
         if (string.IsNullOrWhiteSpace(fileName))
         {
-            throw new DomainException("MediaAsset.InvalidFileName", "File name is required.");
+            throw new DomainException("MediaAsset.InvalidFileName", "El nombre del archivo es obligatorio.");
         }
 
         if (string.IsNullOrWhiteSpace(storageKey))
         {
-            throw new DomainException("MediaAsset.InvalidStorageKey", "Storage key is required.");
+            throw new DomainException("MediaAsset.InvalidStorageKey", "La clave de almacenamiento es obligatoria.");
         }
 
         if (sizeBytes < 0)
         {
-            throw new DomainException("MediaAsset.InvalidSize", "File size cannot be negative.");
+            throw new DomainException("MediaAsset.InvalidSize", "El tamaño del archivo no puede ser negativo.");
         }
 
         return new MediaAsset
@@ -82,7 +82,7 @@ public sealed class MediaAsset : AuditableEntity
     {
         if (finalSizeBytes < 0)
         {
-            throw new DomainException("MediaAsset.InvalidSize", "Final file size cannot be negative.");
+            throw new DomainException("MediaAsset.InvalidSize", "El tamaño final del archivo no puede ser negativo.");
         }
 
         SizeBytes = finalSizeBytes;

@@ -20,17 +20,17 @@ public sealed class User : AuditableEntity
     {
         if (string.IsNullOrWhiteSpace(email))
         {
-            throw new DomainException("User.InvalidEmail", "User email is required.");
+            throw new DomainException("User.InvalidEmail", "El correo electrónico del usuario es obligatorio.");
         }
 
         if (string.IsNullOrWhiteSpace(fullName))
         {
-            throw new DomainException("User.InvalidName", "User full name is required.");
+            throw new DomainException("User.InvalidName", "El nombre completo del usuario es obligatorio.");
         }
 
         if (string.IsNullOrWhiteSpace(passwordHash))
         {
-            throw new DomainException("User.InvalidPasswordHash", "Password hash is required.");
+            throw new DomainException("User.InvalidPasswordHash", "El hash de contraseña es obligatorio.");
         }
 
         return new User

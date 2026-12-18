@@ -30,7 +30,7 @@ public sealed class BroadcastMetricSnapshot : BaseEntity
     {
         if (broadcastId == Guid.Empty)
         {
-            throw new DomainException("BroadcastMetricSnapshot.InvalidBroadcast", "Broadcast ID is required.");
+            throw new DomainException("BroadcastMetricSnapshot.InvalidBroadcast", "El identificador de la transmisión es obligatorio.");
         }
 
         return new BroadcastMetricSnapshot
@@ -78,12 +78,12 @@ public sealed class BroadcastEngagementEvent : BaseEntity
     {
         if (broadcastId == Guid.Empty)
         {
-            throw new DomainException("BroadcastEngagementEvent.InvalidBroadcast", "Broadcast ID is required.");
+            throw new DomainException("BroadcastEngagementEvent.InvalidBroadcast", "El identificador de la transmisión es obligatorio.");
         }
 
         if (string.IsNullOrWhiteSpace(sessionHash))
         {
-            throw new DomainException("BroadcastEngagementEvent.InvalidSessionHash", "Session hash is required.");
+            throw new DomainException("BroadcastEngagementEvent.InvalidSessionHash", "El hash de sesión es obligatorio.");
         }
 
         return new BroadcastEngagementEvent

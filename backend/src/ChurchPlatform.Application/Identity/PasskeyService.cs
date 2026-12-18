@@ -34,13 +34,13 @@ public sealed class PasskeyService(
     {
         if (!currentUserService.IsAuthenticated || currentUserService.UserId is null)
         {
-            return Error.Unauthorized("Passkey.Unauthenticated", "Authentication is required to register a passkey.");
+            return Error.Unauthorized("Passkey.Unauthenticated", "Se requiere iniciar sesión para registrar una llave de acceso.");
         }
 
         var user = await userRepository.GetByIdWithRolesAsync(currentUserService.UserId.Value, cancellationToken);
         if (user is null || !user.IsActive)
         {
-            return Error.NotFound("Passkey.UserNotFound", "Authenticated user was not found or is inactive.");
+            return Error.NotFound("Passkey.UserNotFound", "El usuario autenticado no existe o está inactivo.");
         }
 
         var existingPasskeys = await passkeyRepository.ListByUserIdAsync(user.Id, cancellationToken);
@@ -59,19 +59,19 @@ public sealed class PasskeyService(
     {
         if (!currentUserService.IsAuthenticated || currentUserService.UserId is null)
         {
-            return Error.Unauthorized("Passkey.Unauthenticated", "Authentication is required to register a passkey.");
+            return Error.Unauthorized("Passkey.Unauthenticated", "Se requiere iniciar sesión para registrar una llave de acceso.");
         }
 
         if (string.IsNullOrWhiteSpace(request.ChallengeId))
         {
-            return Error.Validation("Passkey.InvalidChallenge", "Challenge identifier is required.");
+            return Error.Validation("Passkey.InvalidChallenge", "El identificador del desafío es obligatorio.");
         }
 
         var userId = currentUserService.UserId.Value;
         var cacheKey = BuildRegistrationChallengeKey(userId, request.ChallengeId);
         if (!challengeStore.TryConsume(cacheKey, out var originalOptionsJson))
         {
-            return Error.Validation("Passkey.ChallengeExpired", "Registration challenge has expired or was already used.");
+            return Error.Validation("Passkey.ChallengeExpired", "El desafío de registro expiró o ya fue utilizado.");
         }
 
         var verification = await webAuthnProvider.VerifyRegistrationAsync(
@@ -108,7 +108,7 @@ public sealed class PasskeyService(
     {
         if (!currentUserService.IsAuthenticated || currentUserService.UserId is null)
         {
-            return Error.Unauthorized("Passkey.Unauthenticated", "Authentication is required.");
+            return Error.Unauthorized("Passkey.Unauthenticated", "Se requiere iniciar sesión.");
         }
 
         var passkeys = await passkeyRepository.ListByUserIdAsync(currentUserService.UserId.Value, cancellationToken);
@@ -122,18 +122,18 @@ public sealed class PasskeyService(
     {
         if (!currentUserService.IsAuthenticated || currentUserService.UserId is null)
         {
-            return Error.Unauthorized("Passkey.Unauthenticated", "Authentication is required.");
+            return Error.Unauthorized("Passkey.Unauthenticated", "Se requiere iniciar sesión.");
         }
 
         if (string.IsNullOrWhiteSpace(request.DeviceName))
         {
-            return Error.Validation("Passkey.InvalidDeviceName", "Device name is required.");
+            return Error.Validation("Passkey.InvalidDeviceName", "El nombre del dispositivo es obligatorio.");
         }
 
         var passkey = await passkeyRepository.GetByIdForUserAsync(passkeyId, currentUserService.UserId.Value, cancellationToken);
         if (passkey is null)
         {
-            return Error.NotFound("Passkey.NotFound", "Passkey was not found.");
+            return Error.NotFound("Passkey.NotFound", "No se encontró la llave de acceso.");
         }
 
         passkey.Rename(request.DeviceName);
@@ -146,13 +146,13 @@ public sealed class PasskeyService(
     {
         if (!currentUserService.IsAuthenticated || currentUserService.UserId is null)
         {
-            return Result.Failure(Error.Unauthorized("Passkey.Unauthenticated", "Authentication is required."));
+            return Result.Failure(Error.Unauthorized("Passkey.Unauthenticated", "Se requiere iniciar sesión."));
         }
 
         var passkey = await passkeyRepository.GetByIdForUserAsync(passkeyId, currentUserService.UserId.Value, cancellationToken);
         if (passkey is null)
         {
-            return Result.Failure(Error.NotFound("Passkey.NotFound", "Passkey was not found."));
+            return Result.Failure(Error.NotFound("Passkey.NotFound", "No se encontró la llave de acceso."));
         }
 
         passkeyRepository.Remove(passkey);
@@ -191,12 +191,12 @@ public sealed class PasskeyService(
     {
         if (string.IsNullOrWhiteSpace(request.ChallengeId))
         {
-            return Error.Validation("Passkey.InvalidChallenge", "Challenge identifier is required.");
+            return Error.Validation("Passkey.InvalidChallenge", "El identificador del desafío es obligatorio.");
         }
 
         if (!challengeStore.TryConsume(BuildLoginChallengeKey(request.ChallengeId), out var originalOptionsJson))
         {
-            return Error.Unauthorized("Passkey.ChallengeExpired", "Authentication challenge has expired or was already used.");
+            return Error.Unauthorized("Passkey.ChallengeExpired", "El desafío de autenticación expiró o ya fue utilizado.");
         }
 
         var credentialIdResult = webAuthnProvider.ExtractCredentialId(request.Credential);
@@ -208,13 +208,13 @@ public sealed class PasskeyService(
         var storedPasskey = await passkeyRepository.GetByCredentialIdAsync(credentialIdResult.Value, cancellationToken);
         if (storedPasskey is null)
         {
-            return Error.Unauthorized("Passkey.UnknownCredential", "Passkey is not registered or has been revoked.");
+            return Error.Unauthorized("Passkey.UnknownCredential", "La llave de acceso no está registrada o fue revocada.");
         }
 
         var user = await userRepository.GetByIdWithRolesAsync(storedPasskey.UserId, cancellationToken);
         if (user is null || !user.IsActive)
         {
-            return Error.Unauthorized("Passkey.UserInactive", "Account is inactive or no longer available.");
+            return Error.Unauthorized("Passkey.UserInactive", "La cuenta está inactiva o ya no se encuentra disponible.");
         }
 
         var verification = await webAuthnProvider.VerifyAssertionAsync(

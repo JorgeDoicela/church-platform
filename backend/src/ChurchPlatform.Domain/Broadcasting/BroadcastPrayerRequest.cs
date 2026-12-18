@@ -25,12 +25,12 @@ public sealed class BroadcastPrayerRequest : AuditableEntity
     {
         if (broadcastId == Guid.Empty)
         {
-            throw new DomainException("BroadcastPrayerRequest.InvalidBroadcast", "Broadcast ID is required.");
+            throw new DomainException("BroadcastPrayerRequest.InvalidBroadcast", "El identificador de la transmisión es obligatorio.");
         }
 
         if (string.IsNullOrWhiteSpace(requestText) || requestText.Trim().Length > 1500)
         {
-            throw new DomainException("BroadcastPrayerRequest.InvalidText", "Prayer request text is required and must be at most 1500 characters.");
+            throw new DomainException("BroadcastPrayerRequest.InvalidText", "El texto de la petición de oración es obligatorio y no debe superar los 1500 caracteres.");
         }
 
         var normalizedName = isAnonymous || string.IsNullOrWhiteSpace(requesterName)

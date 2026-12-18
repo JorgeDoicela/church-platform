@@ -15,6 +15,7 @@ export class AuthService {
 
   private readonly _accessToken = signal<string | null>(localStorage.getItem(ACCESS_TOKEN_KEY));
   private readonly _user = signal<UserProfile | null>(this.readStoredProfile());
+  private readonly _justLoggedInWithPassword = signal(false);
 
   readonly accessToken = this._accessToken.asReadonly();
   readonly user = this._user.asReadonly();
@@ -23,11 +24,23 @@ export class AuthService {
 
   login(request: LoginRequest): Observable<AuthResponse> {
     return this.http.post<AuthResponse>(`${environment.apiBaseUrl}/auth/login`, request).pipe(
-      tap((response) => this.persistSession(response))
+      tap((response) => {
+        this.persistSession(response);
+        this._justLoggedInWithPassword.set(true);
+      })
     );
   }
 
+  consumePasswordLoginFlag(): boolean {
+    const pending = this._justLoggedInWithPassword();
+    if (pending) {
+      this._justLoggedInWithPassword.set(false);
+    }
+    return pending;
+  }
+
   completeExternalLogin(response: AuthResponse): void {
+    this._justLoggedInWithPassword.set(false);
     this.persistSession(response);
   }
 
@@ -45,6 +58,7 @@ export class AuthService {
     localStorage.removeItem(USER_PROFILE_KEY);
     this._accessToken.set(null);
     this._user.set(null);
+    this._justLoggedInWithPassword.set(false);
     void this.router.navigate(['/auth/login']);
   }
 

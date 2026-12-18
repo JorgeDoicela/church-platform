@@ -18,7 +18,7 @@ public sealed class Role : AuditableEntity
     {
         if (string.IsNullOrWhiteSpace(name))
         {
-            throw new DomainException("Role.InvalidName", "Role name is required.");
+            throw new DomainException("Role.InvalidName", "El nombre del rol es obligatorio.");
         }
 
         return new Role

@@ -47,7 +47,7 @@ public sealed partial class LiveBroadcast : AuditableEntity
     {
         if (ministryId == Guid.Empty)
         {
-            throw new DomainException("LiveBroadcast.InvalidMinistry", "Ministry ID is required.");
+            throw new DomainException("LiveBroadcast.InvalidMinistry", "El identificador del ministerio es obligatorio.");
         }
 
         ValidateTitle(title);
@@ -164,7 +164,7 @@ public sealed partial class LiveBroadcast : AuditableEntity
     {
         if (Status is BroadcastStatus.Live or BroadcastStatus.Archived)
         {
-            throw new DomainException("LiveBroadcast.InvalidTransition", $"Cannot schedule a broadcast in status '{Status}'.");
+            throw new DomainException("LiveBroadcast.InvalidTransition", $"No se puede programar una transmisión en estado '{Status}'.");
         }
 
         ScheduledStartUtc = scheduledStartUtc;
@@ -175,12 +175,12 @@ public sealed partial class LiveBroadcast : AuditableEntity
     {
         if (Status == BroadcastStatus.Archived)
         {
-            throw new DomainException("LiveBroadcast.InvalidTransition", "Cannot start a live broadcast that is already archived.");
+            throw new DomainException("LiveBroadcast.InvalidTransition", "No se puede iniciar una transmisión que ya fue archivada.");
         }
 
         if (_platformLinks.Count == 0)
         {
-            throw new DomainException("LiveBroadcast.MissingPlatformLinks", "At least one platform link is required before going live.");
+            throw new DomainException("LiveBroadcast.MissingPlatformLinks", "Se requiere al menos un enlace de plataforma antes de iniciar la transmisión en vivo.");
         }
 
         Status = BroadcastStatus.Live;
@@ -192,7 +192,7 @@ public sealed partial class LiveBroadcast : AuditableEntity
     {
         if (Status != BroadcastStatus.Live)
         {
-            throw new DomainException("LiveBroadcast.InvalidTransition", $"Only a live broadcast can be ended. Current status: '{Status}'.");
+            throw new DomainException("LiveBroadcast.InvalidTransition", $"Solo se puede finalizar una transmisión en vivo. Estado actual: '{Status}'.");
         }
 
         Status = BroadcastStatus.Ended;
@@ -203,7 +203,7 @@ public sealed partial class LiveBroadcast : AuditableEntity
     {
         if (Status == BroadcastStatus.Live)
         {
-            throw new DomainException("LiveBroadcast.InvalidTransition", "End the live broadcast before archiving it.");
+            throw new DomainException("LiveBroadcast.InvalidTransition", "Finaliza la transmisión en vivo antes de archivarla.");
         }
 
         Status = BroadcastStatus.Archived;
@@ -241,7 +241,7 @@ public sealed partial class LiveBroadcast : AuditableEntity
     {
         if (string.IsNullOrWhiteSpace(title) || title.Trim().Length > 200)
         {
-            throw new DomainException("LiveBroadcast.InvalidTitle", "Broadcast title is required and must be at most 200 characters.");
+            throw new DomainException("LiveBroadcast.InvalidTitle", "El título de la transmisión es obligatorio y no debe superar los 200 caracteres.");
         }
     }
 
@@ -260,7 +260,7 @@ public sealed partial class LiveBroadcast : AuditableEntity
 
         if (!Uri.TryCreate(trimmed, UriKind.Absolute, out var uri) || uri.Scheme is not ("https" or "http"))
         {
-            throw new DomainException("LiveBroadcast.InvalidThumbnailUrl", "Thumbnail URL must be a valid HTTP/HTTPS or relative URL.");
+            throw new DomainException("LiveBroadcast.InvalidThumbnailUrl", "La URL de la miniatura debe ser una ruta relativa o HTTP/HTTPS válida.");
         }
 
         return uri.AbsoluteUri;
