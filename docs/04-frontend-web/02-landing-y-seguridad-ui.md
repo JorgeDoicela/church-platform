@@ -11,7 +11,7 @@ Implementada en [frontend/src/app/features/landing](../../frontend/src/app/featu
   - Ítems de navegación `route`, `anchor` (con `scrollSpy` y desplazamiento suave compensado), `external`, `action` y `group` (dropdown en escritorio y acordeón en móvil).
   - Barra de anuncios descartable (`announcement`), búsqueda integrada (`search`), acciones declarativas (`actions`), menú de perfil de usuario (`user` + `userMenuItems`), toggle de sidebar (`showSidebarToggle`) y slots de proyección (`[navbarStart]`, `[navbarBrand]`, `[navbarCenter]`, `[navbarActions]`, `[navbarEnd]`, `[navbarMobileFooter]`, `[navbarSubbar]`).
 - **Contenido tipado:** [landing.content.ts](../../frontend/src/app/features/landing/data/landing.content.ts) (`DEFAULT_LANDING_CONTENT`) y [landing.models.ts](../../frontend/src/app/features/landing/models/landing.models.ts).
-- **Componentes presentacionales:** `LandingHeroComponent`, `InvolvementCardsComponent`, `FeaturedSermonCardComponent`, `EventsGridComponent`, `QuoteBannerComponent`, `RecentSermonsGridComponent`, `VisitSectionComponent` y `LandingFooterComponent`.
+- **Componentes presentacionales:** `LandingHeroComponent`, `InvolvementCardsComponent`, `FeaturedSermonCardComponent`, `EventsGridComponent`, `QuoteBannerComponent`, `RecentSermonsGridComponent`, `VisitSectionComponent` (con selector **Mapa 3D | Google Maps** y carga diferida `@defer (on viewport)` de [VisitMap3dComponent](../../frontend/src/app/features/landing/components/visit-map-3d.component.ts) usando `maplibre-gl` + OpenFreeMap + edificios 3D reales de Overture Maps vía `pmtiles`) y `LandingFooterComponent`.
 
 ## 2. Feature `auth` (`/auth/login`)
 

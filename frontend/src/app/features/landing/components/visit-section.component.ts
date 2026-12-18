@@ -1,10 +1,15 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { ThemeService } from '../../../core/services/theme.service';
 import { VisitInfo } from '../models/landing.models';
+import { VisitMap3dComponent } from './visit-map-3d.component';
+
+type MapViewMode = '3d' | 'google';
 
 @Component({
   selector: 'app-visit-section',
   standalone: true,
+  imports: [VisitMap3dComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="visit-layout">
@@ -56,7 +61,37 @@ import { VisitInfo } from '../models/landing.models';
       <div class="map-panel card card-elevated">
         <div class="map-grid-bg" aria-hidden="true"></div>
 
-        @if (safeEmbedUrl(); as embedUrl) {
+        <div class="map-mode-switch surface-glass-card" role="tablist" aria-label="Tipo de mapa">
+          <button
+            type="button"
+            role="tab"
+            class="map-mode-btn"
+            [class.is-active]="mapMode() === '3d'"
+            [attr.aria-selected]="mapMode() === '3d'"
+            (click)="mapMode.set('3d')">
+            Mapa 3D
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="map-mode-btn"
+            [class.is-active]="mapMode() === 'google'"
+            [attr.aria-selected]="mapMode() === 'google'"
+            (click)="mapMode.set('google')">
+            Google Maps
+          </button>
+        </div>
+
+        @if (mapMode() === '3d') {
+          @defer (on viewport) {
+            <app-visit-map-3d
+              class="map-3d-view"
+              [theme]="themeService.theme()"
+              label="Iglesia Bautista Soberano Señor" />
+          } @placeholder {
+            <div class="map-3d-placeholder" aria-hidden="true"></div>
+          }
+        } @else if (safeEmbedUrl(); as embedUrl) {
           <iframe
             class="map-frame"
             [src]="embedUrl"
@@ -219,6 +254,56 @@ import { VisitInfo } from '../models/landing.models';
       transition: filter var(--transition-base);
     }
 
+    .map-3d-view,
+    .map-3d-placeholder {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 540px;
+      display: block;
+    }
+
+    .map-3d-placeholder {
+      display: grid;
+      place-items: center;
+    }
+
+    .map-mode-switch {
+      position: absolute;
+      top: var(--space-4);
+      right: var(--space-4);
+      z-index: 5;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: var(--radius-pill);
+    }
+
+    .map-mode-btn {
+      border: 0;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-heading);
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      padding: 0.45rem 0.95rem;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition: background-color var(--transition-fast), color var(--transition-fast);
+    }
+
+    .map-mode-btn:hover:not(.is-active) {
+      color: var(--text-primary);
+      background: var(--surface-elevated);
+    }
+
+    .map-mode-btn.is-active {
+      background: var(--accent-primary);
+      color: var(--accent-on-primary);
+    }
+
     :host-context([data-theme='dark']) .map-frame {
       filter: invert(92%) hue-rotate(180deg) brightness(94%) contrast(92%) saturate(85%);
     }
@@ -266,8 +351,17 @@ import { VisitInfo } from '../models/landing.models';
         min-height: 500px;
       }
 
-      .map-frame {
+      .map-frame,
+      .map-3d-view,
+      .map-3d-placeholder {
         height: 500px;
+      }
+
+      .map-mode-switch {
+        top: auto;
+        bottom: var(--space-3);
+        left: var(--space-3);
+        right: auto;
       }
 
       .map-pin-card {
@@ -283,8 +377,10 @@ import { VisitInfo } from '../models/landing.models';
 })
 export class VisitSectionComponent {
   private readonly sanitizer = inject(DomSanitizer);
+  protected readonly themeService = inject(ThemeService);
 
   readonly info = input.required<VisitInfo>();
+  protected readonly mapMode = signal<MapViewMode>('3d');
 
   readonly safeEmbedUrl = computed<SafeResourceUrl | null>(() => {
     const rawUrl = this.info().mapEmbedUrl?.trim();
