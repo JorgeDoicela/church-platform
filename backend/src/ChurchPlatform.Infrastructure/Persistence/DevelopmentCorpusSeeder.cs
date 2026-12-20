@@ -1,3 +1,4 @@
+using ChurchPlatform.Domain.Broadcasting;
 using ChurchPlatform.Domain.Sermons;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -73,6 +74,7 @@ public sealed class DevelopmentCorpusSeeder(
                 logger.LogInformation("Updated featured development sermon to '{Title}' (Lucas 2:4-20).", featuredTitle);
             }
 
+            await SeedUpcomingLiveAndSermonAsync(ministry.Id, cancellationToken);
             return;
         }
 
@@ -269,6 +271,111 @@ public sealed class DevelopmentCorpusSeeder(
         await dbContext.SaveChangesAsync(cancellationToken);
 
         logger.LogInformation("Development sermon corpus seeded (3 series, 6 sermons: 5 published, 1 draft).");
+
+        await SeedUpcomingLiveAndSermonAsync(ministry.Id, cancellationToken);
+    }
+
+    private async Task SeedUpcomingLiveAndSermonAsync(Guid ministryId, CancellationToken cancellationToken)
+    {
+        const string upcomingSlug = "que-es-la-navidad";
+        const string upcomingTitle = "¿Qué es la Navidad?";
+        const string upcomingCover = "/images/uploads/sermons/2026/12/que-es-la-navidad.webp";
+        const string upcomingDescription =
+            "«Y aquel Verbo fue hecho carne, y habitó entre nosotros». Acompáñanos en nuestro culto dominical en vivo a las 8:00 AM para meditar en Juan 1:9-14 sobre la luz verdadera y el significado bíblico de la Navidad.";
+        const string upcomingQuote =
+            "Y aquel Verbo fue hecho carne, y habitó entre nosotros (y vimos su gloria, gloria como del unigénito del Padre), lleno de gracia y de verdad.";
+        const string upcomingNotes = """
+            # 1. La Luz verdadera que viene al mundo (vv. 9-11)
+            - Jesucristo es la luz verdadera que alumbra a todo hombre.
+            - Aunque el mundo por Él fue hecho, el mundo no le conoció; a los suyos vino, y los suyos no le recibieron.
+
+            # 2. El privilegio de ser hechos hijos de Dios (vv. 12-13)
+            - A todos los que le recibieron, a los que creen en Su nombre, les dio potestad de ser hechos hijos de Dios.
+            - El nuevo nacimiento no es obra humana, sino obra soberana de Dios.
+
+            # 3. El Verbo hecho carne, lleno de gracia y verdad (v. 14)
+            > Y aquel Verbo fue hecho carne, y habitó entre nosotros (y vimos su gloria, gloria como del unigénito del Padre), lleno de gracia y de verdad.
+            - La Navidad celebra la encarnación del Hijo eterno de Dios que puso Su morada entre nosotros para nuestra redención.
+            """;
+
+        // Domingo 20 de diciembre de 2026, 8:00 AM (Quito, Ecuador, UTC-5 = 13:00 UTC)
+        var scheduledStartUtc = new DateTimeOffset(2026, 12, 20, 13, 0, 0, TimeSpan.Zero);
+
+        var broadcast = await dbContext.LiveBroadcasts
+            .FirstOrDefaultAsync(b => b.MinistryId == ministryId && b.Slug == upcomingSlug, cancellationToken);
+
+        var changed = false;
+
+        if (broadcast is null)
+        {
+            broadcast = LiveBroadcast.Create(
+                ministryId: ministryId,
+                title: upcomingTitle,
+                description: upcomingDescription,
+                speakerName: "Pastor Adrián Muñoz",
+                seriesName: "El Evangelio según Juan",
+                scriptureReference: "Juan 1:9-14",
+                thumbnailUrl: upcomingCover,
+                scheduledStartUtc: scheduledStartUtc,
+                prayerRequestsEnabled: true,
+                customSlug: upcomingSlug);
+
+            broadcast.UpdateDetails(
+                title: upcomingTitle,
+                description: upcomingDescription,
+                speakerName: "Pastor Adrián Muñoz",
+                seriesName: "El Evangelio según Juan",
+                scriptureReference: "Juan 1:9-14",
+                sermonNotesMarkdown: upcomingNotes,
+                thumbnailUrl: upcomingCover,
+                scheduledStartUtc: scheduledStartUtc,
+                prayerRequestsEnabled: true,
+                isFeatured: true,
+                mediaProjectId: null);
+
+            await dbContext.LiveBroadcasts.AddAsync(broadcast, cancellationToken);
+            changed = true;
+            logger.LogInformation(
+                "Scheduled live broadcast '{Title}' seeded for {ScheduledStartUtc} (8:00 AM UTC-5).",
+                upcomingTitle,
+                scheduledStartUtc);
+        }
+
+        var sermonExists = await dbContext.Sermons
+            .AnyAsync(s => s.MinistryId == ministryId && s.Slug == upcomingSlug, cancellationToken);
+
+        if (!sermonExists)
+        {
+            var upcomingSermon = Sermon.Create(
+                ministryId: ministryId,
+                title: upcomingTitle,
+                summary: upcomingDescription,
+                speakerName: "Pastor Adrián Muñoz",
+                speakerRole: "Pastor",
+                preachedOn: new DateOnly(2026, 12, 20),
+                scriptureReference: "Juan 1:9-14",
+                bibleBook: "Juan",
+                videoUrl: null,
+                audioUrl: null,
+                thumbnailUrl: upcomingCover,
+                studyGuideUrl: null,
+                keyQuote: upcomingQuote,
+                notesMarkdown: upcomingNotes,
+                tagsJson: "[\"navidad\",\"encarnacion\",\"evangelio\",\"juan\"]",
+                durationSeconds: null,
+                seriesId: null,
+                liveBroadcastId: broadcast.Id,
+                customSlug: upcomingSlug);
+
+            await dbContext.Sermons.AddAsync(upcomingSermon, cancellationToken);
+            changed = true;
+            logger.LogInformation("Upcoming sermon draft '{Title}' (Juan 1:9-14) seeded in corpus.", upcomingTitle);
+        }
+
+        if (changed)
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
     }
 
     private SermonSeries GetOrCreateSeries(

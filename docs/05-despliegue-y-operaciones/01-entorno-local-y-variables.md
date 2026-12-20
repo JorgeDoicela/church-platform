@@ -40,6 +40,7 @@ Toda la configuración del backend sigue el estándar nativo JSON de ASP.NET Cor
 | `MediaProcessing:TempDirectory` | `string` | `./media-temp/work` | Sí | Carpeta temporal de trabajo por job (se limpia automáticamente al finalizar). |
 | `MediaProcessing:MaxConcurrentJobs` | `int` | `2` | No | Máximo de trabajos FFmpeg simultáneos (acotado entre `1` y `4`). |
 | `Database:AutoMigrateOnStartup` | `bool` | `false` | No | Ejecuta `MigrateAsync()` y `DbInitializer.SeedAsync()` al iniciar la API. |
+| `Database:SeedInitialCorpus` | `bool` | `true` | No | Ejecuta `DevelopmentCorpusSeeder.SeedAsync()` de forma idempotente al arrancar también en producción para poblar sermones y transmisiones iniciales; puede establecerse en `false` cuando todo el contenido se gestione desde el panel admin. |
 | `BootstrapAdmin:Email` | `string` | — | No | Correo del administrador inicial creado durante el bootstrap si no existe. |
 | `BootstrapAdmin:Password` | `string` | — | No | Contraseña del administrador inicial; si está vacía no se crea cuenta bootstrap. |
 | `YouTubeApi:ApiKey` | `string` | `""` | No | Clave de YouTube Data API v3 para polling automático de espectadores concurrentes durante transmisiones en estado `Live`. |

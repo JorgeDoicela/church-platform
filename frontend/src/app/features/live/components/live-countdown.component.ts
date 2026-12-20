@@ -9,10 +9,19 @@ import { buildCalendarIcsContent } from '../utils/live-helpers.util';
   imports: [DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="countdown-card card">
+    <section
+      class="countdown-card card card-elevated"
+      [class.has-media]="!!broadcast().thumbnailUrl"
+      aria-labelledby="countdown-broadcast-title">
       <div class="countdown-copy">
-        <span class="eyebrow">PRÓXIMA TRANSMISIÓN</span>
-        <h2 class="countdown-title">{{ broadcast().title }}</h2>
+        <div class="meta-badges">
+          <span class="badge badge-navy">PRÓXIMA TRANSMISIÓN</span>
+          @if (broadcast().seriesName) {
+            <span class="badge badge-gold">{{ broadcast().seriesName }}</span>
+          }
+        </div>
+
+        <h2 id="countdown-broadcast-title" class="countdown-title">{{ broadcast().title }}</h2>
         <p class="countdown-meta">
           @if (broadcast().speakerName) {
             <span>{{ broadcast().speakerName }}</span>
@@ -29,6 +38,25 @@ import { buildCalendarIcsContent } from '../utils/live-helpers.util';
           <p class="countdown-desc">{{ broadcast().description }}</p>
         }
 
+        <div class="timer-grid" aria-label="Cuenta regresiva para el inicio">
+          <div class="timer-cell">
+            <span class="timer-value">{{ remaining().days }}</span>
+            <span class="timer-label">Días</span>
+          </div>
+          <div class="timer-cell">
+            <span class="timer-value">{{ remaining().hours }}</span>
+            <span class="timer-label">Horas</span>
+          </div>
+          <div class="timer-cell">
+            <span class="timer-value">{{ remaining().minutes }}</span>
+            <span class="timer-label">Min</span>
+          </div>
+          <div class="timer-cell">
+            <span class="timer-value">{{ remaining().seconds }}</span>
+            <span class="timer-label">Seg</span>
+          </div>
+        </div>
+
         <div class="countdown-actions">
           <button type="button" class="btn btn-primary" (click)="downloadCalendar()">
             Agregar a mi calendario (.ics)
@@ -39,34 +67,30 @@ import { buildCalendarIcsContent } from '../utils/live-helpers.util';
         </div>
       </div>
 
-      <div class="timer-grid" aria-label="Cuenta regresiva para el inicio">
-        <div class="timer-cell">
-          <span class="timer-value">{{ remaining().days }}</span>
-          <span class="timer-label">Días</span>
+      @if (broadcast().thumbnailUrl; as coverUrl) {
+        <div class="countdown-media">
+          <img
+            class="countdown-image"
+            [src]="coverUrl"
+            [alt]="broadcast().title"
+            loading="eager"
+            decoding="async" />
         </div>
-        <div class="timer-cell">
-          <span class="timer-value">{{ remaining().hours }}</span>
-          <span class="timer-label">Horas</span>
-        </div>
-        <div class="timer-cell">
-          <span class="timer-value">{{ remaining().minutes }}</span>
-          <span class="timer-label">Min</span>
-        </div>
-        <div class="timer-cell">
-          <span class="timer-value">{{ remaining().seconds }}</span>
-          <span class="timer-label">Seg</span>
-        </div>
-      </div>
+      }
     </section>
   `,
   styles: [`
     .countdown-card {
       border-radius: var(--radius-xl);
       display: grid;
-      grid-template-columns: 1.3fr 1fr;
+      grid-template-columns: 1fr;
       gap: var(--space-6);
       align-items: center;
-      padding: var(--space-6);
+      padding: clamp(1.5rem, 3vw, 2.5rem);
+    }
+
+    .countdown-card.has-media {
+      grid-template-columns: 1.05fr 1fr;
     }
 
     .countdown-copy {
@@ -75,17 +99,31 @@ import { buildCalendarIcsContent } from '../utils/live-helpers.util';
       gap: var(--space-3);
     }
 
+    .meta-badges {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-2);
+    }
+
+    .badge-navy {
+      background-color: var(--surface-sidebar);
+      color: var(--text-on-dark);
+    }
+
     .countdown-title {
       margin: 0;
-      font-size: clamp(1.35rem, 2.4vw, 1.9rem);
+      font-size: clamp(1.45rem, 2.5vw, 2rem);
       color: var(--text-primary);
+      line-height: 1.18;
+      letter-spacing: -0.02em;
     }
 
     .countdown-meta,
     .countdown-desc {
       margin: 0;
       color: var(--text-secondary);
-      line-height: 1.6;
+      line-height: 1.65;
     }
 
     .countdown-meta {
@@ -93,6 +131,7 @@ import { buildCalendarIcsContent } from '../utils/live-helpers.util';
       flex-wrap: wrap;
       gap: var(--space-2);
       font-size: 0.92rem;
+      font-weight: 500;
     }
 
     .countdown-actions {
@@ -106,6 +145,7 @@ import { buildCalendarIcsContent } from '../utils/live-helpers.util';
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: var(--space-3);
+      margin-top: var(--space-1);
     }
 
     .timer-cell {
@@ -113,7 +153,7 @@ import { buildCalendarIcsContent } from '../utils/live-helpers.util';
       border: 1px solid var(--border-subtle);
       color: var(--text-primary);
       border-radius: var(--radius-md);
-      padding: var(--space-4) var(--space-2);
+      padding: var(--space-3) var(--space-2);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -122,7 +162,7 @@ import { buildCalendarIcsContent } from '../utils/live-helpers.util';
 
     .timer-value {
       font-family: var(--font-heading);
-      font-size: clamp(1.4rem, 2.8vw, 2.1rem);
+      font-size: clamp(1.35rem, 2.4vw, 1.85rem);
       font-weight: 700;
       color: var(--text-primary);
       font-variant-numeric: tabular-nums;
@@ -137,9 +177,31 @@ import { buildCalendarIcsContent } from '../utils/live-helpers.util';
       color: var(--text-secondary);
     }
 
-    @media (max-width: 900px) {
-      .countdown-card {
+    .countdown-media {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      background-color: var(--surface-canvas);
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-md);
+    }
+
+    .countdown-image {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      display: block;
+    }
+
+    @media (max-width: 960px) {
+      .countdown-card.has-media {
         grid-template-columns: 1fr;
+      }
+
+      .countdown-media {
+        order: -1;
       }
     }
   `]

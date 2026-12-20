@@ -144,10 +144,10 @@ if (builder.Configuration.GetValue<bool>("Database:AutoMigrateOnStartup") || app
         builder.Configuration["BootstrapAdmin:Email"],
         builder.Configuration["BootstrapAdmin:Password"]);
 
-    if (app.Environment.IsDevelopment())
+    if (app.Environment.IsDevelopment() || builder.Configuration.GetValue("Database:SeedInitialCorpus", true))
     {
-        var devSeeder = scope.ServiceProvider.GetRequiredService<DevelopmentCorpusSeeder>();
-        await devSeeder.SeedAsync();
+        var corpusSeeder = scope.ServiceProvider.GetRequiredService<DevelopmentCorpusSeeder>();
+        await corpusSeeder.SeedAsync();
     }
 }
 
