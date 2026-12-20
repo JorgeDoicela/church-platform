@@ -4,7 +4,7 @@
 
 El proyecto opera de forma nativa tanto en desarrollo local como en producción:
 
-- **PostgreSQL 17:** servicio nativo local (puerto configurable en `ConnectionStrings:DefaultConnection`, por ejemplo `5432` o `5433`) con schemas `identity`, `communications` y `broadcasting`.
+- **PostgreSQL 17:** servicio nativo local (puerto configurable en `ConnectionStrings:DefaultConnection`, por ejemplo `5432` o `5433`) con schemas `identity`, `communications`, `broadcasting` y `sermons`.
 - **Almacenamiento efímero local:** los archivos de video y audio utilizados para transformación se almacenan en disco (`Storage:RootPath`) y son purgados automáticamente cada hora por el `BackgroundService` `EphemeralStorageCleanupService` cuando superan `Storage:RetentionHours`.
 - **Frontend (Angular 21):** no almacena secretos; usa [environment.ts](../../frontend/src/environments/environment.ts) en desarrollo (`http://localhost:5000/api`) y [environment.prod.ts](../../frontend/src/environments/environment.prod.ts) en producción (`/api`).
 
@@ -31,6 +31,11 @@ Toda la configuración del backend sigue el estándar nativo JSON de ASP.NET Cor
 | `WebAuthn:TimestampDriftTolerance` | `int` | `300000` | No | Tolerancia de deriva temporal en milisegundos para verificaciones FIDO2. |
 | `Storage:RootPath` | `string` | `./media-temp/storage` | Sí | Carpeta raíz del almacenamiento efímero local para entradas y salidas de transformación. |
 | `Storage:RetentionHours` | `int` | `24` | No | Horas de retención antes de que el job horario elimine archivos temporales. |
+| `PublicMedia:RootPath` | `string` | `../../../frontend/public/images/uploads` | Sí | Carpeta raíz persistente donde se guardan las imágenes WebP públicas (en producción `/var/lib/church-platform/uploads`). |
+| `PublicMedia:BaseUrlPath` | `string` | `/images/uploads` | Sí | Prefijo URL público con el que Nginx/Frontend sirve las imágenes subidas. |
+| `PublicMedia:MaxUploadBytes` | `int` | `10485760` | No | Tamaño máximo de carga de imagen en bytes (10 MiB por defecto). |
+| `PublicMedia:MaxWidthPx` | `int` | `1600` | No | Ancho máximo en píxeles al redimensionar y convertir a WebP. |
+| `PublicMedia:WebpQuality` | `int` | `82` | No | Calidad de compresión WebP (1-100). |
 | `MediaProcessing:FfmpegPath` | `string` | `ffmpeg` | Sí | Ruta o binario de FFmpeg para procesamiento de video y audio. |
 | `MediaProcessing:TempDirectory` | `string` | `./media-temp/work` | Sí | Carpeta temporal de trabajo por job (se limpia automáticamente al finalizar). |
 | `MediaProcessing:MaxConcurrentJobs` | `int` | `2` | No | Máximo de trabajos FFmpeg simultáneos (acotado entre `1` y `4`). |
@@ -58,13 +63,14 @@ Toda la configuración del backend sigue el estándar nativo JSON de ASP.NET Cor
 ## 4. CI/CD y Despliegue en Producción (AWS Lightsail)
 
 - **Integración Continua ([ci.yml](../../.github/workflows/ci.yml)):** En cada `push` o `pull_request` a `main`, compila `backend/ChurchPlatform.sln` en `Release`, ejecuta las pruebas unitarias de dominio (`ChurchPlatform.Domain.UnitTests`) y compila el bundle de producción de Angular (`npm run build`).
-- **Despliegue ([deploy-lightsail.yml](../../.github/workflows/deploy-lightsail.yml)):** Publica `ChurchPlatform.Api` (`linux-x64`, `--no-self-contained`) y el frontend en producción hacia la instancia Lightsail mediante `rsync`.
-- **Servicio systemd ([church-platform-api.service](../../deploy/lightsail/church-platform-api.service)):** Ejecuta `/opt/church-platform/backend/ChurchPlatform.Api.dll` bajo el usuario `churchapp` con `ASPNETCORE_ENVIRONMENT=Production`, `ASPNETCORE_URLS=http://127.0.0.1:5000`, dependencia sobre `postgresql.service`, lectura de configuración desde `/etc/church-platform/appsettings.Production.json` y escritura habilitada en `/var/lib/church-platform/media-temp`.
-- **Reverse Proxy Nginx ([nginx-church-platform.conf](../../deploy/lightsail/nginx-church-platform.conf)):** Sirve el frontend estático desde `/var/www/church-platform`, permite subidas de hasta `2G` (`client_max_body_size 2G`) y reenvía `/api/` y `/health` a `http://127.0.0.1:5000` sin buffering de peticiones (`proxy_request_buffering off`).
+- **Despliegue ([deploy-lightsail.yml](../../.github/workflows/deploy-lightsail.yml)):** Publica `ChurchPlatform.Api` (`linux-x64`, `--no-self-contained`) y el frontend en producción hacia la instancia Lightsail mediante `rsync`. Sincroniza las imágenes semilla de `/images/uploads/` hacia `/var/lib/church-platform/uploads/` sin `--delete` (`--ignore-existing`) preservando las subidas existentes de producción, reinicia los servicios y valida `/health`, `/api/public/sermons/featured` y `/api/public/broadcasts/active`.
+- **Servicio systemd ([church-platform-api.service](../../deploy/lightsail/church-platform-api.service)):** Ejecuta `/opt/church-platform/backend/ChurchPlatform.Api.dll` bajo el usuario `churchapp` con `ASPNETCORE_ENVIRONMENT=Production`, `ASPNETCORE_URLS=http://127.0.0.1:5000`, dependencia sobre `postgresql.service`, lectura de configuración desde `/etc/church-platform/appsettings.Production.json` y escritura habilitada en `/var/lib/church-platform/media-temp` y `/var/lib/church-platform/uploads`.
+- **Reverse Proxy Nginx ([nginx-church-platform.conf](../../deploy/lightsail/nginx-church-platform.conf)):** Sirve el frontend estático desde `/var/www/church-platform`, sirve `/images/uploads/` directamente desde `/var/lib/church-platform/uploads/` mediante `location ^~ /images/uploads/` (sobreviviendo a futuros `rsync --delete` del frontend), permite subidas de hasta `2G` (`client_max_body_size 2G`) y reenvía `/api/` y `/health` a `http://127.0.0.1:5000` sin buffering de peticiones (`proxy_request_buffering off`).
 
 ### 4.1 Configuración Inicial / Migración en el Servidor Linux
 
-1. Crear `/etc/church-platform/appsettings.Production.json` basado en [appsettings.Production.example.json](../../deploy/lightsail/appsettings.Production.example.json) con permisos restringidos (`chown root:churchapp` y `chmod 640`).
-2. Asegurar que `/etc/systemd/system/church-platform-api.service` coincida con [church-platform-api.service](../../deploy/lightsail/church-platform-api.service) (sin `EnvironmentFile=/etc/church-platform/api.env`).
-3. Recargar `systemd` y reiniciar la API: `sudo systemctl daemon-reload && sudo systemctl restart church-platform-api`.
-4. Verificar salud: `curl -fsS http://127.0.0.1:5000/health` (debe responder `Healthy`).
+1. Crear `/etc/church-platform/appsettings.Production.json` basado en [appsettings.Production.example.json](../../deploy/lightsail/appsettings.Production.example.json) (con `Database:AutoMigrateOnStartup: true` y `PublicMedia:RootPath: /var/lib/church-platform/uploads`) con permisos restringidos (`chown root:churchapp` y `chmod 640`).
+2. Crear `/var/lib/church-platform/uploads` con dueño `churchapp:www-data` y permisos `750` (o `g+rX`) para que la API escriba y Nginx sirva los archivos WebP.
+3. Asegurar que `/etc/systemd/system/church-platform-api.service` coincida con [church-platform-api.service](../../deploy/lightsail/church-platform-api.service) (incluyendo `/var/lib/church-platform/uploads` en `ReadWritePaths` y sin `EnvironmentFile=/etc/church-platform/api.env`).
+4. Recargar `systemd`, validar Nginx y reiniciar servicios: `sudo systemctl daemon-reload && sudo systemctl restart church-platform-api && sudo nginx -t && sudo systemctl reload nginx`.
+5. Verificar salud y endpoints públicos: `curl -fsS http://127.0.0.1:5000/health`, `/api/public/sermons/featured?recentCount=3` y `/api/public/broadcasts/active`.

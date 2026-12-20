@@ -90,11 +90,16 @@ jobs:
             "${LIGHTSAIL_USER}@${LIGHTSAIL_HOST}" 'bash -s' <<'EOF'
             set -euo pipefail
 
-            sudo mkdir -p /opt/church-platform/backend /var/www/church-platform
+            sudo mkdir -p /opt/church-platform/backend /var/www/church-platform /var/lib/church-platform/uploads
             sudo rsync -a --delete /tmp/church-deploy/backend/ /opt/church-platform/backend/
             sudo rsync -a --delete /tmp/church-deploy/frontend/ /var/www/church-platform/
+            if [ -d /tmp/church-deploy/frontend/images/uploads ]; then
+              sudo rsync -a --ignore-existing /tmp/church-deploy/frontend/images/uploads/ /var/lib/church-platform/uploads/
+            fi
             sudo chown -R churchapp:churchapp /opt/church-platform/backend
             sudo chown -R www-data:www-data /var/www/church-platform
+            sudo chown -R churchapp:www-data /var/lib/church-platform/uploads
+            sudo chmod -R g+rX /var/lib/church-platform/uploads
             rm -rf /tmp/church-deploy
 
             sudo systemctl restart church-platform-api
@@ -102,7 +107,9 @@ jobs:
             sudo systemctl reload nginx
 
             curl -fsS --retry 10 --retry-delay 2 --retry-connrefused http://127.0.0.1:5000/health
-            echo "Deploy verified: API healthy."
+            curl -fsS --retry 3 --retry-delay 2 http://127.0.0.1:5000/api/public/sermons/featured?recentCount=3 > /dev/null
+            curl -fsS --retry 3 --retry-delay 2 http://127.0.0.1:5000/api/public/broadcasts/active > /dev/null
+            echo "Deploy verified: API healthy and public endpoints responding."
           EOF
 
       - name: Clean up SSH key
