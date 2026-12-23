@@ -1,6 +1,6 @@
 # Directrices del Proyecto — Church Platform
 
-Este archivo define las reglas arquitectónicas y operativas obligatorias para cualquier agente que trabaje en el repositorio `church-platform`.
+Este archivo define las reglas arquitectónicas y operativas obligatorias para cualquier agente que trabaje en el repositorio `church_platform`.
 
 ## 1. Stack y Arquitecturas Fijas (No Negociables)
 

@@ -17,7 +17,7 @@ La plataforma cubre el núcleo de autenticación/RBAC (`Identity`), el módulo o
 
 ```bash
 git clone <url-del-repositorio>
-cd church-platform
+cd church_platform
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5433;Database=church_platform;Username=<usuario>;Password=<contraseña>" --project backend/src/ChurchPlatform.Api
 dotnet user-secrets set "Jwt:SecretKey" "<clave-aleatoria-minimo-32-caracteres>" --project backend/src/ChurchPlatform.Api
 ```
@@ -49,7 +49,7 @@ cd frontend && npm install
 ## Estructura Macro del Repositorio
 
 ```text
-church-platform/
+church_platform/
 ├── .github/                  # Workflows de CI y despliegue (ci.yml, deploy-lightsail.yml)
 ├── .gitignore                # Exclusiones de control de versiones
 ├── deploy/                   # Manifiestos de producción (systemd, Nginx y plantilla appsettings.Production.example.json)
@@ -98,4 +98,4 @@ La documentación completa se mantiene bajo el estándar Docs-as-Code con taxono
 
 ## Seguridad y Licencia
 
-No versionar contraseñas, llaves privadas, certificados ni archivos de secretos en este repositorio. El archivo `appsettings.json` contiene únicamente estructura y valores por defecto no sensibles; las credenciales reales deben permanecer en `dotnet user-secrets` (desarrollo local) o en `/etc/church-platform/appsettings.Production.json` (`root:churchapp`, permisos `640`, producción). La licencia del proyecto se definirá antes de la primera publicación estable.
+No versionar contraseñas, llaves privadas, certificados ni archivos de secretos en este repositorio. El archivo `appsettings.json` contiene únicamente estructura y valores por defecto no sensibles; las credenciales reales deben permanecer en `dotnet user-secrets` (desarrollo local) o en `/etc/church_platform/appsettings.Production.json` (`root:churchapp`, permisos `640`, producción). La licencia del proyecto se definirá antes de la primera publicación estable.

@@ -77,7 +77,7 @@ jobs:
             "${LIGHTSAIL_USER}@${LIGHTSAIL_HOST}:/tmp/church-deploy/backend/"
 
           rsync -az --delete -e "$SSH_OPTS" \
-            frontend/dist/church-platform-web/browser/ \
+            frontend/dist/church_platform_web/browser/ \
             "${LIGHTSAIL_USER}@${LIGHTSAIL_HOST}:/tmp/church-deploy/frontend/"
 
       - name: Activate release, restart services & verify health
@@ -90,19 +90,19 @@ jobs:
             "${LIGHTSAIL_USER}@${LIGHTSAIL_HOST}" 'bash -s' <<'EOF'
             set -euo pipefail
 
-            sudo mkdir -p /opt/church-platform/backend /var/www/church-platform /var/lib/church-platform/uploads
-            sudo rsync -a --delete /tmp/church-deploy/backend/ /opt/church-platform/backend/
-            sudo rsync -a --delete /tmp/church-deploy/frontend/ /var/www/church-platform/
+            sudo mkdir -p /opt/church_platform/backend /var/www/church_platform /var/lib/church_platform/uploads
+            sudo rsync -a --delete /tmp/church-deploy/backend/ /opt/church_platform/backend/
+            sudo rsync -a --delete /tmp/church-deploy/frontend/ /var/www/church_platform/
             if [ -d /tmp/church-deploy/frontend/images/uploads ]; then
-              sudo rsync -a --ignore-existing /tmp/church-deploy/frontend/images/uploads/ /var/lib/church-platform/uploads/
+              sudo rsync -a --ignore-existing /tmp/church-deploy/frontend/images/uploads/ /var/lib/church_platform/uploads/
             fi
-            sudo chown -R churchapp:churchapp /opt/church-platform/backend
-            sudo chown -R www-data:www-data /var/www/church-platform
-            sudo chown -R churchapp:www-data /var/lib/church-platform/uploads
-            sudo chmod -R g+rX /var/lib/church-platform/uploads
+            sudo chown -R churchapp:churchapp /opt/church_platform/backend
+            sudo chown -R www-data:www-data /var/www/church_platform
+            sudo chown -R churchapp:www-data /var/lib/church_platform/uploads
+            sudo chmod -R g+rX /var/lib/church_platform/uploads
             rm -rf /tmp/church-deploy
 
-            sudo systemctl restart church-platform-api
+            sudo systemctl restart church_platform_api
             sudo /usr/sbin/nginx -t
             sudo systemctl reload nginx
 

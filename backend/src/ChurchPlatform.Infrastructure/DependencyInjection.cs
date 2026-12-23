@@ -31,7 +31,7 @@ public static class DependencyInjection
             || connectionString.Contains("REPLACE_WITH_", StringComparison.OrdinalIgnoreCase))
         {
             throw new InvalidOperationException(
-                "Connection string 'ConnectionStrings:DefaultConnection' is not configured. Define it via 'dotnet user-secrets' (Development) or /etc/church-platform/appsettings.Production.json (Production).");
+                "Connection string 'ConnectionStrings:DefaultConnection' is not configured. Define it via 'dotnet user-secrets' (Development) or /etc/church_platform/appsettings.Production.json (Production).");
         }
 
         services.AddDbContext<ApplicationDbContext>(options =>
@@ -125,7 +125,7 @@ public static class DependencyInjection
             || jwtOptions.SecretKey.Contains("REPLACE_WITH_", StringComparison.OrdinalIgnoreCase))
         {
             throw new InvalidOperationException(
-                "Jwt:SecretKey must be configured with a secure secret of at least 32 characters via 'dotnet user-secrets' (Development) or /etc/church-platform/appsettings.Production.json (Production).");
+                "Jwt:SecretKey must be configured with a secure secret of at least 32 characters via 'dotnet user-secrets' (Development) or /etc/church_platform/appsettings.Production.json (Production).");
         }
 
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)

@@ -7,7 +7,7 @@
   },
   "newProjectRoot": "projects",
   "projects": {
-    "church-platform-web": {
+    "church_platform_web": {
       "projectType": "application",
       "schematics": {
         "@schematics/angular:component": {
@@ -73,10 +73,10 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "church-platform-web:build:production"
+              "buildTarget": "church_platform_web:build:production"
             },
             "development": {
-              "buildTarget": "church-platform-web:build:development"
+              "buildTarget": "church_platform_web:build:development"
             }
           },
           "defaultConfiguration": "development"

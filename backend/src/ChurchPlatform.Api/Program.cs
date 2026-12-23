@@ -14,7 +14,7 @@ var builder = WebApplication.CreateBuilder(args);
 if (!builder.Environment.IsDevelopment())
 {
     var externalConfigPath = Environment.GetEnvironmentVariable("CHURCH_PLATFORM_CONFIG_FILE")
-        ?? $"/etc/church-platform/appsettings.{builder.Environment.EnvironmentName}.json";
+        ?? $"/etc/church_platform/appsettings.{builder.Environment.EnvironmentName}.json";
 
     builder.Configuration
         .AddJsonFile(externalConfigPath, optional: true, reloadOnChange: false)

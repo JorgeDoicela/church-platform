@@ -43,4 +43,4 @@ Catálogo maestro de la documentación técnica de **Church Platform** bajo el e
 
 | Documento | Descripción técnica |
 | :--- | :--- |
-| [01 - Entorno Local y Variables](05-despliegue-y-operaciones/01-entorno-local-y-variables.md) | Configuración nativa de PostgreSQL 17, `appsettings.json` + `dotnet user-secrets` (local), `/etc/church-platform/appsettings.Production.json` (producción), CI/CD y Lightsail. |
+| [01 - Entorno Local y Variables](05-despliegue-y-operaciones/01-entorno-local-y-variables.md) | Configuración nativa de PostgreSQL 17, `appsettings.json` + `dotnet user-secrets` (local), `/etc/church_platform/appsettings.Production.json` (producción), CI/CD y Lightsail. |
