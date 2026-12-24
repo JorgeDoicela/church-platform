@@ -97,6 +97,7 @@ public static class DependencyInjection
         services.AddSingleton<IPublicImageStorageService, PublicWebpImageStorageService>();
         services.AddSingleton<InProcessMediaJobQueue>();
         services.AddSingleton<IMediaJobQueue>(sp => sp.GetRequiredService<InProcessMediaJobQueue>());
+        services.AddScoped<IExternalMediaDownloader, YtDlpExternalMediaDownloader>();
         services.AddScoped<MediaJobProcessor>();
 
         services.AddHostedService<MediaJobBackgroundService>();

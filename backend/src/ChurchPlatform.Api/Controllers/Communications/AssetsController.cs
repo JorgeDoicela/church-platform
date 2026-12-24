@@ -100,4 +100,31 @@ public sealed class AssetsController(IMediaAssetService assetService) : ApiContr
         var file = result.Value;
         return File(file.Content, file.ContentType, file.FileName);
     }
+
+    [HttpDelete("{assetId:guid}")]
+    [HasPermission(Permissions.Communications.AssetsDelete)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Delete(
+        Guid ministryId,
+        Guid assetId,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await assetService.DeleteAsync(ministryId, assetId, cancellationToken);
+        return result.IsSuccess ? NoContent() : HandleFailure(result.Error);
+    }
+
+    [HttpPost("delete-batch")]
+    [HasPermission(Permissions.Communications.AssetsDelete)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DeleteBatch(
+        Guid ministryId,
+        [FromBody] DeleteAssetsBatchRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await assetService.DeleteBatchAsync(ministryId, request, cancellationToken);
+        return result.IsSuccess ? NoContent() : HandleFailure(result.Error);
+    }
 }

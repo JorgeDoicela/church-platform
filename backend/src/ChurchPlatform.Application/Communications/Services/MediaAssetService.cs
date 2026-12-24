@@ -12,6 +12,8 @@ public interface IMediaAssetService
     Task<Result<MediaAssetDto>> UploadAsync(Guid ministryId, UploadAssetStreamRequest request, Stream fileStream, CancellationToken cancellationToken = default);
     Task<Result<AssetFileDownload>> OpenDownloadAsync(Guid ministryId, Guid assetId, CancellationToken cancellationToken = default);
     Task<Result<AssetFileDownload>> CreateBatchZipAsync(Guid ministryId, DownloadAssetsZipRequest request, CancellationToken cancellationToken = default);
+    Task<Result> DeleteAsync(Guid ministryId, Guid assetId, CancellationToken cancellationToken = default);
+    Task<Result> DeleteBatchAsync(Guid ministryId, DeleteAssetsBatchRequest request, CancellationToken cancellationToken = default);
 }
 
 public sealed class MediaAssetService(
@@ -160,6 +162,67 @@ public sealed class MediaAssetService(
 
             throw;
         }
+    }
+
+    public async Task<Result> DeleteAsync(
+        Guid ministryId,
+        Guid assetId,
+        CancellationToken cancellationToken = default)
+    {
+        var asset = await assetRepository.GetByIdAsync(assetId, cancellationToken);
+        if (asset is null || asset.MinistryId != ministryId || asset.Status == MediaAssetStatus.Archived)
+        {
+            return Result.Failure(Error.NotFound("Communications.Asset.NotFound", "No se encontró el archivo multimedia."));
+        }
+
+        asset.Archive();
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        await fileStorageService.DeleteAsync(asset.StorageKey, cancellationToken);
+
+        return Result.Success();
+    }
+
+    public async Task<Result> DeleteBatchAsync(
+        Guid ministryId,
+        DeleteAssetsBatchRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var distinctIds = request.AssetIds
+            .Where(id => id != Guid.Empty)
+            .Distinct()
+            .ToArray();
+
+        if (distinctIds.Length == 0)
+        {
+            return Result.Failure(Error.Validation("Communications.Asset.EmptyBatch", "Debes seleccionar al menos un archivo para eliminar."));
+        }
+
+        var storageKeysToDelete = new List<string>(distinctIds.Length);
+        foreach (var assetId in distinctIds)
+        {
+            var asset = await assetRepository.GetByIdAsync(assetId, cancellationToken);
+            if (asset is null || asset.MinistryId != ministryId || asset.Status == MediaAssetStatus.Archived)
+            {
+                continue;
+            }
+
+            asset.Archive();
+            storageKeysToDelete.Add(asset.StorageKey);
+        }
+
+        if (storageKeysToDelete.Count == 0)
+        {
+            return Result.Failure(Error.NotFound("Communications.Asset.NotFound", "No se encontraron archivos válidos para eliminar."));
+        }
+
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+
+        foreach (var storageKey in storageKeysToDelete)
+        {
+            await fileStorageService.DeleteAsync(storageKey, cancellationToken);
+        }
+
+        return Result.Success();
     }
 
     private static string EnsureUniqueEntryName(string fileName, HashSet<string> usedNames)

@@ -9,6 +9,7 @@ import {
   EnqueueBatchAudioNormalizeRequest,
   EnqueueExternalDownloadRequest,
   EnqueueVideoCutRequest,
+  ExternalMediaMetadata,
   MediaAsset,
   MediaAssetType,
   MediaJob,
@@ -28,6 +29,9 @@ export class CommunicationsStateService {
   private readonly _tasks = signal<CoordinationTask[]>([]);
   private readonly _loading = signal(false);
   private readonly _uploadingCount = signal(0);
+  private readonly _deleting = signal(false);
+  private readonly _inspectingMedia = signal(false);
+  private readonly _inspectedMedia = signal<ExternalMediaMetadata | null>(null);
   private readonly _error = signal<string | null>(null);
 
   private pollingHandle: ReturnType<typeof setInterval> | null = null;
@@ -39,6 +43,9 @@ export class CommunicationsStateService {
   readonly tasks = this._tasks.asReadonly();
   readonly loading = this._loading.asReadonly();
   readonly uploadingCount = this._uploadingCount.asReadonly();
+  readonly deleting = this._deleting.asReadonly();
+  readonly inspectingMedia = this._inspectingMedia.asReadonly();
+  readonly inspectedMedia = this._inspectedMedia.asReadonly();
   readonly error = this._error.asReadonly();
 
   readonly hasActiveJobs = computed(() =>
@@ -166,7 +173,30 @@ export class CommunicationsStateService {
     });
   }
 
-  enqueueExternalDownload(request: EnqueueExternalDownloadRequest): void {
+  inspectExternalMedia(sourceUrl: string): void {
+    const ministryId = this._ministryId();
+    if (!ministryId || this._inspectingMedia()) return;
+
+    this._error.set(null);
+    this._inspectingMedia.set(true);
+    this.api.inspectExternalMedia(ministryId, { sourceUrl }).subscribe({
+      next: (metadata) => {
+        this._inspectedMedia.set(metadata);
+        this._inspectingMedia.set(false);
+      },
+      error: (err: ProblemDetailsError) => {
+        this._inspectedMedia.set(null);
+        this._inspectingMedia.set(false);
+        this._error.set(err.detail || 'No se pudo analizar el enlace proporcionado.');
+      }
+    });
+  }
+
+  clearInspectedMedia(): void {
+    this._inspectedMedia.set(null);
+  }
+
+  enqueueExternalDownload(request: EnqueueExternalDownloadRequest, onQueued?: () => void): void {
     const ministryId = this._ministryId();
     if (!ministryId) return;
 
@@ -174,7 +204,9 @@ export class CommunicationsStateService {
     this.api.enqueueExternalDownload(ministryId, request).subscribe({
       next: (job) => {
         this._jobs.update((list) => [job, ...list]);
+        this._inspectedMedia.set(null);
         this.syncPolling();
+        onQueued?.();
       },
       error: (err: ProblemDetailsError) => this._error.set(err.detail)
     });
@@ -258,6 +290,43 @@ export class CommunicationsStateService {
     this.api.downloadAssetsZipBlob(ministryId, assetIds, archiveName).subscribe({
       next: (blob) => this.triggerBlobDownload(blob, archiveName),
       error: (err: ProblemDetailsError) => this._error.set(err.detail)
+    });
+  }
+
+  deleteAsset(assetId: string): void {
+    const ministryId = this._ministryId();
+    if (!ministryId || this._deleting()) return;
+
+    this._error.set(null);
+    this._deleting.set(true);
+    this.api.deleteAsset(ministryId, assetId).subscribe({
+      next: () => {
+        this._assets.update((list) => list.filter((a) => a.id !== assetId));
+        this._deleting.set(false);
+      },
+      error: (err: ProblemDetailsError) => {
+        this._error.set(err.detail || 'No se pudo eliminar el archivo.');
+        this._deleting.set(false);
+      }
+    });
+  }
+
+  deleteAssets(assetIds: readonly string[]): void {
+    const ministryId = this._ministryId();
+    if (!ministryId || assetIds.length === 0 || this._deleting()) return;
+
+    this._error.set(null);
+    this._deleting.set(true);
+    const idSet = new Set(assetIds);
+    this.api.deleteAssetsBatch(ministryId, assetIds).subscribe({
+      next: () => {
+        this._assets.update((list) => list.filter((a) => !idSet.has(a.id)));
+        this._deleting.set(false);
+      },
+      error: (err: ProblemDetailsError) => {
+        this._error.set(err.detail || 'No se pudieron eliminar los archivos seleccionados.');
+        this._deleting.set(false);
+      }
     });
   }
 

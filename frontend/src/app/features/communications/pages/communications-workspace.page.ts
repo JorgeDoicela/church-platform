@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AuthService } from '../../../core/auth/auth.service';
 import { HasPermissionDirective } from '../../../core/rbac/has-permission.directive';
+import { PermissionService } from '../../../core/rbac/permission.service';
 import { PERMISSIONS } from '../../../core/rbac/permissions.constants';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { ErrorBannerComponent } from '../../../shared/components/error-banner.component';
@@ -11,8 +11,14 @@ import { AudioAlignerPanelComponent } from '../components/audio-aligner-panel.co
 import { BatchAudioNormalizerPanelComponent } from '../components/batch-audio-normalizer-panel.component';
 import { CoordinationBoardComponent } from '../components/coordination-board.component';
 import { MediaJobsPanelComponent } from '../components/media-jobs-panel.component';
+import { SocialVideoDownloaderPanelComponent } from '../components/social-video-downloader-panel.component';
 import { VideoCutterPanelComponent } from '../components/video-cutter-panel.component';
-import { EnqueueBatchAudioNormalizeRequest, MediaAssetStatus, MediaAssetType } from '../models/communications.models';
+import {
+  EnqueueBatchAudioNormalizeRequest,
+  EnqueueExternalDownloadRequest,
+  MediaAssetStatus,
+  MediaAssetType
+} from '../models/communications.models';
 import { CommunicationsStateService } from '../services/communications-state.service';
 
 type WorkspaceTab = 'coordination' | 'tools' | 'library' | 'jobs';
@@ -21,13 +27,13 @@ type WorkspaceTab = 'coordination' | 'tools' | 'library' | 'jobs';
   selector: 'app-communications-workspace-page',
   standalone: true,
   imports: [
-    ReactiveFormsModule,
     HasPermissionDirective,
     PageHeaderComponent,
     ErrorBannerComponent,
     EmptyStateComponent,
     StatusBadgeComponent,
     CoordinationBoardComponent,
+    SocialVideoDownloaderPanelComponent,
     BatchAudioNormalizerPanelComponent,
     VideoCutterPanelComponent,
     AudioAlignerPanelComponent,
@@ -75,13 +81,27 @@ type WorkspaceTab = 'coordination' | 'tools' | 'library' | 'jobs';
 
         @case ('tools') {
           <div class="stack-lg">
+            <ng-container *appHasPermission="permissions.communications.mediaDownloadExternal">
+              <app-social-video-downloader-panel
+                [projectId]="state.selectedProjectId()"
+                [inspecting]="state.inspectingMedia()"
+                [metadata]="state.inspectedMedia()"
+                (inspectUrl)="state.inspectExternalMedia($event)"
+                (clearMetadata)="state.clearInspectedMedia()"
+                (submitDownload)="onSubmitExternalDownload($event)" />
+            </ng-container>
+
             <ng-container *appHasPermission="permissions.communications.mediaAlignAudio">
               <app-batch-audio-normalizer-panel
                 [assets]="state.normalizableAssets()"
                 [projectId]="state.selectedProjectId()"
                 [uploadingCount]="state.uploadingCount()"
+                [canDelete]="canDeleteAssets()"
+                [deleting]="state.deleting()"
                 (uploadFiles)="state.uploadAssets($event)"
-                (submitBatch)="onSubmitBatchNormalize($event)" />
+                (submitBatch)="onSubmitBatchNormalize($event)"
+                (deleteAsset)="state.deleteAsset($event)"
+                (deleteAssets)="state.deleteAssets($event)" />
             </ng-container>
 
             <div class="grid-2">
@@ -115,15 +135,6 @@ type WorkspaceTab = 'coordination' | 'tools' | 'library' | 'jobs';
                 aria-label="Seleccionar archivos multimedia para subir" />
             </section>
 
-            <section class="card stack-sm" *appHasPermission="permissions.communications.mediaDownloadExternal">
-              <h2 class="panel-title">Descargar recurso externo</h2>
-              <form [formGroup]="downloadForm" (ngSubmit)="submitExternalDownload()" class="download-form">
-                <input class="input" type="url" formControlName="sourceUrl" placeholder="https://..." aria-label="URL de origen" />
-                <input class="input" type="text" formControlName="outputFileName" placeholder="recurso.mp4" aria-label="Nombre del archivo de salida" />
-                <button type="submit" class="btn btn-primary" [disabled]="downloadForm.invalid">Encolar descarga</button>
-              </form>
-            </section>
-
             <section class="card stack-sm">
               <h2 class="panel-title">Archivos temporales y resultados</h2>
               @if (state.assets().length === 0) {
@@ -138,9 +149,19 @@ type WorkspaceTab = 'coordination' | 'tools' | 'library' | 'jobs';
                         <strong>{{ asset.fileName }}</strong>
                         <div class="text-muted mono">{{ assetTypeLabel(asset.assetType) }} · {{ assetStatusLabel(asset.status) }}</div>
                       </div>
-                      <button type="button" class="btn btn-secondary btn-sm" (click)="state.downloadAsset(asset.id)">
-                        Descargar
-                      </button>
+                      <div class="row-actions">
+                        <button type="button" class="btn btn-secondary btn-sm" (click)="state.downloadAsset(asset.id)">
+                          Descargar
+                        </button>
+                        <button
+                          *appHasPermission="permissions.communications.assetsDelete"
+                          type="button"
+                          class="btn btn-danger-outline btn-sm"
+                          [disabled]="state.deleting()"
+                          (click)="state.deleteAsset(asset.id)">
+                          Eliminar
+                        </button>
+                      </div>
                     </div>
                   }
                 </div>
@@ -159,24 +180,22 @@ type WorkspaceTab = 'coordination' | 'tools' | 'library' | 'jobs';
     }
   `,
   styles: [`
-    .download-form { display: grid; grid-template-columns: 1.5fr 1fr auto; gap: var(--space-3); }
-    @media (max-width: 960px) {
-      .download-form { grid-template-columns: 1fr; }
-    }
+    .row-actions { display: inline-flex; align-items: center; gap: var(--space-2); }
+    .btn-danger-outline { background-color: transparent; border-color: var(--status-danger-text); color: var(--status-danger-text); }
+    .btn-danger-outline:hover:not(:disabled) { background-color: var(--status-danger-bg); }
   `]
 })
 export class CommunicationsWorkspacePageComponent implements OnInit, OnDestroy {
-  private readonly fb = inject(FormBuilder);
   private readonly authService = inject(AuthService);
+  private readonly permissionService = inject(PermissionService);
   protected readonly state = inject(CommunicationsStateService);
 
   protected readonly permissions = PERMISSIONS;
   protected readonly activeTab = signal<WorkspaceTab>('tools');
 
-  protected readonly downloadForm = this.fb.nonNullable.group({
-    sourceUrl: ['', [Validators.required]],
-    outputFileName: ['', [Validators.required, Validators.maxLength(255)]]
-  });
+  protected canDeleteAssets(): boolean {
+    return this.permissionService.hasPermission(PERMISSIONS.communications.assetsDelete);
+  }
 
   ngOnInit(): void {
     const ministryId = this.authService.getMinistryIdByCode('communications');
@@ -202,6 +221,10 @@ export class CommunicationsWorkspacePageComponent implements OnInit, OnDestroy {
     this.state.enqueueBatchAudioNormalize(request, () => this.activeTab.set('jobs'));
   }
 
+  protected onSubmitExternalDownload(request: EnqueueExternalDownloadRequest): void {
+    this.state.enqueueExternalDownload(request, () => this.activeTab.set('jobs'));
+  }
+
   protected assetTypeLabel(type: MediaAssetType): string {
     switch (type) {
       case 'Video': return 'Video';
@@ -218,17 +241,5 @@ export class CommunicationsWorkspacePageComponent implements OnInit, OnDestroy {
       case 'Archived': return 'Archivado';
       case 'Failed': return 'Error';
     }
-  }
-
-  protected submitExternalDownload(): void {
-    if (this.downloadForm.invalid) return;
-    const { sourceUrl, outputFileName } = this.downloadForm.getRawValue();
-    this.state.enqueueExternalDownload({
-      mediaProjectId: this.state.selectedProjectId(),
-      sourceUrl,
-      outputFileName
-    });
-    this.downloadForm.reset({ sourceUrl: '', outputFileName: '' });
-    this.activeTab.set('jobs');
   }
 }

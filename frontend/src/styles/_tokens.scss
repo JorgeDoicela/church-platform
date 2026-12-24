@@ -1,4 +1,5 @@
 :root {
+  color-scheme: light;
   /* Canonical Brand Palette */
   --brand-navy: #040f26;
   --brand-navy-rgb: 4, 15, 38;
@@ -102,6 +103,7 @@
 }
 
 [data-theme='dark'] {
+  color-scheme: dark;
   --surface-canvas: #0d0d0f;
   --surface-card: #161618;
   --surface-elevated: #222226;

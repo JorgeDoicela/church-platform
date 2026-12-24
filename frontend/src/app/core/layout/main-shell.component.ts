@@ -89,17 +89,22 @@ interface NavItem {
   styles: [`
     .shell {
       display: grid;
-      grid-template-columns: 260px 1fr;
-      min-height: 100vh;
+      grid-template-columns: 260px minmax(0, 1fr);
+      min-height: 100dvh;
+      align-items: start;
     }
 
     .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100dvh;
       background-color: var(--surface-sidebar);
       color: var(--text-on-dark);
       display: flex;
       flex-direction: column;
       padding: var(--space-5);
-      gap: var(--space-6);
+      gap: var(--space-5);
+      overflow: hidden;
     }
 
     .brand {
@@ -181,30 +186,40 @@ interface NavItem {
       display: flex;
       flex-direction: column;
       gap: var(--space-3);
+      flex-shrink: 0;
     }
 
     .user-summary {
       display: flex;
       flex-direction: column;
+      min-width: 0;
     }
 
     .user-name {
       font-size: 0.875rem;
       font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .user-email {
       font-size: 0.75rem;
       color: var(--text-muted-on-dark);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .footer-actions {
       display: flex;
+      align-items: center;
       gap: var(--space-2);
     }
 
     .footer-btn {
       flex: 1;
+      white-space: nowrap;
     }
 
     .content {
@@ -219,6 +234,9 @@ interface NavItem {
       }
 
       .sidebar {
+        position: static;
+        height: auto;
+        overflow: visible;
         padding: var(--space-4);
         gap: var(--space-4);
       }

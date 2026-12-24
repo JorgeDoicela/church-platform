@@ -129,6 +129,15 @@ const LOUDNESS_PRESETS: readonly LoudnessPreset[] = [
               <button type="button" class="btn btn-secondary btn-sm" (click)="selectAll()">Seleccionar todos</button>
               @if (selectedIds().length > 0) {
                 <button type="button" class="btn btn-secondary btn-sm" (click)="clearSelection()">Limpiar</button>
+                @if (canDelete()) {
+                  <button
+                    type="button"
+                    class="btn btn-danger-outline btn-sm"
+                    [disabled]="deleting()"
+                    (click)="onDeleteSelected()">
+                    {{ deleting() ? 'Eliminando...' : 'Eliminar (' + selectedIds().length + ')' }}
+                  </button>
+                }
               }
             </div>
           }
@@ -151,6 +160,21 @@ const LOUDNESS_PRESETS: readonly LoudnessPreset[] = [
                   <span class="text-muted mono">{{ formatSize(asset.sizeBytes) }}</span>
                 </div>
                 <app-status-badge [label]="asset.assetType === 'Video' ? 'Video' : 'Audio'" tone="info" />
+                @if (canDelete()) {
+                  <button
+                    type="button"
+                    class="asset-delete-btn"
+                    [disabled]="deleting()"
+                    (click)="onDeleteSingle($event, asset.id)"
+                    [attr.aria-label]="'Eliminar ' + asset.fileName"
+                    title="Eliminar archivo">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                      <path d="M3 6h18" />
+                      <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
+                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+                    </svg>
+                  </button>
+                }
               </label>
             }
           </div>
@@ -323,7 +347,41 @@ const LOUDNESS_PRESETS: readonly LoudnessPreset[] = [
 
     .selection-actions {
       display: flex;
+      flex-wrap: wrap;
       gap: var(--space-2);
+    }
+
+    .btn-danger-outline {
+      background-color: transparent;
+      border-color: var(--status-danger-text);
+      color: var(--status-danger-text);
+    }
+
+    .btn-danger-outline:hover:not(:disabled) {
+      background-color: var(--status-danger-bg);
+    }
+
+    .asset-delete-btn {
+      width: 28px;
+      height: 28px;
+      border: 0;
+      border-radius: var(--radius-pill);
+      background: transparent;
+      color: var(--text-secondary);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      transition: background-color var(--transition-fast), color var(--transition-fast);
+    }
+
+    .asset-delete-btn:hover:not(:disabled) {
+      background-color: var(--status-danger-bg);
+      color: var(--status-danger-text);
+    }
+
+    .asset-delete-btn svg {
+      width: 15px;
+      height: 15px;
     }
 
     .asset-checklist {
@@ -389,9 +447,13 @@ export class BatchAudioNormalizerPanelComponent {
   readonly assets = input.required<readonly MediaAsset[]>();
   readonly projectId = input<string | null>(null);
   readonly uploadingCount = input(0);
+  readonly canDelete = input(false);
+  readonly deleting = input(false);
 
   readonly uploadFiles = output<readonly File[]>();
   readonly submitBatch = output<EnqueueBatchAudioNormalizeRequest>();
+  readonly deleteAsset = output<string>();
+  readonly deleteAssets = output<readonly string[]>();
 
   protected readonly presets = LOUDNESS_PRESETS;
   protected readonly selectedPresetId = signal<LoudnessPreset['id']>('streaming');
@@ -474,6 +536,21 @@ export class BatchAudioNormalizerPanelComponent {
 
   protected clearSelection(): void {
     this.selectedSet.set(new Set());
+  }
+
+  protected onDeleteSingle(event: Event, assetId: string): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.deleteAsset.emit(assetId);
+  }
+
+  protected onDeleteSelected(): void {
+    const ids = this.selectedIds();
+    if (ids.length === 0) {
+      return;
+    }
+    this.deleteAssets.emit(ids);
+    this.clearSelection();
   }
 
   protected onDragOver(event: DragEvent): void {

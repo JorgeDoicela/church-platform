@@ -234,7 +234,8 @@
 
 .floating-input:focus + .floating-label,
 .floating-input:not(:placeholder-shown) + .floating-label,
-.floating-input:-webkit-autofill + .floating-label {
+.floating-input:-webkit-autofill + .floating-label,
+.floating-input:autofill + .floating-label {
   top: 0;
   font-size: 0.78rem;
   font-weight: 500;
@@ -242,10 +243,21 @@
 
 .floating-input:-webkit-autofill,
 .floating-input:-webkit-autofill:hover,
-.floating-input:-webkit-autofill:focus {
+.floating-input:autofill,
+.floating-input:autofill:hover {
   -webkit-text-fill-color: var(--text-primary);
-  box-shadow: 0 0 0 1000px var(--surface-card) inset;
-  transition: background-color 9999s ease-out 0s;
+  caret-color: var(--text-primary);
+  -webkit-box-shadow: inset 0 0 0 1000px var(--surface-card);
+  box-shadow: inset 0 0 0 1000px var(--surface-card);
+  transition: background-color 99999s ease-out 0s;
+}
+
+.floating-input:-webkit-autofill:focus,
+.floating-input:autofill:focus {
+  -webkit-text-fill-color: var(--text-primary);
+  caret-color: var(--text-primary);
+  -webkit-box-shadow: inset 0 0 0 1px var(--accent-primary), inset 0 0 0 1000px var(--surface-card);
+  box-shadow: inset 0 0 0 1px var(--accent-primary), inset 0 0 0 1000px var(--surface-card);
 }
 
 .floating-input:focus + .floating-label {

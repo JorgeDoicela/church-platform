@@ -12,9 +12,9 @@ public sealed class MediaJobProcessor(
     IMediaJobRepository jobRepository,
     IMediaAssetRepository assetRepository,
     IFileStorageService fileStorageService,
+    IExternalMediaDownloader externalMediaDownloader,
     IUnitOfWork unitOfWork,
     IDateTimeProvider dateTimeProvider,
-    IHttpClientFactory httpClientFactory,
     IOptions<MediaProcessingOptions> options,
     ILogger<MediaJobProcessor> logger)
 {
@@ -255,29 +255,53 @@ public sealed class MediaJobProcessor(
         using var doc = JsonDocument.Parse(job.ParametersJson);
         var root = doc.RootElement;
 
-        var sourceUrl = root.GetProperty("sourceUrl").GetString() ?? throw new InvalidOperationException("SourceUrl is missing.");
-        var outputFileName = root.GetProperty("outputFileName").GetString() ?? "downloaded-asset.bin";
-        var outputPath = Path.Combine(workDir, Path.GetFileName(outputFileName));
+        var sourceUrlRaw = root.GetProperty("sourceUrl").GetString() ?? throw new InvalidOperationException("SourceUrl is missing.");
+        var outputFileName = root.GetProperty("outputFileName").GetString() ?? "downloaded-media.mp4";
+        var sourceUri = new Uri(sourceUrlRaw, UriKind.Absolute);
 
-        var httpClient = httpClientFactory.CreateClient("ExternalMediaDownload");
-        using var response = await httpClient.GetAsync(sourceUrl, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
-        response.EnsureSuccessStatusCode();
+        var platform = root.TryGetProperty("platform", out var platformProp)
+            && Enum.TryParse<ExternalMediaPlatform>(platformProp.GetString(), ignoreCase: true, out var parsedPlatform)
+            ? parsedPlatform
+            : ExternalMediaDownloadOptions.DetectPlatform(sourceUri);
 
-        var contentType = response.Content.Headers.ContentType?.MediaType ?? "application/octet-stream";
-        await using (var sourceStream = await response.Content.ReadAsStreamAsync(cancellationToken))
-        await using (var destinationStream = File.Create(outputPath))
+        var mode = root.TryGetProperty("mode", out var modeProp)
+            && Enum.TryParse<ExternalDownloadMode>(modeProp.GetString(), ignoreCase: true, out var parsedMode)
+            ? parsedMode
+            : ExternalDownloadMode.VideoMp4;
+
+        var quality = root.TryGetProperty("quality", out var qualityProp)
+            && Enum.TryParse<VideoQualityPreset>(qualityProp.GetString(), ignoreCase: true, out var parsedQuality)
+            ? parsedQuality
+            : VideoQualityPreset.P1080;
+
+        var command = new ExternalMediaDownloadCommand(
+            sourceUri,
+            platform,
+            mode,
+            quality,
+            outputFileName,
+            workDir);
+
+        var downloadResult = await externalMediaDownloader.DownloadAsync(
+            command,
+            progress => ReportProgressAsync(job, progress, cancellationToken),
+            cancellationToken);
+
+        var extraTags = new[]
         {
-            await sourceStream.CopyToAsync(destinationStream, cancellationToken);
-        }
+            $"platform:{platform.ToString().ToLowerInvariant()}",
+            $"mode:{mode.ToString().ToLowerInvariant()}"
+        };
 
-        await ReportProgressAsync(job, 75, cancellationToken);
-
-        var assetType = contentType.StartsWith("video/", StringComparison.OrdinalIgnoreCase) ? MediaAssetType.Video
-            : contentType.StartsWith("audio/", StringComparison.OrdinalIgnoreCase) ? MediaAssetType.Audio
-            : contentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase) ? MediaAssetType.Image
-            : MediaAssetType.Document;
-
-        return await SaveOutputAssetAsync(job, outputPath, outputFileName, contentType, assetType, null, null, cancellationToken);
+        return await SaveOutputAssetAsync(
+            job,
+            downloadResult.LocalFilePath,
+            downloadResult.ResolvedFileName,
+            downloadResult.ContentType,
+            downloadResult.AssetType,
+            downloadResult.DurationSeconds,
+            extraTags,
+            cancellationToken);
     }
 
     private async Task<MediaAsset> SaveOutputAssetAsync(

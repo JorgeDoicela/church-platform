@@ -81,6 +81,19 @@ public sealed class MediaJobsController(IMediaJobService jobService) : ApiContro
             : HandleFailure(result.Error);
     }
 
+    [HttpPost("external-download/inspect")]
+    [HasPermission(Permissions.Communications.MediaDownloadExternal)]
+    [ProducesResponseType(typeof(ExternalMediaMetadataDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> InspectExternalMedia(
+        Guid ministryId,
+        [FromBody] InspectExternalMediaRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await jobService.InspectExternalMediaAsync(ministryId, request, cancellationToken);
+        return ToActionResult(result);
+    }
+
     [HttpPost("external-download")]
     [HasPermission(Permissions.Communications.MediaDownloadExternal)]
     [ProducesResponseType(typeof(MediaJobDto), StatusCodes.Status202Accepted)]

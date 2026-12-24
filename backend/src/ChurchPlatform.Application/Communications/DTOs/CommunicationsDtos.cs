@@ -44,6 +44,9 @@ public sealed record DownloadAssetsZipRequest(
     [Required(ErrorMessage = "Debes seleccionar al menos un archivo."), MinLength(1, ErrorMessage = "Debes seleccionar al menos un archivo."), MaxLength(50, ErrorMessage = "No puedes descargar más de 50 archivos por lote.")] IReadOnlyList<Guid> AssetIds,
     [MaxLength(120, ErrorMessage = "El nombre del archivo comprimido no puede superar los 120 caracteres.")] string? ArchiveName = null);
 
+public sealed record DeleteAssetsBatchRequest(
+    [Required(ErrorMessage = "Debes seleccionar al menos un archivo."), MinLength(1, ErrorMessage = "Debes seleccionar al menos un archivo."), MaxLength(50, ErrorMessage = "No puedes eliminar más de 50 archivos por lote.")] IReadOnlyList<Guid> AssetIds);
+
 public sealed record EnqueueVideoCutRequest(
     Guid? MediaProjectId,
     [Required(ErrorMessage = "El archivo de origen es obligatorio.")] Guid SourceAssetId,
@@ -61,10 +64,25 @@ public sealed record EnqueueAudioAlignRequest(
     [Range(-36.0, -6.0, ErrorMessage = "El nivel objetivo LUFS debe estar entre -36.0 y -6.0.")] double TargetLufs,
     [Required(ErrorMessage = "El nombre del archivo de salida es obligatorio."), MaxLength(255, ErrorMessage = "El nombre del archivo de salida no puede superar los 255 caracteres.")] string OutputFileName);
 
+public sealed record InspectExternalMediaRequest(
+    [Required(ErrorMessage = "La URL del video es obligatoria."), Url(ErrorMessage = "La URL del video no tiene un formato válido."), MaxLength(2048, ErrorMessage = "La URL no puede superar los 2048 caracteres.")] string SourceUrl);
+
+public sealed record ExternalMediaMetadataDto(
+    string Platform,
+    string Title,
+    string? ChannelName,
+    double? DurationSeconds,
+    string? ThumbnailUrl,
+    string SuggestedFileName,
+    IReadOnlyList<int> AvailableHeights);
+
 public sealed record EnqueueExternalDownloadRequest(
     Guid? MediaProjectId,
-    [Required(ErrorMessage = "La URL de origen es obligatoria."), Url(ErrorMessage = "La URL de origen no tiene un formato válido.")] string SourceUrl,
-    [Required(ErrorMessage = "El nombre del archivo de salida es obligatorio."), MaxLength(255, ErrorMessage = "El nombre del archivo de salida no puede superar los 255 caracteres.")] string OutputFileName);
+    [Required(ErrorMessage = "La URL de origen es obligatoria."), Url(ErrorMessage = "La URL de origen no tiene un formato válido."), MaxLength(2048, ErrorMessage = "La URL no puede superar los 2048 caracteres.")] string SourceUrl,
+    [MaxLength(255, ErrorMessage = "El nombre del archivo de salida no puede superar los 255 caracteres.")] string? OutputFileName = null,
+    ExternalDownloadMode Mode = ExternalDownloadMode.VideoMp4,
+    VideoQualityPreset Quality = VideoQualityPreset.P1080,
+    [MaxLength(300, ErrorMessage = "El título no puede superar los 300 caracteres.")] string? MediaTitle = null);
 
 public sealed record EnqueueBatchAudioNormalizeRequest(
     Guid? MediaProjectId,
