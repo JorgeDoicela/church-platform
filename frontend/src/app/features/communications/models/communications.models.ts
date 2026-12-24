@@ -54,31 +54,10 @@ export interface EnqueueAudioAlignRequest {
   outputFileName: string;
 }
 
-export type ExternalMediaPlatform = 'YouTube' | 'Facebook' | 'Direct';
-export type ExternalDownloadMode = 'VideoMp4' | 'AudioMp3' | 'AudioM4a';
-export type VideoQualityPreset = 'Best' | 'P1080' | 'P720' | 'P480';
-
-export interface InspectExternalMediaRequest {
-  sourceUrl: string;
-}
-
-export interface ExternalMediaMetadata {
-  platform: ExternalMediaPlatform;
-  title: string;
-  channelName: string | null;
-  durationSeconds: number | null;
-  thumbnailUrl: string | null;
-  suggestedFileName: string;
-  availableHeights: number[];
-}
-
 export interface EnqueueExternalDownloadRequest {
   mediaProjectId: string | null;
   sourceUrl: string;
-  outputFileName: string | null;
-  mode: ExternalDownloadMode;
-  quality: VideoQualityPreset;
-  mediaTitle: string | null;
+  outputFileName: string;
 }
 
 export interface EnqueueBatchAudioNormalizeRequest {

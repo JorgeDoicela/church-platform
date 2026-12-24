@@ -144,16 +144,17 @@ public sealed class MediaJob : AuditableEntity
         Guid ministryId,
         Guid? mediaProjectId,
         Uri sourceUrl,
-        string outputFileName,
-        ExternalMediaDownloadOptions? options = null,
-        string? mediaTitle = null)
+        string outputFileName)
     {
         if (ministryId == Guid.Empty)
         {
             throw new DomainException("MediaJob.InvalidMinistry", "El identificador del ministerio es obligatorio.");
         }
 
-        var resolvedOptions = options ?? ExternalMediaDownloadOptions.Create(sourceUrl);
+        if (sourceUrl.Scheme is not ("http" or "https"))
+        {
+            throw new DomainException("MediaJob.InvalidSourceUrl", "Solo se admiten URLs con protocolo HTTP o HTTPS.");
+        }
 
         if (string.IsNullOrWhiteSpace(outputFileName))
         {
@@ -163,11 +164,7 @@ public sealed class MediaJob : AuditableEntity
         var parameters = JsonSerializer.Serialize(new
         {
             sourceUrl = sourceUrl.ToString(),
-            outputFileName = outputFileName.Trim(),
-            platform = resolvedOptions.Platform.ToString(),
-            mode = resolvedOptions.Mode.ToString(),
-            quality = resolvedOptions.Quality.ToString(),
-            mediaTitle = string.IsNullOrWhiteSpace(mediaTitle) ? null : mediaTitle.Trim()
+            outputFileName = outputFileName.Trim()
         });
 
         return new MediaJob

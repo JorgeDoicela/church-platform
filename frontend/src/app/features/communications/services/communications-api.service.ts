@@ -12,8 +12,6 @@ import {
   EnqueueBatchAudioNormalizeRequest,
   EnqueueExternalDownloadRequest,
   EnqueueVideoCutRequest,
-  ExternalMediaMetadata,
-  InspectExternalMediaRequest,
   MediaAsset,
   MediaAssetType,
   MediaJob,
@@ -96,16 +94,6 @@ export class CommunicationsApiService {
     request: EnqueueBatchAudioNormalizeRequest
   ): Observable<BatchMediaJobsResponse> {
     return this.http.post<BatchMediaJobsResponse>(`${this.baseUrl(ministryId)}/jobs/audio-normalize/batch`, request);
-  }
-
-  inspectExternalMedia(
-    ministryId: string,
-    request: InspectExternalMediaRequest
-  ): Observable<ExternalMediaMetadata> {
-    return this.http.post<ExternalMediaMetadata>(
-      `${this.baseUrl(ministryId)}/jobs/external-download/inspect`,
-      request
-    );
   }
 
   enqueueExternalDownload(ministryId: string, request: EnqueueExternalDownloadRequest): Observable<MediaJob> {

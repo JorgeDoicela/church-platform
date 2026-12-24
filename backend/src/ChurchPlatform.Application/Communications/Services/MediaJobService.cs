@@ -12,7 +12,6 @@ public interface IMediaJobService
     Task<Result<MediaJobDto>> EnqueueVideoCutAsync(Guid ministryId, EnqueueVideoCutRequest request, CancellationToken cancellationToken = default);
     Task<Result<MediaJobDto>> EnqueueAudioAlignAsync(Guid ministryId, EnqueueAudioAlignRequest request, CancellationToken cancellationToken = default);
     Task<Result<BatchMediaJobsResponse>> EnqueueBatchAudioNormalizeAsync(Guid ministryId, EnqueueBatchAudioNormalizeRequest request, CancellationToken cancellationToken = default);
-    Task<Result<ExternalMediaMetadataDto>> InspectExternalMediaAsync(Guid ministryId, InspectExternalMediaRequest request, CancellationToken cancellationToken = default);
     Task<Result<MediaJobDto>> EnqueueExternalDownloadAsync(Guid ministryId, EnqueueExternalDownloadRequest request, CancellationToken cancellationToken = default);
 }
 
@@ -20,7 +19,6 @@ public sealed class MediaJobService(
     IMediaJobRepository jobRepository,
     IMediaAssetRepository assetRepository,
     IMediaJobQueue jobQueue,
-    IExternalMediaDownloader externalMediaDownloader,
     IUnitOfWork unitOfWork) : IMediaJobService
 {
     public async Task<Result<IReadOnlyList<MediaJobDto>>> ListAsync(Guid ministryId, Guid? projectId, CancellationToken cancellationToken = default)
@@ -159,97 +157,20 @@ public sealed class MediaJobService(
         return new BatchMediaJobsResponse(batchId, dtos.Length, dtos);
     }
 
-    public async Task<Result<ExternalMediaMetadataDto>> InspectExternalMediaAsync(
-        Guid ministryId,
-        InspectExternalMediaRequest request,
-        CancellationToken cancellationToken = default)
-    {
-        if (!Uri.TryCreate(request.SourceUrl?.Trim(), UriKind.Absolute, out var sourceUri))
-        {
-            return Error.Validation("Communications.Job.InvalidUrl", "La URL del video debe ser una dirección HTTP o HTTPS válida.");
-        }
-
-        ExternalMediaDownloadOptions.Create(sourceUri, requireSupportedSocialPlatform: true);
-
-        try
-        {
-            var metadata = await externalMediaDownloader.InspectAsync(sourceUri, cancellationToken);
-            return new ExternalMediaMetadataDto(
-                metadata.Platform.ToString(),
-                metadata.Title,
-                metadata.ChannelName,
-                metadata.DurationSeconds,
-                metadata.ThumbnailUrl,
-                metadata.SuggestedFileName,
-                metadata.AvailableHeights);
-        }
-        catch (InvalidOperationException ex)
-        {
-            return Error.Validation("Communications.ExternalMedia.InspectFailed", ex.Message);
-        }
-    }
-
     public async Task<Result<MediaJobDto>> EnqueueExternalDownloadAsync(Guid ministryId, EnqueueExternalDownloadRequest request, CancellationToken cancellationToken = default)
     {
-        if (!Uri.TryCreate(request.SourceUrl?.Trim(), UriKind.Absolute, out var sourceUri))
+        if (!Uri.TryCreate(request.SourceUrl, UriKind.Absolute, out var sourceUri))
         {
             return Error.Validation("Communications.Job.InvalidUrl", "La URL de origen debe ser una dirección HTTP o HTTPS válida.");
         }
 
-        var options = ExternalMediaDownloadOptions.Create(sourceUri, request.Mode, request.Quality);
-        var resolvedOutputFileName = ResolveExternalOutputFileName(request.OutputFileName, request.MediaTitle, options);
-
-        var job = MediaJob.CreateExternalDownload(
-            ministryId,
-            request.MediaProjectId,
-            sourceUri,
-            resolvedOutputFileName,
-            options,
-            request.MediaTitle);
+        var job = MediaJob.CreateExternalDownload(ministryId, request.MediaProjectId, sourceUri, request.OutputFileName);
 
         await jobRepository.AddAsync(job, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
         await jobQueue.EnqueueAsync(job.Id, cancellationToken);
 
         return MapToDto(job);
-    }
-
-    private static string ResolveExternalOutputFileName(
-        string? requestedFileName,
-        string? mediaTitle,
-        ExternalMediaDownloadOptions options)
-    {
-        var raw = !string.IsNullOrWhiteSpace(requestedFileName)
-            ? requestedFileName.Trim()
-            : !string.IsNullOrWhiteSpace(mediaTitle)
-                ? mediaTitle.Trim()
-                : $"{options.Platform.ToString().ToLowerInvariant()}-{DateTime.UtcNow:yyyyMMdd-HHmmss}";
-
-        var invalidChars = Path.GetInvalidFileNameChars();
-        var cleaned = new string(raw.Where(c => !invalidChars.Contains(c)).ToArray()).Trim();
-        if (string.IsNullOrWhiteSpace(cleaned))
-        {
-            cleaned = $"{options.Platform.ToString().ToLowerInvariant()}-{DateTime.UtcNow:yyyyMMdd-HHmmss}";
-        }
-
-        var targetExt = options.GetTargetExtension();
-        if (options.Platform is ExternalMediaPlatform.YouTube or ExternalMediaPlatform.Facebook)
-        {
-            var baseName = Path.GetFileNameWithoutExtension(cleaned);
-            if (string.IsNullOrWhiteSpace(baseName))
-            {
-                baseName = cleaned;
-            }
-
-            if (baseName.Length > 140)
-            {
-                baseName = baseName[..140].Trim();
-            }
-
-            return $"{baseName}{targetExt}";
-        }
-
-        return Path.HasExtension(cleaned) ? cleaned : $"{cleaned}{targetExt}";
     }
 
     private static string SanitizeSuffix(string? suffix)

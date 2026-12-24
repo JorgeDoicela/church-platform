@@ -11,11 +11,9 @@ import { AudioAlignerPanelComponent } from '../components/audio-aligner-panel.co
 import { BatchAudioNormalizerPanelComponent } from '../components/batch-audio-normalizer-panel.component';
 import { CoordinationBoardComponent } from '../components/coordination-board.component';
 import { MediaJobsPanelComponent } from '../components/media-jobs-panel.component';
-import { SocialVideoDownloaderPanelComponent } from '../components/social-video-downloader-panel.component';
 import { VideoCutterPanelComponent } from '../components/video-cutter-panel.component';
 import {
   EnqueueBatchAudioNormalizeRequest,
-  EnqueueExternalDownloadRequest,
   MediaAssetStatus,
   MediaAssetType
 } from '../models/communications.models';
@@ -33,7 +31,6 @@ type WorkspaceTab = 'coordination' | 'tools' | 'library' | 'jobs';
     EmptyStateComponent,
     StatusBadgeComponent,
     CoordinationBoardComponent,
-    SocialVideoDownloaderPanelComponent,
     BatchAudioNormalizerPanelComponent,
     VideoCutterPanelComponent,
     AudioAlignerPanelComponent,
@@ -81,16 +78,6 @@ type WorkspaceTab = 'coordination' | 'tools' | 'library' | 'jobs';
 
         @case ('tools') {
           <div class="stack-lg">
-            <ng-container *appHasPermission="permissions.communications.mediaDownloadExternal">
-              <app-social-video-downloader-panel
-                [projectId]="state.selectedProjectId()"
-                [inspecting]="state.inspectingMedia()"
-                [metadata]="state.inspectedMedia()"
-                (inspectUrl)="state.inspectExternalMedia($event)"
-                (clearMetadata)="state.clearInspectedMedia()"
-                (submitDownload)="onSubmitExternalDownload($event)" />
-            </ng-container>
-
             <ng-container *appHasPermission="permissions.communications.mediaAlignAudio">
               <app-batch-audio-normalizer-panel
                 [assets]="state.normalizableAssets()"
@@ -219,10 +206,6 @@ export class CommunicationsWorkspacePageComponent implements OnInit, OnDestroy {
 
   protected onSubmitBatchNormalize(request: EnqueueBatchAudioNormalizeRequest): void {
     this.state.enqueueBatchAudioNormalize(request, () => this.activeTab.set('jobs'));
-  }
-
-  protected onSubmitExternalDownload(request: EnqueueExternalDownloadRequest): void {
-    this.state.enqueueExternalDownload(request, () => this.activeTab.set('jobs'));
   }
 
   protected assetTypeLabel(type: MediaAssetType): string {

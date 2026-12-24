@@ -9,7 +9,6 @@ import {
   EnqueueBatchAudioNormalizeRequest,
   EnqueueExternalDownloadRequest,
   EnqueueVideoCutRequest,
-  ExternalMediaMetadata,
   MediaAsset,
   MediaAssetType,
   MediaJob,
@@ -30,8 +29,6 @@ export class CommunicationsStateService {
   private readonly _loading = signal(false);
   private readonly _uploadingCount = signal(0);
   private readonly _deleting = signal(false);
-  private readonly _inspectingMedia = signal(false);
-  private readonly _inspectedMedia = signal<ExternalMediaMetadata | null>(null);
   private readonly _error = signal<string | null>(null);
 
   private pollingHandle: ReturnType<typeof setInterval> | null = null;
@@ -44,8 +41,6 @@ export class CommunicationsStateService {
   readonly loading = this._loading.asReadonly();
   readonly uploadingCount = this._uploadingCount.asReadonly();
   readonly deleting = this._deleting.asReadonly();
-  readonly inspectingMedia = this._inspectingMedia.asReadonly();
-  readonly inspectedMedia = this._inspectedMedia.asReadonly();
   readonly error = this._error.asReadonly();
 
   readonly hasActiveJobs = computed(() =>
@@ -173,30 +168,7 @@ export class CommunicationsStateService {
     });
   }
 
-  inspectExternalMedia(sourceUrl: string): void {
-    const ministryId = this._ministryId();
-    if (!ministryId || this._inspectingMedia()) return;
-
-    this._error.set(null);
-    this._inspectingMedia.set(true);
-    this.api.inspectExternalMedia(ministryId, { sourceUrl }).subscribe({
-      next: (metadata) => {
-        this._inspectedMedia.set(metadata);
-        this._inspectingMedia.set(false);
-      },
-      error: (err: ProblemDetailsError) => {
-        this._inspectedMedia.set(null);
-        this._inspectingMedia.set(false);
-        this._error.set(err.detail || 'No se pudo analizar el enlace proporcionado.');
-      }
-    });
-  }
-
-  clearInspectedMedia(): void {
-    this._inspectedMedia.set(null);
-  }
-
-  enqueueExternalDownload(request: EnqueueExternalDownloadRequest, onQueued?: () => void): void {
+  enqueueExternalDownload(request: EnqueueExternalDownloadRequest): void {
     const ministryId = this._ministryId();
     if (!ministryId) return;
 
@@ -204,9 +176,7 @@ export class CommunicationsStateService {
     this.api.enqueueExternalDownload(ministryId, request).subscribe({
       next: (job) => {
         this._jobs.update((list) => [job, ...list]);
-        this._inspectedMedia.set(null);
         this.syncPolling();
-        onQueued?.();
       },
       error: (err: ProblemDetailsError) => this._error.set(err.detail)
     });
