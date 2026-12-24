@@ -36,7 +36,7 @@ Catálogo maestro de la documentación técnica de **Church Platform** bajo el e
 | :--- | :--- |
 | [01 - Módulo Comunicación UI](04-frontend-web/01-modulo-comunicacion-ui.md) | Rutas protegidas, servicios Signals, polling de trabajos y catálogo de componentes de la feature `communications`. |
 | [02 - Landing Pública, Auth y Seguridad UI](04-frontend-web/02-landing-y-seguridad-ui.md) | Portada pública (`/`), `TopNavbarComponent`, flujo de autenticación (`/auth/login`) y gestión de Passkeys (`/security`). |
-| [03 - Módulo Broadcasting y Visor En Vivo UI](04-frontend-web/03-modulo-broadcasting-y-live-ui.md) | Visor público `/envivo` (YouTube/Facebook/TikTok, `.ics`, oraciones), consola `/broadcasting` y dashboard SVG de analíticas. |
+| [03 - Módulo Broadcasting y Visor En Vivo UI](04-frontend-web/03-modulo-broadcasting-y-live-ui.md) | Visor público `/envivo` (YouTube/Facebook/TikTok, oraciones), consola `/broadcasting` y dashboard SVG de analíticas. |
 | [04 - Módulo Sermones UI (Catálogo Público y Panel)](04-frontend-web/04-modulo-sermones-ui.md) | Biblioteca pública `/sermones`, reproductor y notas en `/sermones/:slug`, consola administrativa `/sermons` e integración con portada. |
 | [05 - Módulo Visítanos y Gestión de Horarios UI (`/visitanos` y `/schedules`)](04-frontend-web/05-modulo-visitanos-ui.md) | Página pública `/visitanos` conectada a `/api/public/schedules`, integración dinámica con portada y panel administrativo `/schedules` con reordenamiento y vista previa en vivo. |
 

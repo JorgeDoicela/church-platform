@@ -14,9 +14,9 @@ Documenta la vista pública `/visitanos` ([frontend/src/app/features/visit](../.
 
 | Componente / Archivo | Responsabilidad |
 | :--- | :--- |
-| [visit.page.ts](../../frontend/src/app/features/visit/pages/visit.page.ts) | Página contenedora (`Smart`): consulta `GET /api/public/schedules`, gestiona estados `loading`/`error`/`empty`/`success`, calcula la próxima reunión en tiempo real y exporta recordatorios `.ics`. |
+| [visit.page.ts](../../frontend/src/app/features/visit/pages/visit.page.ts) | Página contenedora (`Smart`): consulta `GET /api/public/schedules`, gestiona estados `loading`/`error`/`empty`/`success` y calcula la próxima reunión en tiempo real. |
 | [visit-hero.component.ts](../../frontend/src/app/features/visit/components/visit-hero.component.ts) | Encabezado fotográfico con CTAs a Google Maps, copia de dirección y aviso de la próxima reunión calculada desde la base de datos. |
-| [visit-schedules.component.ts](../../frontend/src/app/features/visit/components/visit-schedules.component.ts) | Grilla responsiva de horarios semanales con día, modalidad (`Presencial`, `Virtual / Zoom`, `Híbrido`), rango horario, ubicación, enlace virtual opcional y descarga `.ics`. |
+| [visit-schedules.component.ts](../../frontend/src/app/features/visit/components/visit-schedules.component.ts) | Grilla responsiva de horarios semanales con día, modalidad (`Presencial`, `Virtual / Zoom`, `Híbrido`), rango horario, ubicación y enlace virtual opcional. |
 | [visit-map-hub.component.ts](../../frontend/src/app/features/visit/components/visit-map-hub.component.ts) | Mapa dual Google Maps / 3D (`@defer (on viewport)`), coordenadas GPS copiables y rutas por medio de transporte. |
 | [landing.page.ts](../../frontend/src/app/features/landing/pages/landing.page.ts) | Sincroniza dinámicamente desde `GET /api/public/schedules` el badge principal del hero, el resumen de horarios en la sección de ubicación y la lista de horarios del footer. |
 

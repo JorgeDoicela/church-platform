@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { VisitServiceSchedule } from '../models/visit.models';
 
 @Component({
@@ -32,8 +32,8 @@ import { VisitServiceSchedule } from '../models/visit.models';
 
           <footer class="schedule-footer">
             <span class="schedule-loc">{{ item.location }}</span>
-            <div class="schedule-actions">
-              @if (item.meetingUrl) {
+            @if (item.meetingUrl) {
+              <div class="schedule-actions">
                 <a
                   class="schedule-cal-link font-heading"
                   [href]="item.meetingUrl"
@@ -41,11 +41,8 @@ import { VisitServiceSchedule } from '../models/visit.models';
                   rel="noopener noreferrer">
                   Enlace reunión &rarr;
                 </a>
-              }
-              <button type="button" class="schedule-cal-link font-heading" (click)="calendarRequested.emit(item)">
-                Recordatorio .ics &rarr;
-              </button>
-            </div>
+              </div>
+            }
           </footer>
         </article>
       }
@@ -176,5 +173,4 @@ import { VisitServiceSchedule } from '../models/visit.models';
 export class VisitSchedulesComponent {
   readonly schedules = input.required<readonly VisitServiceSchedule[]>();
   readonly nextScheduleId = input<string | null>(null);
-  readonly calendarRequested = output<VisitServiceSchedule>();
 }

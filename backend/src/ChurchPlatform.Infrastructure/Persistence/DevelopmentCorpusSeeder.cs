@@ -371,8 +371,8 @@ public sealed class DevelopmentCorpusSeeder(
             - La Navidad celebra la encarnación del Hijo eterno de Dios que puso Su morada entre nosotros para nuestra redención.
             """;
 
-        // Domingo 20 de diciembre de 2026, 8:00 AM (Quito, Ecuador, UTC-5 = 13:00 UTC)
-        var scheduledStartUtc = new DateTimeOffset(2026, 12, 20, 13, 0, 0, TimeSpan.Zero);
+        // Próximo domingo 8:00 AM (Quito, Ecuador, UTC-5 = 13:00 UTC)
+        var scheduledStartUtc = ComputeNextSundayServiceUtc(DateTimeOffset.UtcNow);
 
         var broadcast = await dbContext.LiveBroadcasts
             .FirstOrDefaultAsync(b => b.MinistryId == ministryId && b.Slug == upcomingSlug, cancellationToken);
@@ -413,6 +413,17 @@ public sealed class DevelopmentCorpusSeeder(
                 upcomingTitle,
                 scheduledStartUtc);
         }
+        else if (broadcast.Status == BroadcastStatus.Scheduled
+            && (!broadcast.ScheduledStartUtc.HasValue || broadcast.ScheduledStartUtc.Value <= DateTimeOffset.UtcNow))
+        {
+            broadcast.Schedule(scheduledStartUtc);
+            changed = true;
+        }
+
+        if (await SeedEndedBroadcastArchiveCorpusAsync(ministryId, cancellationToken))
+        {
+            changed = true;
+        }
 
         var sermonExists = await dbContext.Sermons
             .AnyAsync(s => s.MinistryId == ministryId && s.Slug == upcomingSlug, cancellationToken);
@@ -449,6 +460,180 @@ public sealed class DevelopmentCorpusSeeder(
         {
             await dbContext.SaveChangesAsync(cancellationToken);
         }
+    }
+
+    private static DateTimeOffset ComputeNextSundayServiceUtc(DateTimeOffset nowUtc)
+    {
+        var quitoOffset = TimeSpan.FromHours(-5);
+        var nowQuito = nowUtc.ToOffset(quitoOffset);
+        var daysUntilSunday = ((int)DayOfWeek.Sunday - (int)nowQuito.DayOfWeek + 7) % 7;
+        var candidateQuito = new DateTimeOffset(
+            nowQuito.Year,
+            nowQuito.Month,
+            nowQuito.Day,
+            8,
+            0,
+            0,
+            quitoOffset).AddDays(daysUntilSunday);
+
+        if (candidateQuito <= nowQuito)
+        {
+            candidateQuito = candidateQuito.AddDays(7);
+        }
+
+        return candidateQuito.ToUniversalTime();
+    }
+
+    private async Task<bool> SeedEndedBroadcastArchiveCorpusAsync(Guid ministryId, CancellationToken cancellationToken)
+    {
+        var now = DateTimeOffset.UtcNow;
+
+        var existingSlugs = await dbContext.LiveBroadcasts
+            .Where(b => b.MinistryId == ministryId)
+            .Select(b => b.Slug)
+            .ToHashSetAsync(StringComparer.OrdinalIgnoreCase, cancellationToken);
+
+        var archiveEntries = new[]
+        {
+            new
+            {
+                Slug = "la-navidad-es-de-todos-y-por-todos",
+                Title = "La Navidad es de Todos y por Todos",
+                Description = "«Os ha nacido hoy, en la ciudad de David, un Salvador, que es CRISTO el Señor». Exposición sobre Lucas 2:4-20, la humildad de la encarnación y las buenas nuevas de gran gozo para todo el pueblo.",
+                Speaker = "Pastor Adrián Muñoz",
+                Series = "El Evangelio según Lucas",
+                Scripture = "Lucas 2:4-20",
+                Thumbnail = "/images/uploads/sermons/2026/12/la-navidad-es-de-todos-y-por-todos.webp",
+                YouTubeUrl = "https://www.youtube.com/live/p4GRD8Kw09A",
+                DaysAgo = 7,
+                DurationMinutes = 95,
+                Notes = "# 1. El cumplimiento soberano en Belén (vv. 4-7)\n- Dios gobierna la historia para cumplir Sus promesas.\n\n# 2. Buenas nuevas de gran gozo (vv. 8-14)\n- La paz verdadera brota de la obra reconciliadora de Cristo."
+            },
+            new
+            {
+                Slug = "caminando-en-obediencia-y-amor-genuino",
+                Title = "Caminando en obediencia y amor genuino",
+                Description = "Cómo el conocimiento verdadero de Cristo se refleja en guardar Sus mandamientos y amar concretamente a nuestros hermanos en la iglesia local.",
+                Speaker = "Alex Rodrigo",
+                Series = "1 Juan: Comunión en la Luz",
+                Scripture = "1 Juan 2:1-11",
+                Thumbnail = "/images/landing/community/12-biblia-pulpito-adoracion.webp",
+                YouTubeUrl = "https://www.youtube.com/live/p4GRD8Kw09A",
+                DaysAgo = 14,
+                DurationMinutes = 88,
+                Notes = "# 1. Abogado tenemos para con el Padre (vv. 1-2)\n- Jesucristo el justo es la propiciación por nuestros pecados.\n\n# 2. La prueba de la obediencia y el amor (vv. 3-11)\n- Guardar Su Palabra es fruto de conocer Su amor."
+            },
+            new
+            {
+                Slug = "un-nuevo-pacto-y-una-mejor-relacion-con-dios",
+                Title = "Un nuevo pacto y una mejor relación con Dios",
+                Description = "Un recorrido expositivo por las promesas cumplidas en Cristo y la seguridad de acercarnos con confianza al trono de la gracia bajo el nuevo pacto.",
+                Speaker = "Pastor Adrián Muñoz",
+                Series = "Carta a los Hebreos",
+                Scripture = "Hebreos 8:1-13",
+                Thumbnail = "/images/landing/sermon-1.webp",
+                YouTubeUrl = "https://www.youtube.com/live/p4GRD8Kw09A",
+                DaysAgo = 21,
+                DurationMinutes = 92,
+                Notes = "# 1. Un Sumo Sacerdote sentado a la diestra de la Majestad (vv. 1-5)\n- La obra de Cristo es definitiva y celestial.\n\n# 2. Las promesas del Nuevo Pacto (vv. 6-12)\n- Perdón completo y definitivo de las iniquidades."
+            },
+            new
+            {
+                Slug = "cristo-nuestro-sumo-sacerdote-fiel",
+                Title = "Cristo, nuestro sumo sacerdote fiel",
+                Description = "La suficiencia de la obra intercesora de Cristo según el orden de Melquisedec y cómo transforma nuestra vida diaria de adoración y servicio.",
+                Speaker = "Alex Rodrigo",
+                Series = "Carta a los Hebreos",
+                Scripture = "Hebreos 7:1-19",
+                Thumbnail = "/images/landing/sermon-2.webp",
+                YouTubeUrl = "https://www.youtube.com/live/p4GRD8Kw09A",
+                DaysAgo = 28,
+                DurationMinutes = 86,
+                Notes = "# 1. La figura de Melquisedec (vv. 1-10)\n- Rey de justicia y rey de paz, señalando el sacerdocio eterno de Cristo.\n\n# 2. Una mejor esperanza (vv. 11-19)\n- Cristo cumplió perfectamente la justicia que nos acerca al Padre."
+            },
+            new
+            {
+                Slug = "gracia-redentora-en-la-cruz",
+                Title = "Gracia redentora en la cruz",
+                Description = "Reflexión sobre el evangelio, el perdón inmerecido y la esperanza viva que sustenta a toda la congregación desde el Calvario.",
+                Speaker = "Pastor Adrián Muñoz",
+                Series = "El Evangelio según Lucas",
+                Scripture = "Lucas 23:33-43",
+                Thumbnail = "/images/landing/sermon-3.webp",
+                YouTubeUrl = "https://www.youtube.com/live/p4GRD8Kw09A",
+                DaysAgo = 35,
+                DurationMinutes = 94,
+                Notes = "# 1. El perdón que brota de la cruz (v. 34)\n- Aun en medio del rechazo, Cristo intercede por pecadores.\n\n# 2. Dos respuestas frente al mismo Salvador (vv. 39-43)\n- La fe arrepentida descansa únicamente en la misericordia del Rey crucificado."
+            },
+            new
+            {
+                Slug = "noche-de-adoracion-y-oracion-congregacional",
+                Title = "Noche de Adoración y Oración Congregacional",
+                Description = "Tiempo especial de alabanza, lectura de los Salmos e intercesión comunitaria junto a toda la familia de la Iglesia Bautista Soberano Señor.",
+                Speaker = "Pastor Adrián Muñoz",
+                Series = "Noches de Adoración",
+                Scripture = "Salmo 100:1-5",
+                Thumbnail = "/images/landing/community/03-auditorio-adoracion-amplio.webp",
+                YouTubeUrl = "https://www.youtube.com/live/p4GRD8Kw09A",
+                DaysAgo = 42,
+                DurationMinutes = 80,
+                Notes = "# Gratitud y adoración al Señor\n- Entrad por sus puertas con acción de gracias, por sus atrios con alabanza."
+            }
+        };
+
+        var added = 0;
+
+        foreach (var item in archiveEntries)
+        {
+            if (existingSlugs.Contains(item.Slug))
+            {
+                continue;
+            }
+
+            var startedAt = now.AddDays(-item.DaysAgo).AddHours(-2);
+            var endedAt = startedAt.AddMinutes(item.DurationMinutes);
+
+            var endedBroadcast = LiveBroadcast.Create(
+                ministryId: ministryId,
+                title: item.Title,
+                description: item.Description,
+                speakerName: item.Speaker,
+                seriesName: item.Series,
+                scriptureReference: item.Scripture,
+                thumbnailUrl: item.Thumbnail,
+                scheduledStartUtc: startedAt,
+                prayerRequestsEnabled: false,
+                customSlug: item.Slug);
+
+            endedBroadcast.UpdateDetails(
+                title: item.Title,
+                description: item.Description,
+                speakerName: item.Speaker,
+                seriesName: item.Series,
+                scriptureReference: item.Scripture,
+                sermonNotesMarkdown: item.Notes,
+                thumbnailUrl: item.Thumbnail,
+                scheduledStartUtc: startedAt,
+                prayerRequestsEnabled: false,
+                isFeatured: false,
+                mediaProjectId: null);
+
+            var ytUrl = BroadcastUrl.Parse(item.YouTubeUrl, LivePlatform.YouTube);
+            endedBroadcast.UpsertPlatformLink(ytUrl, isPrimary: true, chatEnabled: false, displayOrder: 1);
+            endedBroadcast.GoLive(startedAt);
+            endedBroadcast.End(endedAt);
+
+            await dbContext.LiveBroadcasts.AddAsync(endedBroadcast, cancellationToken);
+            added++;
+        }
+
+        if (added > 0)
+        {
+            logger.LogInformation("Seeded {Count} ended live broadcasts in /envivo archive corpus.", added);
+            return true;
+        }
+
+        return false;
     }
 
     private async Task SeedDefaultSchedulesAsync(Guid ministryId, CancellationToken cancellationToken)

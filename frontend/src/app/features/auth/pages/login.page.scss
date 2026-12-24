@@ -242,21 +242,15 @@
 }
 
 .floating-input:-webkit-autofill,
-.floating-input:-webkit-autofill:hover,
-.floating-input:autofill,
-.floating-input:autofill:hover {
+.floating-input:autofill {
   -webkit-text-fill-color: var(--text-primary);
   caret-color: var(--text-primary);
-  -webkit-box-shadow: inset 0 0 0 1000px var(--surface-card);
   box-shadow: inset 0 0 0 1000px var(--surface-card);
   transition: background-color 99999s ease-out 0s;
 }
 
 .floating-input:-webkit-autofill:focus,
 .floating-input:autofill:focus {
-  -webkit-text-fill-color: var(--text-primary);
-  caret-color: var(--text-primary);
-  -webkit-box-shadow: inset 0 0 0 1px var(--accent-primary), inset 0 0 0 1000px var(--surface-card);
   box-shadow: inset 0 0 0 1px var(--accent-primary), inset 0 0 0 1000px var(--surface-card);
 }
 

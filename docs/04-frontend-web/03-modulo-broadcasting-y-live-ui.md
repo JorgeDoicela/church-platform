@@ -11,14 +11,14 @@ Ubicación: [frontend/src/app/features/live](../../frontend/src/app/features/liv
 | [live.routes.ts](../../frontend/src/app/features/live/live.routes.ts) | Rutas públicas lazy-loaded `/envivo` y `/envivo/:slug`. |
 | [live-watch.page.ts](../../frontend/src/app/features/live/pages/live-watch.page.ts) | Orquesta transmisión activa, cuenta regresiva, estado offline, replay por slug, archivo y telemetría. |
 | [live-player.component.ts](../../frontend/src/app/features/live/components/live-player.component.ts) | Selector pill de plataformas, iframe sanitizado vía allowlist, chat en vivo opcional de YouTube, salto por capítulos (`startSeconds`) y tarjeta nativa para TikTok/Instagram Live. |
-| [live-countdown.component.ts](../../frontend/src/app/features/live/components/live-countdown.component.ts) | Cuenta regresiva reactiva, generación nativa de archivo `.ics` y acción de compartir. |
+| [live-countdown.component.ts](../../frontend/src/app/features/live/components/live-countdown.component.ts) | Cuenta regresiva reactiva y acción de compartir. |
 | [live-offline-hero.component.ts](../../frontend/src/app/features/live/components/live-offline-hero.component.ts) | Estado visual cuando no existe transmisión activa ni programada, con acceso al último culto grabado y horarios. |
 | [live-engagement-panel.component.ts](../../frontend/src/app/features/live/components/live-engagement-panel.component.ts) | Notas del sermón, marcadores de tiempo clicables, CTAs y formulario de peticiones de oración con honeypot. |
 | [broadcast-archive-grid.component.ts](../../frontend/src/app/features/live/components/broadcast-archive-grid.component.ts) | Biblioteca filtrable de cultos y prédicas pasadas. |
 | [safe-embed-url.pipe.ts](../../frontend/src/app/features/live/pipes/safe-embed-url.pipe.ts) | Valida el origen HTTPS contra allowlist antes de invocar `DomSanitizer.bypassSecurityTrustResourceUrl`. |
 | [live-telemetry.service.ts](../../frontend/src/app/features/live/services/live-telemetry.service.ts) | Registra eventos de visualización y heartbeats cada 60s solo con pestaña visible. |
 | [public-broadcast-api.service.ts](../../frontend/src/app/features/live/services/public-broadcast-api.service.ts) | Cliente HTTP tipado hacia `/api/public/broadcasts/*`. |
-| [live-helpers.util.ts](../../frontend/src/app/features/live/utils/live-helpers.util.ts) | Utilidades de formato de tiempo, generación `.ics` y helpers puros (cubiertos por [live-helpers.util.spec.ts](../../frontend/src/app/features/live/utils/live-helpers.util.spec.ts)). |
+| [live-helpers.util.ts](../../frontend/src/app/features/live/utils/live-helpers.util.ts) | Utilidades de validación de URLs de embed y helpers puros (cubiertos por [live-helpers.util.spec.ts](../../frontend/src/app/features/live/utils/live-helpers.util.spec.ts)). |
 
 ## 2. Feature Administrativa `broadcasting` (`/broadcasting`)
 

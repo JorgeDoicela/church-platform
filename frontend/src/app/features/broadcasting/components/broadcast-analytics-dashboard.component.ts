@@ -103,8 +103,8 @@ import {
           </article>
           <article class="card kpi-card">
             <span class="eyebrow">INTERACCIONES</span>
-            <strong class="kpi-value">{{ s.totalLikes + s.totalShares + s.totalCalendarAdds }}</strong>
-            <span class="kpi-sub">{{ s.totalLikes }} likes · {{ s.totalShares }} compartidos · {{ s.totalCalendarAdds }} .ics</span>
+            <strong class="kpi-value">{{ s.totalLikes + s.totalShares }}</strong>
+            <span class="kpi-sub">{{ s.totalLikes }} likes · {{ s.totalShares }} compartidos</span>
           </article>
         </section>
 
