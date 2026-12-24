@@ -8,6 +8,7 @@ export interface MinistryRoleSummary {
 export interface UserProfile {
   id: string;
   email: string;
+  username?: string;
   fullName: string;
   isSuperAdmin: boolean;
   permissions: string[];
@@ -17,6 +18,23 @@ export interface UserProfile {
 export interface LoginRequest {
   email: string;
   password: string;
+}
+
+export interface ForgotPasswordRequest {
+  email: string;
+}
+
+export interface ForgotPasswordResponse {
+  message: string;
+}
+
+export interface ResetPasswordRequest {
+  token: string;
+  newPassword: string;
+}
+
+export interface ResetPasswordResponse {
+  message: string;
 }
 
 export interface AuthResponse {

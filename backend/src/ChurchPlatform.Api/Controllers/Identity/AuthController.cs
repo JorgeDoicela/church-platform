@@ -6,7 +6,9 @@ using Microsoft.AspNetCore.Mvc;
 namespace ChurchPlatform.Api.Controllers.Identity;
 
 [Route("api/auth")]
-public sealed class AuthController(IAuthService authService) : ApiControllerBase
+public sealed class AuthController(
+    IAuthService authService,
+    IPasswordResetService passwordResetService) : ApiControllerBase
 {
     [HttpPost("login")]
     [AllowAnonymous]
@@ -15,6 +17,27 @@ public sealed class AuthController(IAuthService authService) : ApiControllerBase
     public async Task<IActionResult> Login([FromBody] LoginRequest request, CancellationToken cancellationToken)
     {
         var result = await authService.LoginAsync(request, cancellationToken);
+        return ToActionResult(result);
+    }
+
+    [HttpPost("forgot-password")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(ForgotPasswordResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequest request, CancellationToken cancellationToken)
+    {
+        var clientIp = HttpContext.Connection.RemoteIpAddress?.ToString();
+        var result = await passwordResetService.RequestResetAsync(request, clientIp, cancellationToken);
+        return ToActionResult(result);
+    }
+
+    [HttpPost("reset-password")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(ResetPasswordResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequest request, CancellationToken cancellationToken)
+    {
+        var result = await passwordResetService.ResetPasswordAsync(request, cancellationToken);
         return ToActionResult(result);
     }
 

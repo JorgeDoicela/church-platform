@@ -36,11 +36,17 @@
             class="input"
             type="text"
             name="speakerName"
+            list="sermon-speakers-list"
             required
             maxlength="160"
-            placeholder="Ej. Pastor Juan Pérez"
+            placeholder="Ej. Pastor Adrián Muñoz o Alex Rodrigo"
             [ngModel]="speakerName()"
-            (ngModelChange)="speakerName.set($event)" />
+            (ngModelChange)="onSpeakerNameChange($event)" />
+          <datalist id="sermon-speakers-list">
+            @for (sp of knownSpeakers; track sp.name) {
+              <option [value]="sp.name"></option>
+            }
+          </datalist>
         </div>
 
         <div class="field">
@@ -51,7 +57,7 @@
             type="text"
             name="speakerRole"
             maxlength="80"
-            placeholder="Ej. Pastor, Anciano, Invitado"
+            placeholder="Ej. Pastor, Predicador, Invitado"
             [ngModel]="speakerRole()"
             (ngModelChange)="speakerRole.set($event)" />
         </div>

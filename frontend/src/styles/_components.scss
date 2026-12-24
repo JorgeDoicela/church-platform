@@ -51,6 +51,7 @@
 
 .btn-primary:hover:not(:disabled) {
   background-color: var(--accent-primary-hover);
+  color: var(--accent-on-primary);
 }
 
 .btn-secondary {
@@ -70,6 +71,7 @@
 
 .btn-gold:hover:not(:disabled) {
   background-color: var(--accent-gold-hover);
+  color: var(--brand-navy);
 }
 
 .btn-outline-light {
@@ -80,6 +82,7 @@
 
 .btn-outline-light:hover:not(:disabled) {
   background-color: rgba(255, 255, 255, 0.14);
+  color: var(--brand-white);
 }
 
 .btn-glass {
@@ -95,6 +98,7 @@
 .btn-glass:hover:not(:disabled) {
   background-color: var(--glass-bg-hover);
   border-color: var(--glass-border-hover);
+  color: var(--brand-white);
   transform: translateY(-1px);
 }
 
@@ -111,6 +115,7 @@
 .btn-glass-dark:hover:not(:disabled) {
   background-color: var(--glass-dark-bg-hover);
   border-color: var(--glass-dark-border-hover);
+  color: var(--brand-white);
   transform: translateY(-1px);
 }
 
@@ -364,33 +369,4 @@
   backdrop-filter: blur(var(--glass-surface-blur));
   -webkit-backdrop-filter: blur(var(--glass-surface-blur));
   box-shadow: var(--shadow-md);
-}
-
-.badge-glass {
-  background-color: var(--glass-dark-bg);
-  border: 1px solid var(--glass-dark-border);
-  backdrop-filter: blur(var(--glass-blur));
-  -webkit-backdrop-filter: blur(var(--glass-blur));
-  color: var(--brand-white);
-}
-
-.glass-icon {
-  width: 46px;
-  height: 46px;
-  border-radius: var(--radius-md);
-  background-color: var(--glass-bg);
-  border: 1px solid var(--glass-border);
-  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
-  box-shadow: var(--glass-highlight);
-  display: grid;
-  place-items: center;
-  color: var(--brand-white);
-  flex-shrink: 0;
-  transition: background-color var(--transition-fast), border-color var(--transition-fast);
-}
-
-.glass-icon svg {
-  width: 20px;
-  height: 20px;
 }

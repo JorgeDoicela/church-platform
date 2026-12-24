@@ -86,7 +86,8 @@ const AUTO_ADVANCE_MS = 8000;
               <span aria-hidden="true">&middot;</span>
               <span>{{ dateLabel() }}</span>
               @if (platformLabel(); as platform) {
-                <span class="meta-badge">{{ platform }}</span>
+                <span aria-hidden="true">&middot;</span>
+                <span>{{ platform }}</span>
               }
             </div>
 

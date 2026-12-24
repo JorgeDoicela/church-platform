@@ -1,8 +1,10 @@
+import { ScheduleModality } from '../../../shared/schedules/public-schedule.models';
+
 export type TransportModeId = 'car' | 'transit' | 'walk';
 
 export interface VisitServiceSchedule {
   readonly id: string;
-  readonly dayOfWeek: number; // 0 = Sunday, 3 = Wednesday
+  readonly dayOfWeek: number; // 0 = Sunday .. 6 = Saturday
   readonly hour: number;
   readonly minute: number;
   readonly durationMinutes: number;
@@ -11,7 +13,10 @@ export interface VisitServiceSchedule {
   readonly timeLabel: string;
   readonly title: string;
   readonly description: string;
+  readonly modality: ScheduleModality;
+  readonly modalityLabel: string;
   readonly location: string;
+  readonly meetingUrl: string | null;
   readonly audienceNote: string;
 }
 
@@ -65,7 +70,6 @@ export interface VisitPageContent {
   readonly googleDirectionsUrl: string;
   readonly wazeUrl: string;
   readonly googleEmbedUrl: string;
-  readonly schedules: readonly VisitServiceSchedule[];
   readonly transportGuides: readonly TransportGuide[];
   readonly landmarks: readonly LandmarkReference[];
   readonly firstVisitHighlights: readonly FirstVisitHighlight[];

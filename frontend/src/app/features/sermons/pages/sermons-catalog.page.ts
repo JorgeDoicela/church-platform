@@ -207,7 +207,16 @@ import { PublicSermonsApiService } from '../services/public-sermons-api.service'
 
     .catalog-body {
       flex: 1;
-      padding: clamp(2rem, 3.5vw, 2.75rem) var(--public-section-x) clamp(2.5rem, 4vw, 3.5rem);
+      padding: clamp(3rem, 5vw, 4.25rem) var(--public-section-x) clamp(3.5rem, 6vw, 5rem);
+    }
+
+    .catalog-body .public-container {
+      max-width: 1220px;
+      gap: clamp(2rem, 3.5vw, 2.75rem);
+    }
+
+    .series-block {
+      gap: var(--space-3);
     }
 
     .strip-header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }

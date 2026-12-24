@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  computed,
+  inject,
+  signal
+} from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -15,177 +23,185 @@ import { LoaderComponent } from '../../../shared/components/loader/loader.compon
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './login.page.scss',
   template: `
-    <div class="auth-split">
-      <aside class="auth-visual" aria-label="Identidad Iglesia Bautista Soberano Señor">
-        <img
-          class="visual-image"
-          src="/images/landing/community/12-biblia-pulpito-adoracion.webp"
-          alt=""
-          aria-hidden="true"
-          decoding="async" />
-        <div class="visual-scrim" aria-hidden="true"></div>
-
-        <div class="visual-inner">
-          <a routerLink="/" class="back-link-glass surface-glass">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+    <div class="auth-page">
+      <div class="auth-container">
+        <div class="auth-top-bar">
+          <a routerLink="/" class="auth-back-link">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
               <path d="M19 12H5m6 6-6-6 6-6" />
             </svg>
             <span>Volver al inicio</span>
           </a>
-
-          <div class="visual-copy">
-            <span class="visual-eyebrow">PORTAL DE MINISTERIOS</span>
-            <h2 class="visual-heading">
-              Sirviendo juntos
-              <em class="visual-accent">para la gloria de Dios</em>
-            </h2>
-            <p class="visual-text">
-              Plataforma interna de coordinación, recursos multimedia y gestión para líderes y servidores de la Iglesia
-              Bautista Soberano Señor.
-            </p>
-          </div>
         </div>
-      </aside>
 
-      <main class="auth-panel">
-        <div class="auth-topbar">
-          <a
-            routerLink="/"
-            class="back-link-mobile"
-            aria-label="Volver al inicio"
-            title="Volver al inicio">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" aria-hidden="true">
-              <path d="M19 12H5m6 6-6-6 6-6" />
-            </svg>
-          </a>
+        <main class="auth-card" [class.is-busy]="isBusy()" aria-labelledby="login-heading">
+          @if (isBusy()) {
+            <div class="auth-progress" role="progressbar" aria-label="Verificando credenciales">
+              <div class="auth-progress-bar"></div>
+            </div>
+          }
 
+          <div class="auth-grid">
+            <section class="auth-brand-col">
+              <a routerLink="/" class="brand-logo-link" aria-label="Ir al inicio de Iglesia Bautista Soberano Señor">
+                <img
+                  class="brand-logo"
+                  [src]="logoUrl()"
+                  alt="Iglesia Bautista Soberano Señor (IBSS)"
+                  width="48"
+                  height="56"
+                  decoding="async" />
+              </a>
+
+              <h1 id="login-heading" class="auth-title">Inicia sesión</h1>
+              <p class="auth-subtitle">Usa tu cuenta de Iglesia Bautista Soberano Señor</p>
+            </section>
+
+            <section class="auth-form-col">
+              <app-error-banner [message]="errorMessage()" />
+
+              <form [formGroup]="form" (ngSubmit)="submit()" class="auth-form" novalidate>
+                <div class="auth-fields">
+                  <div class="field-group">
+                    <div
+                      class="floating-field"
+                      [class.has-error]="form.controls.email.touched && form.controls.email.invalid">
+                      <input
+                        id="email"
+                        type="text"
+                        class="floating-input"
+                        formControlName="email"
+                        placeholder=" "
+                        autocomplete="username webauthn"
+                        [attr.aria-invalid]="form.controls.email.touched && form.controls.email.invalid"
+                        [attr.aria-describedby]="form.controls.email.touched && form.controls.email.invalid ? 'email-error' : null" />
+                      <label for="email" class="floating-label">Correo electrónico o usuario</label>
+                    </div>
+
+                    @if (form.controls.email.touched && form.controls.email.invalid) {
+                      <p id="email-error" class="field-error" role="alert">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                          <circle cx="12" cy="12" r="9" />
+                          <path d="M12 8v4m0 4h.01" />
+                        </svg>
+                        <span>Ingresa tu correo electrónico o nombre de usuario.</span>
+                      </p>
+                    }
+                  </div>
+
+                  <div class="field-group">
+                    <div
+                      class="floating-field"
+                      [class.has-error]="form.controls.password.touched && form.controls.password.invalid">
+                      <input
+                        id="password"
+                        [type]="showPassword() ? 'text' : 'password'"
+                        class="floating-input has-trailing-action"
+                        formControlName="password"
+                        placeholder=" "
+                        autocomplete="current-password"
+                        [attr.aria-invalid]="form.controls.password.touched && form.controls.password.invalid"
+                        [attr.aria-describedby]="form.controls.password.touched && form.controls.password.invalid ? 'password-error' : null" />
+                      <label for="password" class="floating-label">Contraseña</label>
+                      <button
+                        type="button"
+                        class="floating-eye-btn"
+                        (click)="toggleShowPassword()"
+                        [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+                        [attr.aria-pressed]="showPassword()">
+                        @if (showPassword()) {
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+                            <path d="m1 1 22 22" />
+                          </svg>
+                        } @else {
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z" />
+                            <circle cx="12" cy="12" r="3" />
+                          </svg>
+                        }
+                      </button>
+                    </div>
+
+                    @if (form.controls.password.touched && form.controls.password.invalid) {
+                      <p id="password-error" class="field-error" role="alert">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                          <circle cx="12" cy="12" r="9" />
+                          <path d="M12 8v4m0 4h.01" />
+                        </svg>
+                        <span>Ingresa tu contraseña para continuar.</span>
+                      </p>
+                    }
+                  </div>
+
+                  <div class="auth-meta-row">
+                    <a
+                      routerLink="/auth/forgot-password"
+                      [queryParams]="forgotPasswordQueryParams()"
+                      class="inline-link-btn">
+                      ¿Olvidaste tu contraseña?
+                    </a>
+                  </div>
+                </div>
+
+                <div class="auth-actions">
+                  @if (passkeySupported) {
+                    <button
+                      type="button"
+                      class="btn-text"
+                      [disabled]="isBusy()"
+                      (click)="loginWithPasskey()">
+                      @if (passkeySubmitting()) {
+                        <app-loader mode="inline" size="xs" tone="inherit" label="Verificando..." />
+                      } @else {
+                        Usar llave de acceso
+                      }
+                    </button>
+                  } @else {
+                    <a routerLink="/" class="btn-text">Volver al inicio</a>
+                  }
+
+                  <button type="submit" class="btn btn-primary auth-primary-btn" [disabled]="isBusy()">
+                    @if (submitting()) {
+                      <app-loader mode="inline" size="xs" tone="inherit" label="Ingresando..." />
+                    } @else {
+                      Iniciar sesión
+                    }
+                  </button>
+                </div>
+              </form>
+            </section>
+          </div>
+        </main>
+
+        <footer class="auth-footer">
           <button
             type="button"
-            class="icon-btn"
+            class="footer-theme-btn"
             (click)="themeService.toggle()"
-            [attr.aria-label]="themeService.theme() === 'light' ? 'Activar modo oscuro' : 'Activar modo claro'"
-            [attr.title]="themeService.theme() === 'light' ? 'Modo oscuro' : 'Modo claro'">
+            [attr.aria-label]="themeService.theme() === 'light' ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro'">
             @if (themeService.theme() === 'light') {
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true">
                 <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z" />
               </svg>
+              <span>Modo oscuro</span>
             } @else {
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true">
                 <circle cx="12" cy="12" r="4" />
                 <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41" />
               </svg>
+              <span>Modo claro</span>
             }
           </button>
-        </div>
 
-        <section class="auth-form-shell" aria-labelledby="login-heading">
-          <div class="auth-header">
-            <img
-              class="auth-logo"
-              src="/images/brand/logo.webp"
-              alt="Logo oficial Iglesia Bautista Soberano Señor (IBSS)"
-              width="58"
-              height="68"
-              decoding="async" />
-            <h1 id="login-heading" class="auth-title">Iniciar sesión</h1>
-            <p class="auth-subtitle">Accede a tus ministerios asignados en IBSS.</p>
-          </div>
-
-          <app-error-banner [message]="errorMessage()" />
-
-          <form [formGroup]="form" (ngSubmit)="submit()" class="form-stack" novalidate>
-            <div class="field">
-              <label for="email">Correo electrónico</label>
-              <input
-                id="email"
-                type="email"
-                class="auth-input"
-                formControlName="email"
-                placeholder="nombre@correo.com"
-                autocomplete="email webauthn" />
-              @if (form.controls.email.touched && form.controls.email.invalid) {
-                <span class="field-error" role="alert">Ingresa un correo electrónico válido.</span>
-              }
-            </div>
-
-            <div class="field">
-              <label for="password">Contraseña</label>
-              <div class="password-wrap">
-                <input
-                  id="password"
-                  [type]="showPassword() ? 'text' : 'password'"
-                  class="auth-input"
-                  formControlName="password"
-                  placeholder="Ingresa tu contraseña"
-                  autocomplete="current-password" />
-                <button
-                  type="button"
-                  class="password-toggle"
-                  (click)="showPassword.set(!showPassword())"
-                  [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
-                  [attr.aria-pressed]="showPassword()">
-                  @if (showPassword()) {
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-                      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
-                      <path d="m1 1 22 22" />
-                    </svg>
-                  } @else {
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z" />
-                      <circle cx="12" cy="12" r="3" />
-                    </svg>
-                  }
-                </button>
-              </div>
-              @if (form.controls.password.touched && form.controls.password.invalid) {
-                <span class="field-error" role="alert">Ingresa tu contraseña.</span>
-              }
-            </div>
-
-            <button
-              type="submit"
-              class="btn btn-primary auth-submit"
-              [disabled]="submitting() || passkeySubmitting()">
-              @if (submitting()) {
-                <app-loader mode="inline" size="xs" tone="inherit" label="Ingresando..." />
-              } @else {
-                Iniciar sesión
-              }
-            </button>
-          </form>
-
-          @if (passkeySupported) {
-            <div class="auth-divider" role="separator">
-              <span>o</span>
-            </div>
-
-            <button
-              type="button"
-              class="btn btn-secondary passkey-btn"
-              [disabled]="submitting() || passkeySubmitting()"
-              (click)="loginWithPasskey()">
-              @if (passkeySubmitting()) {
-                <app-loader mode="inline" size="xs" tone="inherit" label="Verificando biometría..." />
-              } @else {
-                <svg class="passkey-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-                  <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4" />
-                  <path d="M14 13.12c0 2.38 0 6.38-1 8.88" />
-                  <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02" />
-                  <path d="M2 12a10 10 0 0 1 18-6" />
-                  <path d="M2 16h.01" />
-                  <path d="M21.8 16c.2-2 .13-5.35 0-6" />
-                  <path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2" />
-                  <path d="M8.65 22c.21-.66.45-1.32.57-2" />
-                  <path d="M9 6.8a6 6 0 0 1 9 5.2v2" />
-                </svg>
-                <span>Ingresar con huella o llave de acceso</span>
-              }
-            </button>
-          }
-        </section>
-
-        <p class="auth-footer-note">Iglesia Bautista Soberano Señor · Acceso para servidores</p>
-      </main>
+          <nav class="footer-links" aria-label="Enlaces institucionales">
+            <a routerLink="/">Inicio</a>
+            <a routerLink="/sermones">Sermones</a>
+            <a routerLink="/envivo">En vivo</a>
+            <a routerLink="/visitanos">Visítanos</a>
+          </nav>
+        </footer>
+      </div>
     </div>
   `
 })
@@ -206,19 +222,39 @@ export class LoginPageComponent implements OnInit {
   protected readonly passkeySubmitting = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
 
+  protected readonly isBusy = computed(() => this.submitting() || this.passkeySubmitting());
+  protected readonly logoUrl = computed(() =>
+    this.themeService.theme() === 'dark' ? '/images/brand/logo-blanco.webp' : '/images/brand/logo.webp'
+  );
+
   protected readonly form = this.fb.nonNullable.group({
-    email: ['', [Validators.required, Validators.email]],
+    email: ['', [Validators.required]],
     password: ['', [Validators.required]]
   });
+
+  protected forgotPasswordQueryParams(): Record<string, string> | null {
+    const value = this.form.controls.email.value.trim();
+    return value.includes('@') ? { email: value } : null;
+  }
 
   ngOnInit(): void {
     this.destroyRef.onDestroy(() => this.abortConditionalUi());
     void this.startConditionalPasskeyUi();
   }
 
+  protected toggleShowPassword(): void {
+    this.showPassword.update((visible) => !visible);
+  }
+
   protected submit(): void {
-    if (this.submitting() || this.passkeySubmitting()) {
+    if (this.isBusy()) {
       return;
+    }
+
+    const emailControl = this.form.controls.email;
+    const trimmedEmail = emailControl.value.trim();
+    if (trimmedEmail !== emailControl.value) {
+      emailControl.setValue(trimmedEmail);
     }
 
     if (this.form.invalid) {
@@ -243,7 +279,7 @@ export class LoginPageComponent implements OnInit {
   }
 
   protected async loginWithPasskey(): Promise<void> {
-    if (this.submitting() || this.passkeySubmitting()) {
+    if (this.isBusy()) {
       return;
     }
 
@@ -252,14 +288,15 @@ export class LoginPageComponent implements OnInit {
     this.errorMessage.set(null);
 
     try {
-      const email = this.form.controls.email.valid ? this.form.controls.email.value : undefined;
+      const identifier = this.form.controls.email.value.trim();
+      const email = identifier.includes('@') ? identifier : undefined;
       await this.webAuthnService.loginWithPasskey({ email });
       this.passkeySubmitting.set(false);
       void this.router.navigate(['/communications']);
     } catch (error) {
       this.passkeySubmitting.set(false);
       this.errorMessage.set(
-        this.webAuthnService.extractErrorMessage(error, 'No se pudo iniciar sesión con biometría.')
+        this.webAuthnService.extractErrorMessage(error, 'No se pudo iniciar sesión con la llave de acceso.')
       );
     }
   }

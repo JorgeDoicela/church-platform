@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { buildCalendarIcsContent } from '../utils/live-helpers.util';
 
 interface NextRegularService {
   readonly label: string;
@@ -29,56 +28,49 @@ interface NextRegularService {
           <div class="billboard-kicker">
             <span class="kicker-tag">Transmisión en vivo</span>
             <span class="kicker-dot" aria-hidden="true">&middot;</span>
-            <span class="kicker-next">Próximo culto: {{ nextService().label }}</span>
+            <span class="kicker-next">{{ nextService().label }}</span>
           </div>
 
           <h1 id="offline-live-heading" class="billboard-title">
-            Acompáñanos en nuestro próximo culto en vivo
+            Próximo culto en vivo
           </h1>
 
           <p class="billboard-meta">
-            <strong class="meta-strong">Horarios regulares</strong>
-            <span aria-hidden="true">&middot;</span>
             <span>Domingos 8:00 AM y 11:00 AM</span>
             <span aria-hidden="true">&middot;</span>
             <span>Miércoles 7:30 PM</span>
-            <span class="meta-badge">YouTube · Facebook · TikTok</span>
           </p>
 
           <p class="billboard-summary">
-            Al iniciar el servicio, el reproductor aparecerá automáticamente aquí con señal simultánea en nuestras plataformas oficiales.
+            Al iniciar el servicio, el reproductor aparecerá automáticamente aquí con señal simultánea en YouTube, Facebook y TikTok.
           </p>
 
           <div class="billboard-actions">
-            <button type="button" class="btn stream-play-btn" (click)="downloadNextServiceIcs()">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="17" height="17" aria-hidden="true">
-                <rect x="3" y="5" width="18" height="16" rx="2.5" />
-                <path d="M16 3v4M8 3v4M3 10h18" />
-              </svg>
-              <span>Agregar al calendario</span>
-            </button>
+            <a class="btn stream-play-btn" routerLink="/sermones">
+              <span>Explorar sermones</span>
+            </a>
             <a class="btn btn-glass-dark stream-sec-btn" routerLink="/visitanos">
               <span>Planifica tu visita</span>
             </a>
           </div>
         </div>
 
-        <div class="countdown-panel" aria-label="Cuenta regresiva al próximo culto regular">
+        <div class="countdown-wrap" aria-label="Cuenta regresiva al próximo culto regular">
           <span class="countdown-label">Inicia en</span>
-          <div class="timer-grid">
-            <div class="timer-cell surface-glass-dark">
+          <div class="countdown-dock surface-glass-dark">
+            <div class="timer-cell">
               <span class="timer-num">{{ remaining().days }}</span>
               <span class="timer-unit">Días</span>
             </div>
-            <div class="timer-cell surface-glass-dark">
+            <div class="timer-cell">
               <span class="timer-num">{{ remaining().hours }}</span>
               <span class="timer-unit">Horas</span>
             </div>
-            <div class="timer-cell surface-glass-dark">
+            <div class="timer-cell">
               <span class="timer-num">{{ remaining().minutes }}</span>
               <span class="timer-unit">Min</span>
             </div>
-            <div class="timer-cell surface-glass-dark">
+            <div class="timer-cell">
               <span class="timer-num">{{ remaining().seconds }}</span>
               <span class="timer-unit">Seg</span>
             </div>
@@ -93,7 +85,7 @@ interface NextRegularService {
     .live-billboard {
       position: relative;
       width: 100%;
-      min-height: clamp(500px, 66vh, 660px);
+      min-height: clamp(520px, 68vh, 660px);
       background: var(--brand-navy);
       color: var(--brand-white);
       overflow: hidden;
@@ -107,98 +99,67 @@ interface NextRegularService {
 
     .billboard-scrim {
       background:
-        linear-gradient(90deg, rgba(var(--brand-navy-rgb), .92) 0%, rgba(var(--brand-navy-rgb), .64) 42%, rgba(var(--brand-navy-rgb), .18) 78%, transparent 100%),
-        linear-gradient(to top, rgba(var(--brand-navy-rgb), .96) 0%, rgba(var(--brand-navy-rgb), .52) 34%, transparent 68%),
-        linear-gradient(to bottom, rgba(var(--brand-navy-rgb), .38) 0%, transparent 22%);
+        linear-gradient(90deg, rgba(var(--brand-navy-rgb), .94) 0%, rgba(var(--brand-navy-rgb), .7) 40%, rgba(var(--brand-navy-rgb), .2) 76%, transparent 100%),
+        linear-gradient(to top, rgba(var(--brand-navy-rgb), .96) 0%, rgba(var(--brand-navy-rgb), .48) 36%, transparent 68%),
+        linear-gradient(to bottom, rgba(var(--brand-navy-rgb), .32) 0%, transparent 20%);
     }
 
     .billboard-content {
       position: relative;
       z-index: 1;
       width: 100%;
-      max-width: var(--public-container-max);
+      max-width: calc(1220px + 2 * var(--public-section-x));
       margin-inline: auto;
-      padding: clamp(5rem, 9vh, 7rem) var(--public-section-x) clamp(2.25rem, 4vw, 3.5rem);
+      padding: clamp(5rem, 9vh, 6.5rem) var(--public-section-x) clamp(3rem, 5vw, 4.25rem);
       display: grid;
-      grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr);
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
       align-items: end;
-      gap: clamp(1.75rem, 3.5vw, 3rem);
+      gap: clamp(2.5rem, 5vw, 4.5rem);
     }
 
-    .billboard-main { display: flex; flex-direction: column; gap: var(--space-3); max-width: 620px; }
+    .billboard-main { display: flex; flex-direction: column; gap: var(--space-4); max-width: 560px; }
 
-    .billboard-kicker {
-      display: flex;
-      align-items: center;
-      gap: var(--space-2);
-      flex-wrap: wrap;
-      font: 700 .74rem/1 var(--font-heading);
-      letter-spacing: .12em;
-      text-transform: uppercase;
-    }
+    .billboard-kicker { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; font: 700 .72rem/1 var(--font-heading); letter-spacing: .14em; text-transform: uppercase; }
     .kicker-tag { color: var(--brand-gold); }
-    .kicker-dot { color: rgba(255, 255, 255, .45); }
+    .kicker-dot { color: rgba(255, 255, 255, .42); }
     .kicker-next { color: var(--brand-sky); }
 
-    .billboard-title {
-      margin: 0;
-      font: 800 clamp(2rem, 4vw, 3.3rem)/1.07 var(--font-heading);
-      letter-spacing: -.03em;
-      text-shadow: 0 4px 24px rgba(0, 0, 0, .42);
-    }
+    .billboard-title { margin: 0; font: 800 clamp(2rem, 3.6vw, 3.05rem)/1.08 var(--font-heading); letter-spacing: -.028em; text-shadow: 0 4px 24px rgba(0, 0, 0, .4); }
 
-    .billboard-meta {
-      margin: 0;
-      display: flex;
-      align-items: center;
-      gap: var(--space-2);
-      flex-wrap: wrap;
-      font-size: .86rem;
-      color: rgba(255, 255, 255, .8);
-    }
-    .meta-strong { font-weight: 600; color: var(--brand-white); }
-    .meta-badge {
-      padding: .14rem .52rem;
-      border-radius: var(--radius-sm);
-      border: 1px solid rgba(255, 255, 255, .32);
-      font: 700 .66rem/1.2 var(--font-heading);
-      letter-spacing: .06em;
-      text-transform: uppercase;
-      color: var(--brand-white);
-    }
+    .billboard-meta { margin: 0; display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; font-size: .88rem; font-weight: 500; color: rgba(255, 255, 255, .86); }
 
-    .billboard-summary {
-      margin: var(--space-1) 0 0;
-      font-size: .98rem;
-      line-height: 1.65;
-      color: rgba(255, 255, 255, .82);
-      max-width: 54ch;
-    }
+    .billboard-summary { margin: 0; font-size: .96rem; line-height: 1.7; color: rgba(255, 255, 255, .78); max-width: 50ch; }
 
     .billboard-actions { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; padding-top: var(--space-2); }
-    .stream-play-btn { background: var(--brand-white); color: var(--brand-navy); padding: .78rem 1.65rem; font-size: .92rem; font-weight: 700; box-shadow: 0 10px 28px rgba(0, 0, 0, .36); transition: var(--transition-fast); }
+    .stream-play-btn { background: var(--brand-white); color: var(--brand-navy); padding: .82rem 1.75rem; font-size: .92rem; font-weight: 700; box-shadow: 0 12px 30px rgba(0, 0, 0, .35); transition: var(--transition-fast); }
     .stream-play-btn:hover { background: var(--brand-gold); transform: translateY(-1px); }
-    .stream-sec-btn { padding: .78rem 1.4rem; font-size: .9rem; }
+    .stream-sec-btn { padding: .82rem 1.45rem; font-size: .9rem; }
 
-    .countdown-panel { display: flex; flex-direction: column; gap: var(--space-2); justify-self: end; width: 100%; max-width: 420px; }
-    .countdown-label { font: 700 .68rem/1 var(--font-heading); letter-spacing: .12em; text-transform: uppercase; color: rgba(255, 255, 255, .66); }
-    .timer-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
+    .countdown-wrap { display: flex; flex-direction: column; gap: var(--space-3); justify-self: end; width: 100%; max-width: 420px; }
+    .countdown-label { font: 700 .68rem/1 var(--font-heading); letter-spacing: .14em; text-transform: uppercase; color: rgba(255, 255, 255, .68); }
+
+    .countdown-dock {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border-radius: var(--radius-lg);
+      padding: var(--space-4) var(--space-2);
+    }
 
     .timer-cell {
-      border-radius: var(--radius-md);
-      padding: var(--space-3) var(--space-2);
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 3px;
+      gap: 6px;
+      padding-inline: var(--space-2);
     }
+    .timer-cell + .timer-cell { border-left: 1px solid rgba(255, 255, 255, .14); }
 
-    .timer-num { font: 700 clamp(1.35rem, 2.2vw, 1.85rem)/1 var(--font-heading); color: var(--brand-white); font-variant-numeric: tabular-nums; }
-    .timer-unit { font: 700 .64rem/1 var(--font-heading); text-transform: uppercase; letter-spacing: .08em; color: var(--brand-gold); }
+    .timer-num { font: 700 clamp(1.45rem, 2.3vw, 1.95rem)/1 var(--font-heading); color: var(--brand-white); font-variant-numeric: tabular-nums; }
+    .timer-unit { font: 700 .64rem/1 var(--font-heading); text-transform: uppercase; letter-spacing: .1em; color: var(--brand-gold); }
 
     @media (max-width: 960px) {
-      .billboard-content { grid-template-columns: 1fr; padding-top: 6rem; }
-      .countdown-panel { justify-self: start; }
+      .billboard-content { grid-template-columns: 1fr; gap: var(--space-8); }
+      .countdown-wrap { justify-self: start; }
     }
 
     @media (max-width: 640px) {
@@ -228,26 +189,6 @@ export class LiveOfflineHeroComponent {
   constructor() {
     const timer = setInterval(() => this.nowMs.set(Date.now()), 1000);
     this.destroyRef.onDestroy(() => clearInterval(timer));
-  }
-
-  protected downloadNextServiceIcs(): void {
-    const next = this.nextService();
-    const ics = buildCalendarIcsContent({
-      id: `ibss-regular-${next.startUtc.getTime()}`,
-      title: `Culto en Vivo — ${next.label}`,
-      description: 'Transmisión en vivo de la Iglesia Bautista Soberano Señor.',
-      startUtcIso: next.startUtc.toISOString(),
-      durationMinutes: 90,
-      url: `${window.location.origin}/envivo`
-    });
-
-    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = 'proximo-culto-ibss.ics';
-    anchor.click();
-    URL.revokeObjectURL(url);
   }
 }
 

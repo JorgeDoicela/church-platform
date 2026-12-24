@@ -70,6 +70,17 @@ export const routes: Routes = [
           import('./features/sermons-admin/sermons-admin.routes').then((m) => m.SERMONS_ADMIN_ROUTES)
       },
       {
+        path: 'schedules',
+        canActivate: [
+          permissionGuard([
+            PERMISSIONS.schedules.catalogRead,
+            PERMISSIONS.schedules.catalogManage
+          ])
+        ],
+        loadChildren: () =>
+          import('./features/schedules-admin/schedules-admin.routes').then((m) => m.SCHEDULES_ADMIN_ROUTES)
+      },
+      {
         path: 'security',
         loadChildren: () =>
           import('./features/security/security.routes').then((m) => m.SECURITY_ROUTES)

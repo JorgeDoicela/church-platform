@@ -1,4 +1,5 @@
 using ChurchPlatform.Domain.Broadcasting;
+using ChurchPlatform.Domain.Schedules;
 using ChurchPlatform.Domain.Sermons;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -74,7 +75,9 @@ public sealed class DevelopmentCorpusSeeder(
                 logger.LogInformation("Updated featured development sermon to '{Title}' (Lucas 2:4-20).", featuredTitle);
             }
 
+            await NormalizeLegacySpeakersAsync(ministry.Id, cancellationToken);
             await SeedUpcomingLiveAndSermonAsync(ministry.Id, cancellationToken);
+            await SeedDefaultSchedulesAsync(ministry.Id, cancellationToken);
             return;
         }
 
@@ -139,7 +142,7 @@ public sealed class DevelopmentCorpusSeeder(
             ministryId: ministry.Id,
             title: "Un nuevo pacto y una mejor relación con Dios",
             summary: "Un recorrido por las promesas cumplidas en Cristo y la seguridad de acercarnos con confianza al trono de la gracia bajo el nuevo pacto.",
-            speakerName: "Equipo Pastoral",
+            speakerName: "Pastor Adrián Muñoz",
             speakerRole: "Pastor",
             preachedOn: new DateOnly(2026, 11, 29),
             scriptureReference: "Hebreos 8:1-13",
@@ -167,8 +170,8 @@ public sealed class DevelopmentCorpusSeeder(
             ministryId: ministry.Id,
             title: "Cristo, nuestro sumo sacerdote fiel",
             summary: "La suficiencia de la obra intercesora de Cristo según el orden de Melquisedec y cómo transforma nuestra vida diaria de adoración y servicio.",
-            speakerName: "Equipo Pastoral",
-            speakerRole: "Pastor",
+            speakerName: "Alex Rodrigo",
+            speakerRole: "Predicador",
             preachedOn: new DateOnly(2026, 11, 22),
             scriptureReference: "Hebreos 7:1-19",
             bibleBook: "Hebreos",
@@ -193,7 +196,7 @@ public sealed class DevelopmentCorpusSeeder(
             ministryId: ministry.Id,
             title: "Gracia redentora en la cruz",
             summary: "Reflexión sobre el evangelio, el perdón inmerecido y la esperanza viva que sustenta a toda la congregación desde el Calvario.",
-            speakerName: "Equipo Pastoral",
+            speakerName: "Pastor Adrián Muñoz",
             speakerRole: "Pastor",
             preachedOn: new DateOnly(2026, 11, 15),
             scriptureReference: "Lucas 23:33-43",
@@ -219,8 +222,8 @@ public sealed class DevelopmentCorpusSeeder(
             ministryId: ministry.Id,
             title: "Caminando en obediencia y amor genuino",
             summary: "Cómo el conocimiento verdadero de Cristo se refleja en guardar Sus mandamientos y amar concretamente a nuestros hermanos.",
-            speakerName: "Equipo Pastoral",
-            speakerRole: "Anciano",
+            speakerName: "Alex Rodrigo",
+            speakerRole: "Predicador",
             preachedOn: new DateOnly(2026, 12, 14),
             scriptureReference: "1 Juan 2:1-11",
             bibleBook: "1 Juan",
@@ -245,7 +248,7 @@ public sealed class DevelopmentCorpusSeeder(
             ministryId: ministry.Id,
             title: "La certeza de la fe en tiempos de prueba",
             summary: "Borrador de estudio expositivo sobre la fe bíblica como convicción firme en las promesas de Dios.",
-            speakerName: "Equipo Pastoral",
+            speakerName: "Pastor Adrián Muñoz",
             speakerRole: "Pastor",
             preachedOn: new DateOnly(2026, 12, 21),
             scriptureReference: "Hebreos 11:1-6",
@@ -273,6 +276,76 @@ public sealed class DevelopmentCorpusSeeder(
         logger.LogInformation("Development sermon corpus seeded (3 series, 6 sermons: 5 published, 1 draft).");
 
         await SeedUpcomingLiveAndSermonAsync(ministry.Id, cancellationToken);
+        await SeedDefaultSchedulesAsync(ministry.Id, cancellationToken);
+    }
+
+    private async Task NormalizeLegacySpeakersAsync(Guid ministryId, CancellationToken cancellationToken)
+    {
+        var legacySermons = await dbContext.Sermons
+            .Where(s => s.MinistryId == ministryId && s.SpeakerName == "Equipo Pastoral")
+            .ToListAsync(cancellationToken);
+
+        var alexSlugs = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "cristo-nuestro-sumo-sacerdote-fiel",
+            "caminando-en-obediencia-y-amor-genuino"
+        };
+
+        var changed = false;
+
+        foreach (var sermon in legacySermons)
+        {
+            var isAlex = alexSlugs.Contains(sermon.Slug);
+            sermon.UpdateDetails(
+                sermon.Title,
+                sermon.Summary,
+                isAlex ? "Alex Rodrigo" : "Pastor Adrián Muñoz",
+                isAlex ? "Predicador" : "Pastor",
+                sermon.PreachedOn,
+                sermon.ScriptureReference,
+                sermon.BibleBook,
+                sermon.VideoUrl,
+                sermon.AudioUrl,
+                sermon.ThumbnailUrl,
+                sermon.StudyGuideUrl,
+                sermon.KeyQuote,
+                sermon.NotesMarkdown,
+                sermon.TagsJson,
+                sermon.DurationSeconds,
+                sermon.SeriesId,
+                sermon.LiveBroadcastId);
+            changed = true;
+        }
+
+        var legacyBroadcasts = await dbContext.LiveBroadcasts
+            .Where(b => b.MinistryId == ministryId && b.SpeakerName == "Equipo Pastoral")
+            .ToListAsync(cancellationToken);
+
+        foreach (var broadcast in legacyBroadcasts)
+        {
+            broadcast.UpdateDetails(
+                broadcast.Title,
+                broadcast.Description,
+                "Pastor Adrián Muñoz",
+                broadcast.SeriesName,
+                broadcast.ScriptureReference,
+                broadcast.SermonNotesMarkdown,
+                broadcast.ThumbnailUrl,
+                broadcast.ScheduledStartUtc,
+                broadcast.PrayerRequestsEnabled,
+                broadcast.IsFeatured,
+                broadcast.MediaProjectId);
+            changed = true;
+        }
+
+        if (changed)
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+            logger.LogInformation(
+                "Normalized legacy 'Equipo Pastoral' speakers in development corpus ({Sermons} sermons, {Broadcasts} broadcasts).",
+                legacySermons.Count,
+                legacyBroadcasts.Count);
+        }
     }
 
     private async Task SeedUpcomingLiveAndSermonAsync(Guid ministryId, CancellationToken cancellationToken)
@@ -376,6 +449,140 @@ public sealed class DevelopmentCorpusSeeder(
         {
             await dbContext.SaveChangesAsync(cancellationToken);
         }
+    }
+
+    private async Task SeedDefaultSchedulesAsync(Guid ministryId, CancellationToken cancellationToken)
+    {
+        if (await dbContext.ServiceSchedules.AnyAsync(cancellationToken))
+        {
+            return;
+        }
+
+        ServiceSchedule[] defaults =
+        [
+            ServiceSchedule.Create(
+                ministryId: ministryId,
+                title: "Servicio Dominical — Primer Servicio",
+                badge: "Primer servicio",
+                description: "Adoración congregacional, lectura de las Escrituras y predicación bíblica expositiva en un ambiente familiar.",
+                dayOfWeek: DayOfWeek.Sunday,
+                startTime: new TimeOnly(8, 0),
+                endTime: new TimeOnly(10, 0),
+                durationMinutes: 120,
+                modality: ScheduleModality.InPerson,
+                location: "Auditorio Principal · IBSS",
+                meetingUrl: null,
+                audienceNote: "Todos bienvenidos · 2 servicios dominicales",
+                isActive: true,
+                showInHeroSummary: true,
+                displayOrder: 1),
+
+            ServiceSchedule.Create(
+                ministryId: ministryId,
+                title: "Servicio Dominical — Segundo Servicio",
+                badge: "Segundo servicio",
+                description: "Misma enseñanza expositiva y tiempo de comunión para quienes prefieren asistir en el horario de media mañana.",
+                dayOfWeek: DayOfWeek.Sunday,
+                startTime: new TimeOnly(11, 0),
+                endTime: new TimeOnly(13, 0),
+                durationMinutes: 120,
+                modality: ScheduleModality.InPerson,
+                location: "Auditorio Principal · IBSS",
+                meetingUrl: null,
+                audienceNote: "Todos bienvenidos · Ideal para familias y visitantes",
+                isActive: true,
+                showInHeroSummary: true,
+                displayOrder: 2),
+
+            ServiceSchedule.Create(
+                ministryId: ministryId,
+                title: "Oración",
+                badge: "Oración",
+                description: "Tiempo semanal de oración congregacional en línea para interceder juntos por la iglesia y las familias.",
+                dayOfWeek: DayOfWeek.Monday,
+                startTime: new TimeOnly(20, 0),
+                endTime: null,
+                durationMinutes: 60,
+                modality: ScheduleModality.Online,
+                location: "Por Zoom",
+                meetingUrl: null,
+                audienceNote: "Reunión virtual por Zoom · Todos bienvenidos",
+                isActive: true,
+                showInHeroSummary: false,
+                displayOrder: 3),
+
+            ServiceSchedule.Create(
+                ministryId: ministryId,
+                title: "Oración",
+                badge: "Oración",
+                description: "Reunión presencial de mitad de semana para orar en comunidad y meditar juntos en la Palabra.",
+                dayOfWeek: DayOfWeek.Wednesday,
+                startTime: new TimeOnly(18, 30),
+                endTime: null,
+                durationMinutes: 90,
+                modality: ScheduleModality.InPerson,
+                location: "Templo Principal · IBSS",
+                meetingUrl: null,
+                audienceNote: "Presencial · Entrada libre sin registro previo",
+                isActive: true,
+                showInHeroSummary: true,
+                displayOrder: 4),
+
+            ServiceSchedule.Create(
+                ministryId: ministryId,
+                title: "Reunión de Mujeres",
+                badge: "Mujeres",
+                description: "Espacio semanal de enseñanza bíblica, comunión y oración diseñado para las mujeres de la iglesia.",
+                dayOfWeek: DayOfWeek.Friday,
+                startTime: new TimeOnly(18, 30),
+                endTime: null,
+                durationMinutes: 90,
+                modality: ScheduleModality.Online,
+                location: "Por Zoom",
+                meetingUrl: null,
+                audienceNote: "Por Zoom · Abierto a mujeres de la congregación e invitadas",
+                isActive: true,
+                showInHeroSummary: false,
+                displayOrder: 5),
+
+            ServiceSchedule.Create(
+                ministryId: ministryId,
+                title: "Reunión de Varones",
+                badge: "Varones",
+                description: "Encuentro presencial de formación bíblica, oración y edificación mutua para los varones de la iglesia.",
+                dayOfWeek: DayOfWeek.Friday,
+                startTime: new TimeOnly(19, 0),
+                endTime: null,
+                durationMinutes: 90,
+                modality: ScheduleModality.InPerson,
+                location: "Templo Principal · IBSS",
+                meetingUrl: null,
+                audienceNote: "Presencial · Varones de la congregación e invitados",
+                isActive: true,
+                showInHeroSummary: false,
+                displayOrder: 6),
+
+            ServiceSchedule.Create(
+                ministryId: ministryId,
+                title: "Reunión de Jóvenes",
+                badge: "Jóvenes",
+                description: "Encuentro semanal de adoración, estudio bíblico relevante y comunión cristiana para jóvenes.",
+                dayOfWeek: DayOfWeek.Saturday,
+                startTime: new TimeOnly(15, 0),
+                endTime: null,
+                durationMinutes: 120,
+                modality: ScheduleModality.InPerson,
+                location: "Templo Principal · IBSS",
+                meetingUrl: null,
+                audienceNote: "Presencial · Todos los jóvenes son bienvenidos",
+                isActive: true,
+                showInHeroSummary: false,
+                displayOrder: 7)
+        ];
+
+        await dbContext.ServiceSchedules.AddRangeAsync(defaults, cancellationToken);
+        await dbContext.SaveChangesAsync(cancellationToken);
+        logger.LogInformation("Default church service schedules seeded ({Count} weekly meetings).", defaults.Length);
     }
 
     private SermonSeries GetOrCreateSeries(

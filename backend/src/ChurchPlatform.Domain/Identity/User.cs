@@ -9,6 +9,7 @@ public sealed class User : AuditableEntity
     private User() { }
 
     public string Email { get; private set; } = string.Empty;
+    public string Username { get; private set; } = string.Empty;
     public string FullName { get; private set; } = string.Empty;
     public string PasswordHash { get; private set; } = string.Empty;
     public bool IsActive { get; private set; } = true;
@@ -16,7 +17,12 @@ public sealed class User : AuditableEntity
 
     public IReadOnlyCollection<UserMinistryRole> MinistryRoles => _ministryRoles.AsReadOnly();
 
-    public static User Create(string email, string fullName, string passwordHash, bool isSuperAdmin = false)
+    public static User Create(
+        string email,
+        string fullName,
+        string passwordHash,
+        bool isSuperAdmin = false,
+        string? username = null)
     {
         if (string.IsNullOrWhiteSpace(email))
         {
@@ -33,14 +39,32 @@ public sealed class User : AuditableEntity
             throw new DomainException("User.InvalidPasswordHash", "El hash de contraseña es obligatorio.");
         }
 
+        var normalizedEmail = email.Trim().ToLowerInvariant();
+        var normalizedUsername = NormalizeUsername(username, normalizedEmail);
+
         return new User
         {
-            Email = email.Trim().ToLowerInvariant(),
+            Email = normalizedEmail,
+            Username = normalizedUsername,
             FullName = fullName.Trim(),
             PasswordHash = passwordHash,
             IsActive = true,
             IsSuperAdmin = isSuperAdmin
         };
+    }
+
+    private static string NormalizeUsername(string? username, string normalizedEmail)
+    {
+        var candidate = string.IsNullOrWhiteSpace(username)
+            ? normalizedEmail.Split('@', 2)[0]
+            : username.Trim().ToLowerInvariant();
+
+        if (string.IsNullOrWhiteSpace(candidate) || candidate.Contains('@'))
+        {
+            throw new DomainException("User.InvalidUsername", "El nombre de usuario no es válido.");
+        }
+
+        return candidate.Length > 100 ? candidate[..100] : candidate;
     }
 
     public void AssignRole(Guid roleId, Guid? ministryId)
@@ -51,6 +75,16 @@ public sealed class User : AuditableEntity
         }
 
         _ministryRoles.Add(new UserMinistryRole(Id, roleId, ministryId));
+    }
+
+    public void UpdatePasswordHash(string passwordHash)
+    {
+        if (string.IsNullOrWhiteSpace(passwordHash))
+        {
+            throw new DomainException("User.InvalidPasswordHash", "El hash de contraseña es obligatorio.");
+        }
+
+        PasswordHash = passwordHash;
     }
 
     public void Deactivate() => IsActive = false;

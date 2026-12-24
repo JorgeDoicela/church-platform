@@ -39,7 +39,8 @@ type MapViewMode = 'google' | '3d';
             <app-visit-map-3d
               class="map-3d-view"
               [theme]="theme()"
-              [label]="content().churchFullName" />
+              [label]="content().churchFullName"
+              overlayLayout="hub" />
           } @placeholder {
             <div class="map-placeholder" aria-hidden="true"></div>
           }
@@ -198,6 +199,15 @@ type MapViewMode = 'google' | '3d';
       gap: 3px;
       font-size: 0.84rem;
       color: var(--text-secondary);
+      min-width: 0;
+      flex: 1;
+    }
+
+    .pin-copy strong,
+    .pin-copy span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .pin-copy strong {

@@ -9,9 +9,9 @@ export const SOUTH_QUITO_BOUNDS: [[number, number], [number, number]] = [
 
 export const INITIAL_MAP_CAMERA = {
   center: TEMPLE_COORDS,
-  zoom: 16.7,
-  pitch: 58,
-  bearing: -20
+  zoom: 15.9,
+  pitch: 56,
+  bearing: -18
 } as const;
 
 export const OPENFREEMAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/positron';
@@ -52,6 +52,8 @@ export interface MapThemePalette {
   readonly templeBody: string;
   readonly templePortico: string;
   readonly templeRoof: string;
+  readonly routeLine: string;
+  readonly routeCasing: string;
 }
 
 export function getMapThemePalette(mode: 'light' | 'dark'): MapThemePalette {
@@ -72,7 +74,9 @@ export function getMapThemePalette(mode: 'light' | 'dark'): MapThemePalette {
       templePlinth: '#233557',
       templeBody: '#2f4978',
       templePortico: '#3a598f',
-      templeRoof: '#73c6f0'
+      templeRoof: '#73c6f0',
+      routeLine: '#73c6f0',
+      routeCasing: '#071a3f'
     };
   }
 
@@ -92,11 +96,13 @@ export function getMapThemePalette(mode: 'light' | 'dark'): MapThemePalette {
     templePlinth: '#ded4c6',
     templeBody: '#f7f1e8',
     templePortico: '#ebe3d6',
-    templeRoof: '#d9b158'
+    templeRoof: '#d9b158',
+    routeLine: '#071a3f',
+    routeCasing: '#d9b158'
   };
 }
 
-function createRotatedRect(
+export function createRotatedRect(
   centerLng: number,
   centerLat: number,
   halfWidthM: number,

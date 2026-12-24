@@ -16,126 +16,35 @@ import type { Map as MapLibreMap, Marker as MapLibreMarker } from 'maplibre-gl';
 import { LoaderComponent } from '../loader/loader.component';
 import {
   INITIAL_MAP_CAMERA,
-  NOISY_MAP_LAYERS,
   OPENFREEMAP_STYLE_URL,
   OVERTURE_BUILDINGS_HTTP_URL,
-  OVERTURE_BUILDINGS_PMTILES_URL,
   SOUTH_QUITO_BOUNDS,
-  TEMPLE_COORDS,
-  buildTempleGeoJson,
-  getMapThemePalette
+  TEMPLE_COORDS
 } from './visit-map-3d.config';
+import { MapLandmark, SECTOR_LANDMARKS } from './visit-map-3d.landmarks';
+import {
+  Map3dOverlayLayout,
+  VisitMap3dLandmarksPanelComponent
+} from './visit-map-3d-landmarks-panel.component';
+import {
+  applyMap3dThemePalette,
+  setupMap3dLayers,
+  updateLandmarkRouteLayer
+} from './visit-map-3d-layers.util';
+import {
+  createLandmarkMarkerElement,
+  createTempleMarkerElement,
+  syncLandmarkMarkerStates
+} from './visit-map-3d-markers.util';
 
 let pmtilesProtocolRegistered = false;
 
 @Component({
   selector: 'app-visit-map-3d',
   standalone: true,
-  imports: [LoaderComponent],
+  imports: [LoaderComponent, VisitMap3dLandmarksPanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: [`
-    :host {
-      display: block;
-      position: relative;
-      width: 100%;
-      height: 100%;
-    }
-
-    .map3d-canvas {
-      width: 100%;
-      height: 100%;
-      min-height: 540px;
-      position: relative;
-    }
-
-    .map3d-canvas :where(.maplibregl-canvas-container, .maplibregl-canvas) {
-      width: 100%;
-      height: 100%;
-      outline: none;
-    }
-
-    .map3d-canvas .maplibregl-ctrl-attrib {
-      font-size: 0.68rem;
-      padding: 2px 8px;
-      border-radius: var(--radius-pill);
-      background: var(--glass-surface-bg);
-      color: var(--text-secondary);
-      margin: 0 var(--space-3) var(--space-3) 0;
-    }
-
-    .map3d-canvas .maplibregl-ctrl-attrib a {
-      color: inherit;
-    }
-
-    .map3d-loading,
-    .map3d-error {
-      position: absolute;
-      inset: 0;
-      z-index: 3;
-      display: grid;
-      place-items: center;
-      background: var(--surface-canvas);
-      padding: var(--space-6);
-      text-align: center;
-    }
-
-    .map3d-error p {
-      margin: 0;
-      color: var(--text-secondary);
-      font-size: 0.9rem;
-    }
-
-    .map3d-controls {
-      position: absolute;
-      right: var(--space-4);
-      bottom: var(--space-8);
-      z-index: 4;
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-2);
-    }
-
-    .map3d-ctrl-btn {
-      width: 40px;
-      height: 40px;
-      border-radius: var(--radius-pill);
-      border: 1px solid var(--border-subtle);
-      background: var(--glass-surface-bg);
-      backdrop-filter: blur(var(--glass-surface-blur));
-      -webkit-backdrop-filter: blur(var(--glass-surface-blur));
-      color: var(--text-primary);
-      box-shadow: var(--shadow-sm);
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-      font-family: var(--font-heading);
-      font-size: 0.72rem;
-      font-weight: 700;
-      transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
-    }
-
-    .map3d-ctrl-btn:hover {
-      background: var(--surface-card);
-      border-color: var(--accent-primary);
-      color: var(--accent-primary);
-    }
-
-    .map3d-ctrl-btn svg {
-      width: 17px;
-      height: 17px;
-    }
-
-    @media (max-width: 640px) {
-      .map3d-canvas {
-        min-height: 500px;
-      }
-
-      .map3d-controls {
-        right: var(--space-3);
-        bottom: var(--space-6);
-      }
-    }
-  `],
+  styleUrl: './visit-map-3d.component.scss',
   template: `
     <div #mapContainer class="map3d-canvas" role="region" aria-label="Mapa 3D interactivo del sector Guamaní"></div>
 
@@ -152,7 +61,17 @@ let pmtilesProtocolRegistered = false;
     }
 
     @if (!loading() && !loadError()) {
-      <div class="map3d-controls" aria-label="Controles del mapa 3D">
+      <app-visit-map-3d-landmarks-panel
+        [landmarks]="landmarks"
+        [selectedLandmark]="selectedLandmark()"
+        [drawerOpen]="drawerOpen()"
+        [overlayLayout]="overlayLayout()"
+        (landmarkSelected)="selectLandmark($event)"
+        (clearSelection)="clearSelectedLandmark()"
+        (toggleDrawer)="toggleDrawer()"
+        (recenterTemple)="recenter()" />
+
+      <div class="map3d-controls" [class.is-hub]="overlayLayout() === 'hub'" aria-label="Controles del mapa 3D">
         <button type="button" class="map3d-ctrl-btn" title="Acercar" aria-label="Acercar mapa" (click)="zoomIn()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path d="M12 5v14M5 12h14" />
@@ -192,13 +111,19 @@ export class VisitMap3dComponent implements AfterViewInit, OnDestroy {
 
   readonly theme = input<'light' | 'dark'>('light');
   readonly label = input('Iglesia Bautista Soberano Señor');
+  readonly overlayLayout = input<Map3dOverlayLayout>('landing');
 
+  protected readonly landmarks = SECTOR_LANDMARKS;
   protected readonly loading = signal(true);
   protected readonly loadError = signal<string | null>(null);
   protected readonly is3D = signal(true);
+  protected readonly selectedLandmark = signal<MapLandmark | null>(null);
+  protected readonly drawerOpen = signal(false);
 
   private map: MapLibreMap | null = null;
-  private marker: MapLibreMarker | null = null;
+  private templeMarker: MapLibreMarker | null = null;
+  private readonly landmarkMarkers: MapLibreMarker[] = [];
+  private readonly landmarkElements = new Map<string, HTMLButtonElement>();
   private styleReady = false;
   private destroyed = false;
 
@@ -206,7 +131,15 @@ export class VisitMap3dComponent implements AfterViewInit, OnDestroy {
     effect(() => {
       const currentTheme = this.theme();
       if (this.map && this.styleReady) {
-        this.applyThemePalette(this.map, currentTheme);
+        applyMap3dThemePalette(this.map, currentTheme);
+      }
+    });
+
+    effect(() => {
+      const active = this.selectedLandmark();
+      syncLandmarkMarkerStates(this.landmarkElements, active?.id ?? null);
+      if (this.map && this.styleReady) {
+        updateLandmarkRouteLayer(this.map, active);
       }
     });
   }
@@ -271,10 +204,10 @@ export class VisitMap3dComponent implements AfterViewInit, OnDestroy {
         if (this.destroyed) {
           return;
         }
-        this.setup3DLayers(map);
+        setupMap3dLayers(map);
         this.styleReady = true;
-        this.applyThemePalette(map, this.theme());
-        this.mountTempleMarker(maplibregl, map);
+        applyMap3dThemePalette(map, this.theme());
+        this.mountMarkers(maplibregl, map);
         this.loading.set(false);
       });
 
@@ -292,8 +225,13 @@ export class VisitMap3dComponent implements AfterViewInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.destroyed = true;
-    this.marker?.remove();
-    this.marker = null;
+    this.templeMarker?.remove();
+    this.templeMarker = null;
+    for (const marker of this.landmarkMarkers) {
+      marker.remove();
+    }
+    this.landmarkMarkers.length = 0;
+    this.landmarkElements.clear();
     this.map?.remove();
     this.map = null;
   }
@@ -320,6 +258,7 @@ export class VisitMap3dComponent implements AfterViewInit, OnDestroy {
   }
 
   protected recenter(): void {
+    this.selectedLandmark.set(null);
     this.is3D.set(true);
     this.map?.flyTo({
       center: INITIAL_MAP_CAMERA.center,
@@ -330,203 +269,61 @@ export class VisitMap3dComponent implements AfterViewInit, OnDestroy {
     });
   }
 
-  private setup3DLayers(map: MapLibreMap): void {
-    for (const layerId of NOISY_MAP_LAYERS) {
-      if (map.getLayer(layerId)) {
-        map.removeLayer(layerId);
+  protected selectLandmark(landmark: MapLandmark): void {
+    this.selectedLandmark.set(landmark);
+    this.drawerOpen.set(false);
+
+    if (!this.map) {
+      return;
+    }
+
+    const minLng = Math.min(TEMPLE_COORDS[0], landmark.coords[0]);
+    const maxLng = Math.max(TEMPLE_COORDS[0], landmark.coords[0]);
+    const minLat = Math.min(TEMPLE_COORDS[1], landmark.coords[1]);
+    const maxLat = Math.max(TEMPLE_COORDS[1], landmark.coords[1]);
+
+    this.map.fitBounds(
+      [
+        [minLng, minLat],
+        [maxLng, maxLat]
+      ],
+      {
+        padding: { top: 110, right: 90, bottom: 130, left: 90 },
+        pitch: this.is3D() ? 50 : 0,
+        bearing: this.is3D() ? INITIAL_MAP_CAMERA.bearing : 0,
+        maxZoom: 16.5,
+        duration: 750
       }
-    }
-
-    const layers = map.getStyle().layers ?? [];
-    const firstSymbolLayer = layers.find((layer) => layer.type === 'symbol')?.id;
-
-    if (!map.getSource('overture-buildings')) {
-      map.addSource('overture-buildings', {
-        type: 'vector',
-        url: OVERTURE_BUILDINGS_PMTILES_URL,
-        attribution: '© Overture Maps Foundation'
-      });
-
-      map.addLayer(
-        {
-          id: 'ibss-buildings-3d',
-          source: 'overture-buildings',
-          'source-layer': 'building',
-          type: 'fill-extrusion',
-          minzoom: 14,
-          paint: {
-            'fill-extrusion-color': '#f6e5da',
-            'fill-extrusion-height': [
-              'min',
-              ['coalesce', ['get', 'height'], ['*', ['coalesce', ['get', 'num_floors'], 2], 2.8], 5.8],
-              22
-            ],
-            'fill-extrusion-base': ['coalesce', ['get', 'min_height'], 0],
-            'fill-extrusion-opacity': 0.94,
-            'fill-extrusion-vertical-gradient': false
-          }
-        },
-        firstSymbolLayer
-      );
-    }
-
-    if (!map.getSource('ibss-temple-point')) {
-      map.addSource('ibss-temple-point', {
-        type: 'geojson',
-        data: { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: TEMPLE_COORDS } }
-      });
-
-      map.addLayer(
-        {
-          id: 'ibss-temple-halo',
-          type: 'circle',
-          source: 'ibss-temple-point',
-          paint: {
-            'circle-radius': ['interpolate', ['linear'], ['zoom'], 14, 18, 17, 46, 19, 72],
-            'circle-color': '#d9b158',
-            'circle-opacity': 0.22,
-            'circle-blur': 0.65,
-            'circle-pitch-alignment': 'map'
-          }
-        },
-        'ibss-buildings-3d'
-      );
-    }
-
-    if (!map.getSource('ibss-temple-source')) {
-      map.addSource('ibss-temple-source', {
-        type: 'geojson',
-        data: buildTempleGeoJson()
-      });
-
-      map.addLayer(
-        {
-          id: 'ibss-temple-3d',
-          type: 'fill-extrusion',
-          source: 'ibss-temple-source',
-          paint: {
-            'fill-extrusion-color': '#d9b158',
-            'fill-extrusion-height': ['get', 'height'],
-            'fill-extrusion-base': ['get', 'base'],
-            'fill-extrusion-opacity': 0.99,
-            'fill-extrusion-vertical-gradient': false
-          }
-        },
-        firstSymbolLayer
-      );
-    }
+    );
   }
 
-  private applyThemePalette(map: MapLibreMap, mode: 'light' | 'dark'): void {
-    const palette = getMapThemePalette(mode);
-
-    map.setLight({
-      anchor: 'viewport',
-      color: palette.lightColor,
-      intensity: palette.lightIntensity,
-      position: [1.35, 200, 42]
-    });
-
-    map.setSky({
-      'sky-color': palette.background,
-      'horizon-color': palette.background,
-      'fog-color': palette.background,
-      'fog-ground-blend': 0.52,
-      'horizon-fog-blend': 0.85,
-      'sky-horizon-blend': 0.85
-    });
-
-    for (const layer of map.getStyle().layers ?? []) {
-      const id = layer.id.toLowerCase();
-      try {
-        if (layer.type === 'background') {
-          map.setPaintProperty(layer.id, 'background-color', palette.background);
-        } else if (layer.type === 'fill') {
-          if (id.includes('park') || id.includes('grass') || id.includes('green') || id.includes('wood') || id.includes('landcover')) {
-            map.setPaintProperty(layer.id, 'fill-color', palette.park);
-          } else if (id.includes('water') || id.includes('river')) {
-            map.setPaintProperty(layer.id, 'fill-color', palette.water);
-          } else if (id.includes('building')) {
-            map.setPaintProperty(layer.id, 'fill-opacity', 0);
-          }
-        } else if (layer.type === 'line') {
-          if (id.includes('motorway') || id.includes('trunk') || id.includes('primary') || id.includes('secondary')) {
-            map.setPaintProperty(layer.id, 'line-color', palette.majorRoad);
-          } else if (id.includes('road') || id.includes('highway') || id.includes('street') || id.includes('minor') || id.includes('service')) {
-            map.setPaintProperty(layer.id, 'line-color', palette.minorRoad);
-          } else if (id.includes('water') || id.includes('river')) {
-            map.setPaintProperty(layer.id, 'line-color', palette.water);
-          }
-        } else if (layer.type === 'symbol') {
-          map.setPaintProperty(layer.id, 'text-color', palette.label);
-          map.setPaintProperty(layer.id, 'text-halo-color', palette.labelHalo);
-          map.setPaintProperty(layer.id, 'text-halo-width', 1.8);
-          if (id.includes('minor') || id.includes('service')) {
-            map.setLayerZoomRange(layer.id, 17, 24);
-          }
-        }
-      } catch {
-        // Ignore layers whose spec does not support a property
-      }
-    }
-
-    if (map.getLayer('ibss-buildings-3d')) {
-      map.setPaintProperty('ibss-buildings-3d', 'fill-extrusion-color', palette.building);
-    }
-
-    if (map.getLayer('ibss-temple-halo')) {
-      map.setPaintProperty('ibss-temple-halo', 'circle-color', palette.haloColor);
-      map.setPaintProperty('ibss-temple-halo', 'circle-opacity', palette.haloOpacity);
-    }
-
-    if (map.getLayer('ibss-temple-3d')) {
-      map.setPaintProperty('ibss-temple-3d', 'fill-extrusion-color', [
-        'match',
-        ['get', 'part'],
-        'plinth', palette.templePlinth,
-        'body', palette.templeBody,
-        'portico', palette.templePortico,
-        'roof', palette.templeRoof,
-        palette.templeRoof
-      ]);
-    }
+  protected clearSelectedLandmark(): void {
+    this.selectedLandmark.set(null);
   }
 
-  private mountTempleMarker(maplibregl: typeof import('maplibre-gl'), map: MapLibreMap): void {
-    const el = document.createElement('div');
-    el.style.cssText = 'display:flex;flex-direction:column;align-items:center;pointer-events:auto;cursor:pointer';
+  protected toggleDrawer(): void {
+    this.drawerOpen.update((open) => !open);
+  }
 
-    const pill = document.createElement('div');
-    pill.style.cssText = [
-      'display:inline-flex', 'align-items:center', 'gap:8px', 'padding:9px 15px',
-      'border-radius:14px', 'background:var(--surface-card)', 'color:var(--text-primary)',
-      'border:1px solid var(--border-subtle)', 'box-shadow:0 12px 28px rgba(4,15,38,0.2)',
-      'font-family:var(--font-heading)', 'font-size:12px', 'font-weight:700', 'white-space:nowrap'
-    ].join(';');
-
-    const logo = document.createElement('img');
-    logo.src = '/images/brand/logo.webp';
-    logo.alt = 'IBSS';
-    logo.width = 20;
-    logo.height = 24;
-    logo.style.cssText = 'height:22px;width:auto;object-fit:contain;display:block;';
-
-    const text = document.createElement('span');
-    text.textContent = this.label();
-
-    const tip = document.createElement('div');
-    tip.style.cssText = [
-      'width:12px', 'height:12px', 'background:var(--surface-card)',
-      'border-right:1px solid var(--border-subtle)', 'border-bottom:1px solid var(--border-subtle)',
-      'transform:rotate(45deg)', 'margin-top:-7px'
-    ].join(';');
-
-    pill.append(logo, text);
-    el.append(pill, tip);
-    el.addEventListener('click', () => this.recenter());
-
-    this.marker = new maplibregl.Marker({ element: el, anchor: 'bottom', offset: [0, -28] })
+  private mountMarkers(maplibregl: typeof import('maplibre-gl'), map: MapLibreMap): void {
+    const templeEl = createTempleMarkerElement(this.label(), () => this.recenter());
+    this.templeMarker = new maplibregl.Marker({ element: templeEl, anchor: 'bottom', offset: [0, -28] })
       .setLngLat(TEMPLE_COORDS)
       .addTo(map);
+
+    for (const landmark of this.landmarks) {
+      const el = createLandmarkMarkerElement(landmark, (item) => this.selectLandmark(item));
+      this.landmarkElements.set(landmark.id, el);
+      const marker = new maplibregl.Marker({
+        element: el,
+        anchor: 'bottom',
+        offset: [0, landmark.markerOffsetY]
+      })
+        .setLngLat([landmark.coords[0], landmark.coords[1]])
+        .addTo(map);
+      this.landmarkMarkers.push(marker);
+    }
+
+    syncLandmarkMarkerStates(this.landmarkElements, this.selectedLandmark()?.id ?? null);
   }
 }

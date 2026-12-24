@@ -2,6 +2,7 @@ using System.Text;
 using ChurchPlatform.Application.Common.Interfaces;
 using ChurchPlatform.Infrastructure.Auth;
 using ChurchPlatform.Infrastructure.Broadcasting;
+using ChurchPlatform.Infrastructure.Email;
 using ChurchPlatform.Infrastructure.Media;
 using ChurchPlatform.Infrastructure.Persistence;
 using ChurchPlatform.Infrastructure.Persistence.Repositories;
@@ -44,6 +45,7 @@ public static class DependencyInjection
 
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IPasskeyRepository, PasskeyRepository>();
+        services.AddScoped<IPasswordResetTokenRepository, PasswordResetTokenRepository>();
         services.AddScoped<IMinistryRepository, MinistryRepository>();
         services.AddScoped<IMediaProjectRepository, MediaProjectRepository>();
         services.AddScoped<IMediaAssetRepository, MediaAssetRepository>();
@@ -54,6 +56,7 @@ public static class DependencyInjection
         services.AddScoped<IBroadcastPrayerRepository, BroadcastPrayerRepository>();
         services.AddScoped<ISermonRepository, SermonRepository>();
         services.AddScoped<ISermonSeriesRepository, SermonSeriesRepository>();
+        services.AddScoped<IServiceScheduleRepository, ServiceScheduleRepository>();
         services.AddScoped<ISermonVideoMetadataProvider, SermonVideoMetadataProvider>();
         services.AddScoped<ILivePlatformMetadataProvider, PlatformMetadataProvider>();
         services.AddSingleton<IYouTubeMetricsClient, YouTubeMetricsClient>();
@@ -62,10 +65,13 @@ public static class DependencyInjection
         services.AddSingleton<IDateTimeProvider, SystemDateTimeProvider>();
         services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
         services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
+        services.AddSingleton<IPasswordResetLinkBuilder, PasswordResetLinkBuilder>();
+        services.AddScoped<IEmailSender, SmtpEmailSender>();
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUserService, CurrentUserService>();
 
         services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
+        services.Configure<EmailOptions>(configuration.GetSection(EmailOptions.SectionName));
         services.Configure<WebAuthnOptions>(configuration.GetSection(WebAuthnOptions.SectionName));
         services.Configure<StorageOptions>(configuration.GetSection(StorageOptions.SectionName));
         services.Configure<PublicMediaOptions>(configuration.GetSection(PublicMediaOptions.SectionName));

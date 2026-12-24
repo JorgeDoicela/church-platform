@@ -12,7 +12,9 @@ Esta skill define los estándares de diseño, composición, interacción y rendi
 
 1. **El contenido visual es el protagonista:** En catálogos multimedia (sermones, series, transmisiones, galerías), el contenido audiovisual abre la vista. Evitar encabezados textuales redundantes de gran altura encima del hero principal cuando no hay filtros activos.
 2. **Cero obstrucción del arte:** Prohibido colocar botones Play grandes u opacos tapando el centro de miniaturas que contienen tipografía, rostros o composición clave. Ubicar la acción de reproducción en los controles del bloque editorial, en esquinas despejadas o como respuesta sutil al hover.
-3. **Cero saturación de badges y pills:** Prohibido repartir múltiples etiquetas en las cuatro esquinas de una imagen o banner. Agrupar los metadatos secundarios (predicador, pasaje bíblico, duración, fecha, plataforma) en **una sola línea escaneable** separada por punto medio (`·`) y máximo una micro-etiqueta técnica (`HD`, `YouTube`, `EN VIVO`).
+3. **Cero puntos decorativos y cero envoltorios alrededor de palabras o iconos SVG:**
+   - Prohibido colocar puntos de color (`dot`) delante de textos, etiquetas o encabezados informativos.
+   - Prohibido encerrar palabras informativas (eyebrows, horarios, pasajes, avisos) o iconos SVG decorativos dentro de pills, cápsulas o bordes decorativos. Presentar el texto limpio en tipografía directa y los metadatos en **una sola línea escaneable** separada por espacio o barra/punto tipográfico sutil, sin saturar las esquinas con badges.
 4. **Jerarquía cinematográfica en 3 niveles:**
    - **Nivel 1 (Contexto):** Kicker minimalista en mayúsculas espaciadas (`SERMÓN DESTACADO · NOMBRE DE SERIE`).
    - **Nivel 2 (Impacto):** Título principal contundente (`clamp(2rem, 4vw, 3.35rem)`, `font-weight: 800`, `line-height: 1.07`) + línea única de metadatos + sinopsis acotada a 2–3 líneas (`max-width: 54ch`).
@@ -40,7 +42,7 @@ Esta skill define los estándares de diseño, composición, interacción y rendi
   - Portadas de audio, podcasts o álbumes: `aspect-ratio: 1 / 1`.
   - Galerías fotográficas editoriales: `aspect-ratio: 4 / 3` o `3 / 2`.
 - **Superposiciones mínimas sobre miniatura:**
-  - Máximo 2 indicadores compactos (ej. pasaje/categoría o estado `EN VIVO` con punto `--status-live` arriba, y duración en esquina inferior derecha con fondo `rgba(var(--scrim-rgb), 0.78)`).
+  - Evitar puntos decorativos y cápsulas rodeando texto o iconos sobre la imagen. Mostrar únicamente metadatos esenciales de forma limpia (ej. duración discreta o indicador de texto `EN VIVO` cuando la emisión esté activa).
   - Si existe progreso de reproducción guardado, mostrar una barra fina (`3px`) pegada al borde inferior de la miniatura.
 - **Interacción Hover sin CLS:** Escala sutil de la imagen (`1.03`–`1.045`) dentro de `overflow: hidden` y elevación suave de sombra; nunca alterar dimensiones externas de la tarjeta.
 
@@ -80,7 +82,7 @@ Esta skill define los estándares de diseño, composición, interacción y rendi
 
 - [ ] La pieza visual principal luce limpia sin botones Play tapando el centro del arte o texto de la miniatura.
 - [ ] No hay cabeceras redundantes encima del Hero Billboard cuando no existen filtros activos.
-- [ ] Los metadatos se presentan en una línea limpia sin acumulación de pills/badges.
+- [ ] No hay puntos decorativos ni cápsulas/marcos rodeando palabras informativas o iconos SVG.
 - [ ] Las relaciones de aspecto (`16:9`, `1:1`, `4:3`) son consistentes y tienen skeletons equivalentes (CLS = 0).
 - [ ] No se duplican `<img>` en el DOM para móvil/escritorio y se aplica `fetchpriority`/`loading="lazy"` correctamente.
 - [ ] Carruseles y auto-avances se pausan en hover/focus y respetan `prefers-reduced-motion`.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildCalendarIcsContent, isAllowedEmbedUrl } from './live-helpers.util';
+import { isAllowedEmbedUrl } from './live-helpers.util';
 
 describe('live-helpers.util', () => {
   it('permite orígenes oficiales en HTTPS para embeds', () => {
@@ -16,23 +16,5 @@ describe('live-helpers.util', () => {
     expect(isAllowedEmbedUrl('https://evil.example.com/embed/123')).toBe(false);
     expect(isAllowedEmbedUrl('')).toBe(false);
     expect(isAllowedEmbedUrl(null)).toBe(false);
-  });
-
-  it('genera un archivo iCalendar (.ics) válido con UID y fechas UTC', () => {
-    const ics = buildCalendarIcsContent({
-      id: 'bc-100',
-      title: 'Culto Dominical, Adoración',
-      description: 'Transmisión en vivo',
-      startUtcIso: '2026-12-20T16:00:00.000Z',
-      durationMinutes: 90,
-      url: 'https://ibss.doicela.dev/envivo/culto-dominical'
-    });
-
-    expect(ics).toContain('BEGIN:VCALENDAR');
-    expect(ics).toContain('UID:bc-100@ibss.church');
-    expect(ics).toContain('DTSTART:20261220T160000Z');
-    expect(ics).toContain('DTEND:20261220T173000Z');
-    expect(ics).toContain('SUMMARY:Culto Dominical\\, Adoración');
-    expect(ics).toContain('END:VCALENDAR');
   });
 });

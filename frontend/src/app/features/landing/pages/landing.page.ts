@@ -4,6 +4,12 @@ import { environment } from '../../../../environments/environment';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ThemeService } from '../../../core/services/theme.service';
 import {
+  buildFooterServiceTimes,
+  buildHeroBadgeFromSchedules,
+  buildScheduleSummary
+} from '../../../shared/schedules/public-schedule.utils';
+import { PublicSchedulesService } from '../../../shared/schedules/public-schedules.service';
+import {
   IBSS_NAVBAR_BRAND,
   NavbarActionButton,
   NavbarAnnouncement,
@@ -162,6 +168,7 @@ interface PublicArchivePayload {
 })
 export class LandingPageComponent implements OnInit {
   private readonly http = inject(HttpClient);
+  private readonly publicSchedulesService = inject(PublicSchedulesService);
   protected readonly authService = inject(AuthService);
   protected readonly themeService = inject(ThemeService);
   protected readonly content = signal(DEFAULT_LANDING_CONTENT);
@@ -174,6 +181,33 @@ export class LandingPageComponent implements OnInit {
         next: (res) => this.hasLiveNow.set(Boolean(res.hasLiveNow)),
         error: () => this.hasLiveNow.set(false)
       });
+
+    this.publicSchedulesService.listPublic().subscribe({
+      next: (schedules) => {
+        if (schedules.length === 0) {
+          return;
+        }
+        this.content.update((current) => {
+          const heroSlides = current.heroSlides.map((slide, index) =>
+            index === 0
+              ? { ...slide, badge: buildHeroBadgeFromSchedules(schedules, slide.badge) }
+              : slide
+          );
+          return {
+            ...current,
+            heroSlides,
+            visitInfo: {
+              ...current.visitInfo,
+              scheduleSummary: buildScheduleSummary(schedules, current.visitInfo.scheduleSummary)
+            },
+            serviceTimes: buildFooterServiceTimes(schedules, current.serviceTimes)
+          };
+        });
+      },
+      error: () => {
+        // Keep default fallback content if schedules API is unavailable
+      }
+    });
 
     this.http
       .get<PublicFeaturedSermonsPayload>(`${environment.apiBaseUrl}/public/sermons/featured?recentCount=3`)
@@ -238,7 +272,7 @@ export class LandingPageComponent implements OnInit {
       seriesTag: item.seriesTitle ? item.seriesTitle.toUpperCase() : 'ÚLTIMA PREDICACIÓN',
       title: item.title,
       excerpt: item.summary || 'Escucha y estudia este sermón en nuestra biblioteca de predicaciones.',
-      preacher: item.speakerName || 'Equipo Pastoral',
+      preacher: item.speakerName || 'Pastor Adrián Muñoz',
       preacherRole: item.speakerRole || 'Pastor',
       dateLabel,
       scriptureRef: item.scriptureReference ? item.scriptureReference.toUpperCase() : 'ENSEÑANZA BÍBLICA',
@@ -262,7 +296,7 @@ export class LandingPageComponent implements OnInit {
       seriesTag: item.seriesName ? item.seriesName.toUpperCase() : 'TRANSMISIÓN',
       title: item.title,
       excerpt: item.description || 'Mira la transmisión completa de este servicio en nuestra sección En vivo.',
-      preacher: item.speakerName || 'Equipo Pastoral',
+      preacher: item.speakerName || 'Pastor Adrián Muñoz',
       preacherRole: 'Pastor',
       dateLabel,
       scriptureRef: item.scriptureReference ? item.scriptureReference.toUpperCase() : 'ENSEÑANZA BÍBLICA',

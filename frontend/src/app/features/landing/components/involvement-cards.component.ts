@@ -27,7 +27,7 @@ import { InvolvementCardItem } from '../models/landing.models';
           <div class="card-scrim" aria-hidden="true"></div>
 
           <div class="card-content">
-            <span class="glass-icon" aria-hidden="true">
+            <span class="card-icon" aria-hidden="true">
               @switch (card.icon) {
                 @case ('community') {
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
@@ -153,6 +153,16 @@ import { InvolvementCardItem } from '../models/landing.models';
       justify-content: space-between;
       align-items: flex-start;
       color: var(--brand-white);
+    }
+
+    .card-icon {
+      display: inline-flex;
+      color: var(--brand-gold);
+    }
+
+    .card-icon svg {
+      width: 28px;
+      height: 28px;
     }
 
     .card-bottom {

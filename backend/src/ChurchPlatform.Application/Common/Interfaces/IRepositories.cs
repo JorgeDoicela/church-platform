@@ -7,6 +7,7 @@ public interface IUserRepository
 {
     Task<User?> GetByIdWithRolesAsync(Guid userId, CancellationToken cancellationToken = default);
     Task<User?> GetByEmailWithRolesAsync(string email, CancellationToken cancellationToken = default);
+    Task<User?> GetByIdentifierWithRolesAsync(string identifier, CancellationToken cancellationToken = default);
     Task<IReadOnlyCollection<string>> GetEffectivePermissionsAsync(Guid userId, Guid? ministryId, CancellationToken cancellationToken = default);
     Task<bool> HasPermissionAsync(Guid userId, string permissionCode, Guid? ministryId, CancellationToken cancellationToken = default);
     Task AddAsync(User user, CancellationToken cancellationToken = default);
@@ -21,6 +22,13 @@ public interface IPasskeyRepository
     Task<bool> ExistsByCredentialIdAsync(byte[] credentialId, CancellationToken cancellationToken = default);
     Task AddAsync(UserPasskey passkey, CancellationToken cancellationToken = default);
     void Remove(UserPasskey passkey);
+}
+
+public interface IPasswordResetTokenRepository
+{
+    Task<PasswordResetToken?> GetByTokenHashWithUserAsync(string tokenHash, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<PasswordResetToken>> ListActiveByUserIdAsync(Guid userId, DateTimeOffset nowUtc, CancellationToken cancellationToken = default);
+    Task AddAsync(PasswordResetToken token, CancellationToken cancellationToken = default);
 }
 
 public interface IMinistryRepository

@@ -130,7 +130,7 @@ export const DEFAULT_LANDING_CONTENT: ChurchLandingContent = {
       title: 'Un nuevo pacto y una mejor relación con Dios',
       excerpt:
         'Un recorrido por las promesas cumplidas en Cristo y la seguridad de acercarnos con confianza al trono de la gracia.',
-      preacher: 'Equipo Pastoral',
+      preacher: 'Pastor Adrián Muñoz',
       preacherRole: 'Pastor',
       dateLabel: '29 NOV, 2026',
       scriptureRef: 'HEBREOS 8:1-13',
@@ -144,8 +144,8 @@ export const DEFAULT_LANDING_CONTENT: ChurchLandingContent = {
       title: 'Cristo, nuestro sumo sacerdote fiel',
       excerpt:
         'La suficiencia de la obra intercesora de Cristo y cómo transforma nuestra vida diaria de adoración y servicio.',
-      preacher: 'Equipo Pastoral',
-      preacherRole: 'Pastor',
+      preacher: 'Alex Rodrigo',
+      preacherRole: 'Predicador',
       dateLabel: '22 NOV, 2026',
       scriptureRef: 'HEBREOS 7:1-19',
       imageUrl: '/images/landing/sermon-2.webp',
@@ -158,7 +158,7 @@ export const DEFAULT_LANDING_CONTENT: ChurchLandingContent = {
       title: 'Gracia redentora en la cruz',
       excerpt:
         'Reflexión sobre el evangelio, el perdón inmerecido y la esperanza viva que sustenta a toda la congregación.',
-      preacher: 'Equipo Pastoral',
+      preacher: 'Pastor Adrián Muñoz',
       preacherRole: 'Pastor',
       dateLabel: '15 NOV, 2026',
       scriptureRef: 'LUCAS 23:33-43',
@@ -171,17 +171,21 @@ export const DEFAULT_LANDING_CONTENT: ChurchLandingContent = {
     eyebrow: 'UBICACIÓN',
     title: 'Visítanos',
     subtitle: 'Estamos aquí para recibirte.',
-    address: 'Guamaní - Cornejo, Leopoldo Chávez y Francisco Campos · Quito',
+    address: 'Leopoldo Chávez y Francisco Campos · Guamaní, Quito',
     mapsUrl: 'https://maps.app.goo.gl/rHErApan2rfUk6YG8',
     directionsUrl: 'https://www.google.com/maps/dir/?api=1&destination=-0.3262868,-78.5592133',
     mapEmbedUrl:
       'https://maps.google.com/maps?q=Iglesia+Bautista+Soberano+Se%C3%B1or,@-0.3262868,-78.5592133&hl=es&z=15&output=embed',
     coordinatesText: '-0.3263, -78.5592',
-    scheduleSummary: 'Domingos 8:00 AM y 11:00 AM · Miércoles 7:30 PM',
-    mapCoordinatesLabel: 'Templo Principal · Guamaní - Cornejo'
+    scheduleSummary: 'Domingos 8:00 AM y 11:00 AM · Miércoles 6:30 PM',
+    mapCoordinatesLabel: 'Iglesia Bautista Soberano Señor'
   },
   serviceTimes: [
-    'Domingos: 8:00 AM y 11:00 AM',
-    'Miércoles (Estudio Bíblico): 7:30 PM'
+    'Domingos: 8:00 AM - 10:00 AM y 11:00 AM - 1:00 PM',
+    'Lunes (Oración · Zoom): 8:00 PM',
+    'Miércoles (Oración): 6:30 PM',
+    'Viernes (Mujeres · Zoom): 6:30 PM',
+    'Viernes (Varones): 7:00 PM',
+    'Sábado (Jóvenes): 3:00 PM'
   ]
 };

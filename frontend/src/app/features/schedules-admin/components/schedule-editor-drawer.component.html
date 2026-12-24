@@ -1,0 +1,243 @@
+<div class="drawer-backdrop" (click)="onBackdropClick($event)">
+  <aside
+    class="drawer-panel"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="schedule-drawer-title">
+    <header class="drawer-header">
+      <div>
+        <span class="eyebrow">{{ isEditMode() ? 'EDITAR HORARIO' : 'NUEVO HORARIO' }}</span>
+        <h2 id="schedule-drawer-title" class="drawer-title">
+          {{ isEditMode() ? 'Actualizar reunión semanal' : 'Agregar reunión semanal' }}
+        </h2>
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="closed.emit()">Cerrar</button>
+    </header>
+
+    <form class="drawer-body form-stack" (ngSubmit)="onSubmit()">
+      @if (validationError()) {
+        <div class="alert-error" role="alert">{{ validationError() }}</div>
+      }
+
+      <section class="preview-card" aria-label="Vista previa pública">
+        <div class="preview-header">
+          <span class="preview-day font-heading">{{ previewDayLabel() }} &middot; {{ previewModalityLabel() }}</span>
+          <span class="preview-status font-heading">{{ isActive() ? 'Visible en sitio público' : 'Oculto' }}</span>
+        </div>
+        <div class="preview-time font-heading">{{ previewTimeRange() }}</div>
+        <div class="preview-title">{{ title().trim() || 'Título de la reunión' }}</div>
+        <div class="preview-loc">{{ location().trim() || 'Ubicación o plataforma' }}</div>
+      </section>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="sched-title">Título de la reunión *</label>
+          <input
+            id="sched-title"
+            name="title"
+            class="input"
+            type="text"
+            maxlength="160"
+            required
+            placeholder="Ej. Servicio Dominical — Primer Servicio"
+            [ngModel]="title()"
+            (ngModelChange)="title.set($event)" />
+        </div>
+
+        <div class="field">
+          <label for="sched-badge">Etiqueta corta (opcional)</label>
+          <input
+            id="sched-badge"
+            name="badge"
+            class="input"
+            type="text"
+            maxlength="60"
+            placeholder="Ej. Primer servicio, Oración, Jóvenes"
+            [ngModel]="badge()"
+            (ngModelChange)="badge.set($event)" />
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="field">
+          <label for="sched-day">Día de la semana *</label>
+          <select
+            id="sched-day"
+            name="dayOfWeek"
+            class="input"
+            [ngModel]="dayOfWeek()"
+            (ngModelChange)="dayOfWeek.set(+$event)">
+            @for (day of dayOptions; track day.value) {
+              <option [ngValue]="day.value">{{ day.label }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="sched-start">Hora de inicio *</label>
+          <input
+            id="sched-start"
+            name="startTime"
+            class="input"
+            type="time"
+            required
+            [ngModel]="startTime()"
+            (ngModelChange)="startTime.set($event)" />
+        </div>
+
+        <div class="field">
+          <label for="sched-end">Hora de fin (opcional)</label>
+          <input
+            id="sched-end"
+            name="endTime"
+            class="input"
+            type="time"
+            [ngModel]="endTime()"
+            (ngModelChange)="endTime.set($event)" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="sched-modality">Modalidad *</label>
+          <select
+            id="sched-modality"
+            name="modality"
+            class="input"
+            [ngModel]="modality()"
+            (ngModelChange)="onModalityChange($event)">
+            @for (opt of modalityOptions; track opt.value) {
+              <option [value]="opt.value">{{ opt.label }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="sched-duration">
+            Duración estimada (min)
+            @if (computedDuration() !== null) {
+              <span class="field-hint">(calculada automáticamente)</span>
+            }
+          </label>
+          <input
+            id="sched-duration"
+            name="durationMinutes"
+            class="input"
+            type="number"
+            min="15"
+            max="720"
+            step="15"
+            [disabled]="computedDuration() !== null"
+            [ngModel]="effectiveDuration()"
+            (ngModelChange)="durationMinutes.set(+$event)" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="sched-location">Ubicación o plataforma *</label>
+          <input
+            id="sched-location"
+            name="location"
+            class="input"
+            type="text"
+            maxlength="200"
+            required
+            placeholder="Ej. Auditorio Principal · IBSS o Por Zoom"
+            [ngModel]="location()"
+            (ngModelChange)="location.set($event)" />
+        </div>
+
+        <div class="field">
+          <label for="sched-order">Orden de visualización</label>
+          <input
+            id="sched-order"
+            name="displayOrder"
+            class="input"
+            type="number"
+            min="0"
+            max="10000"
+            [ngModel]="displayOrder()"
+            (ngModelChange)="displayOrder.set(+$event)" />
+        </div>
+      </div>
+
+      @if (modality() === 'Online' || modality() === 'Hybrid') {
+        <div class="field">
+          <label for="sched-meeting-url">Enlace de Zoom / reunión en línea (opcional)</label>
+          <input
+            id="sched-meeting-url"
+            name="meetingUrl"
+            class="input"
+            type="url"
+            maxlength="1000"
+            placeholder="https://zoom.us/j/..."
+            [ngModel]="meetingUrl()"
+            (ngModelChange)="meetingUrl.set($event)" />
+        </div>
+      }
+
+      <div class="field">
+        <label for="sched-description">Descripción</label>
+        <textarea
+          id="sched-description"
+          name="description"
+          class="input textarea"
+          rows="3"
+          maxlength="1000"
+          placeholder="Describe brevemente el propósito de esta reunión..."
+          [ngModel]="description()"
+          (ngModelChange)="description.set($event)"></textarea>
+      </div>
+
+      <div class="field">
+        <label for="sched-audience">Nota para asistentes (opcional)</label>
+        <input
+          id="sched-audience"
+          name="audienceNote"
+          class="input"
+          type="text"
+          maxlength="200"
+          placeholder="Ej. Todos bienvenidos · Entrada libre sin registro previo"
+          [ngModel]="audienceNote()"
+          (ngModelChange)="audienceNote.set($event)" />
+      </div>
+
+      <div class="toggles-stack">
+        <label class="checkbox-row" for="sched-active">
+          <input
+            id="sched-active"
+            name="isActive"
+            type="checkbox"
+            [ngModel]="isActive()"
+            (ngModelChange)="isActive.set(!!$event)" />
+          <span>Visible públicamente en la landing y en /visitanos</span>
+        </label>
+
+        <label class="checkbox-row" for="sched-hero">
+          <input
+            id="sched-hero"
+            name="showInHeroSummary"
+            type="checkbox"
+            [ngModel]="showInHeroSummary()"
+            (ngModelChange)="showInHeroSummary.set(!!$event)" />
+          <span>Incluir en el resumen destacado de la portada</span>
+        </label>
+      </div>
+
+      <footer class="drawer-footer">
+        <button type="button" class="btn btn-secondary" [disabled]="saving()" (click)="closed.emit()">
+          Cancelar
+        </button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          @if (saving()) {
+            <app-loader size="xs" tone="inherit" />
+            <span>Guardando...</span>
+          } @else {
+            <span>{{ isEditMode() ? 'Guardar cambios' : 'Crear horario' }}</span>
+          }
+        </button>
+      </footer>
+    </form>
+  </aside>
+</div>

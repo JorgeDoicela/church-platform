@@ -3,7 +3,15 @@ import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { AuthResponse, LoginRequest, UserProfile } from './auth.models';
+import {
+  AuthResponse,
+  ForgotPasswordRequest,
+  ForgotPasswordResponse,
+  LoginRequest,
+  ResetPasswordRequest,
+  ResetPasswordResponse,
+  UserProfile
+} from './auth.models';
 
 const ACCESS_TOKEN_KEY = 'cp_access_token';
 const USER_PROFILE_KEY = 'cp_user_profile';
@@ -29,6 +37,14 @@ export class AuthService {
         this._justLoggedInWithPassword.set(true);
       })
     );
+  }
+
+  requestPasswordReset(request: ForgotPasswordRequest): Observable<ForgotPasswordResponse> {
+    return this.http.post<ForgotPasswordResponse>(`${environment.apiBaseUrl}/auth/forgot-password`, request);
+  }
+
+  resetPassword(request: ResetPasswordRequest): Observable<ResetPasswordResponse> {
+    return this.http.post<ResetPasswordResponse>(`${environment.apiBaseUrl}/auth/reset-password`, request);
   }
 
   consumePasswordLoginFlag(): boolean {

@@ -12,10 +12,12 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.Email).HasMaxLength(256).IsRequired();
+        builder.Property(x => x.Username).HasMaxLength(100).IsRequired();
         builder.Property(x => x.FullName).HasMaxLength(200).IsRequired();
         builder.Property(x => x.PasswordHash).HasMaxLength(512).IsRequired();
 
         builder.HasIndex(x => x.Email).IsUnique();
+        builder.HasIndex(x => x.Username).IsUnique();
 
         builder.HasMany(x => x.MinistryRoles)
             .WithOne(x => x.User)
@@ -126,6 +128,27 @@ public sealed class UserPasskeyConfiguration : IEntityTypeConfiguration<UserPass
         builder.HasIndex(x => x.CredentialId).IsUnique();
         builder.HasIndex(x => x.UserId);
         builder.HasIndex(x => x.UserHandle);
+
+        builder.HasOne(x => x.User)
+            .WithMany()
+            .HasForeignKey(x => x.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public sealed class PasswordResetTokenConfiguration : IEntityTypeConfiguration<PasswordResetToken>
+{
+    public void Configure(EntityTypeBuilder<PasswordResetToken> builder)
+    {
+        builder.ToTable("password_reset_tokens", "identity");
+        builder.HasKey(x => x.Id);
+
+        builder.Property(x => x.TokenHash).HasMaxLength(PasswordResetToken.TokenHashLength).IsRequired();
+        builder.Property(x => x.RequestedFromIp).HasMaxLength(PasswordResetToken.MaxIpLength);
+
+        builder.HasIndex(x => x.TokenHash).IsUnique();
+        builder.HasIndex(x => x.UserId);
+        builder.HasIndex(x => x.ExpiresAtUtc);
 
         builder.HasOne(x => x.User)
             .WithMany()

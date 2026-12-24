@@ -64,36 +64,3 @@ function formatRelativeLabel(target: Date, now: Date): string {
   }
   return `En ${diffDays} días`;
 }
-
-export function buildServiceCalendarIcs(
-  schedule: VisitServiceSchedule,
-  startsAt: Date,
-  address: string
-): string {
-  const endsAt = new Date(startsAt.getTime() + schedule.durationMinutes * 60_000);
-  const fmt = (d: Date) =>
-    d
-      .toISOString()
-      .replace(/[-:]/g, '')
-      .replace(/\.\d{3}Z$/, 'Z');
-
-  const escapeIcs = (text: string) =>
-    text.replace(/\\/g, '\\\\').replace(/,/g, '\\,').replace(/;/g, '\\;').replace(/\n/g, '\\n');
-
-  return [
-    'BEGIN:VCALENDAR',
-    'VERSION:2.0',
-    'PRODID:-//IBSS//Church Platform Visit//ES',
-    'CALSCALE:GREGORIAN',
-    'BEGIN:VEVENT',
-    `UID:${schedule.id}-${startsAt.getTime()}@ibss.local`,
-    `DTSTAMP:${fmt(new Date())}`,
-    `DTSTART:${fmt(startsAt)}`,
-    `DTEND:${fmt(endsAt)}`,
-    `SUMMARY:${escapeIcs(`IBSS · ${schedule.title}`)}`,
-    `DESCRIPTION:${escapeIcs(schedule.description)}`,
-    `LOCATION:${escapeIcs(`${schedule.location}, ${address}`)}`,
-    'END:VEVENT',
-    'END:VCALENDAR'
-  ].join('\r\n');
-}

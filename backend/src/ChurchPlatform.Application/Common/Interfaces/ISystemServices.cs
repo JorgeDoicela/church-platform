@@ -45,3 +45,20 @@ public interface IMediaJobQueue
 {
     ValueTask EnqueueAsync(Guid mediaJobId, CancellationToken cancellationToken = default);
 }
+
+public sealed record PasswordResetEmailMessage(
+    string ToEmail,
+    string RecipientName,
+    string ResetUrl,
+    int ExpirationMinutes);
+
+public interface IEmailSender
+{
+    Task SendPasswordResetEmailAsync(PasswordResetEmailMessage message, CancellationToken cancellationToken = default);
+}
+
+public interface IPasswordResetLinkBuilder
+{
+    int TokenExpirationMinutes { get; }
+    string BuildResetUrl(string rawToken);
+}

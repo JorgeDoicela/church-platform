@@ -25,16 +25,18 @@ Toda la plataforma utiliza exactamente estos cuatro colores base y sus derivacio
 
 1. **Estética Luminosa y Editorial:** Predominio de blanco puro (`#ffffff`) sobre un lienzo azul-gris muy suave (`#f4f7fb`), generando descanso visual y jerarquía inmediata.
 2. **Geometría Amigable, Suave y Orgánica (Prohibido el aspecto "caja cuadrada"):**
-   - **Botones (`.btn*`) y Botones de Icono (`.icon-btn`):** Siempre formato **pill o circular** (`border-radius: var(--radius-pill)`), con padding horizontal generoso (`0.55rem 1.4rem`) en botones de texto y forma circular perfecta en botones de icono (`36px–44px`).
-   - **Badges / Etiquetas de categoría (`.badge*`):** Formato **pill suave** (`border-radius: var(--radius-pill)`), padding equilibrado (`0.28rem 0.78rem`), texto en mayúsculas compacto (`0.7rem`, `font-weight: 700`, `letter-spacing: 0.07em`).
+   - **Botones interactivos (`.btn*`):** Siempre formato **pill** (`border-radius: var(--radius-pill)`), con padding horizontal generoso (`0.55rem 1.4rem`) exclusivamente para acciones clicables reales.
    - **Tarjetas estándar (`.card`):** Esquinas generosamente redondeadas (`var(--radius-lg)` = `20px`), fondo `#ffffff`, borde muy sutil y sombra difusa suave.
    - **Tarjetas destacadas, fotográficas y contenedores inmersivos:** Esquinas amplias (`var(--radius-xl)` = `28px`) para bloques de alto impacto visual (tarjetas fotográficas, prédica destacada, panel de mapa, tarjeta de acceso).
    - **Controles e ítems internos (`.input`, `.list-row`, navegación móvil/sidebar, alertas):** Esquinas suaves (`var(--radius-md)` = `14px`).
-   - **Cápsulas de icono y botones Play sobre fotografía:** Circulares (`var(--radius-pill)`) para una sensación cálida y acogedora.
    - **Armonía concéntrica:** Todo elemento anidado dentro de una tarjeta redondeada debe usar un radio menor o `var(--radius-pill)` para mantener continuidad visual.
-3. **Cero Emojis en la Interfaz:** No utilizar emojis como iconos de navegación, botones, estados o encabezados. Emplear texto claro, badges semánticos, punto de estado (`8px` circular) o iconos SVG finos de trazo uniforme (`stroke-width: 1.5`).
-4. **Jerarquía en Menos de 3 Segundos:** Combinar títulos en `#071a3f` con subtítulos en mayúsculas espaciadas (*eyebrows*) y párrafos con interlineado generoso (`1.6`).
+3. **Cero Emojis en la Interfaz:** No utilizar emojis como iconos de navegación, botones, estados o encabezados. Emplear texto claro o iconos SVG limpios de trazo uniforme (`stroke-width: 1.5`) sin envoltorios decorativos.
+4. **Jerarquía en Menos de 3 Segundos:** Combinar títulos en `#071a3f` con subtítulos en mayúsculas espaciadas (*eyebrows*) limpios y párrafos con interlineado generoso (`1.6`).
 5. **Cero Líneas Decorativas de Acento:** Queda estrictamente prohibido añadir bordes o franjas decorativas de color llamativo (como `border-top`, `border-bottom` o `border-left` en dorado `--brand-gold` u otros colores de acento) para separar secciones, footers, banners o tarjetas. Las transiciones entre secciones se resuelven mediante contraste limpio de superficies (`--surface-card`, `--surface-canvas`, `--brand-navy`) y espaciado generoso.
+6. **Prohibido Puntos Decorativos y Envoltorios/Cápsulas alrededor de Palabras o Iconos SVG:**
+   - **Cero puntos decorativos (`dot`):** Queda estrictamente prohibido colocar círculos o puntos de color (`6px`–`10px`) delante de palabras, etiquetas, eyebrows o avisos informativos (ej. `● PRÓXIMA REUNIÓN...`).
+   - **Cero cápsulas o marcos rodeando palabras informativas:** Queda estrictamente prohibido encerrar subtítulos, eyebrows, avisos, horarios, pasajes o texto no interactivo dentro de pills, bordes o cajas glass decorativas. Presentar ese texto limpio en tipografía directa (`.eyebrow` / kicker en mayúsculas con contraste adecuado).
+   - **Cero cápsulas o marcos rodeando iconos SVG:** Queda estrictamente prohibido envolver iconos SVG decorativos o informativos dentro de círculos, cuadrados redondeados o cápsulas con borde/fondo (como `.glass-icon` o cajas de icono). Los iconos SVG se renderizan limpios y directos, respetando únicamente su tamaño y color del sistema. El formato pill con fondo o borde se reserva exclusivamente para **botones interactivos reales** (`.btn*`).
 
 ---
 
@@ -47,7 +49,7 @@ Todos los estilos compartidos viven centralizados y sincronizados en parciales S
 | `_fonts.scss` | Carga local de `Montserrat Variable`, `Inter Variable` y `@font-face` de `Shelley Script` |
 | `_tokens.scss` | **Única fuente de verdad** para colores de marca, superficies claro/oscuro, tipografía, espaciados, radios y sombras |
 | `_base.scss` | Reset, tipografía base (`h1`–`h6`, `.eyebrow`, `.text-muted`, `.mono`, `.font-heading`, `.font-script`) y `:focus-visible` |
-| `_components.scss` | Clases globales sincronizadas: `.card`, `.btn`, `.btn-primary`, `.btn-secondary`, `.btn-gold`, `.btn-outline-light`, `.btn-sm`, `.form-stack`, `.field`, `.input`, `.checkbox-row`, `.badge*`, `.tabs`/`.tab`, `.progress-track`/`.progress-fill`, `.alert-error`, `.empty-state-box`, `.list-row`, `.surface-glass`, `.surface-glass-card`, `.glass-icon` |
+| `_components.scss` | Clases globales sincronizadas: `.card`, `.btn`, `.btn-primary`, `.btn-secondary`, `.btn-gold`, `.btn-outline-light`, `.btn-sm`, `.form-stack`, `.field`, `.input`, `.checkbox-row`, `.tabs`/`.tab`, `.progress-track`/`.progress-fill`, `.alert-error`, `.empty-state-box`, `.list-row`, `.surface-glass`, `.surface-glass-dark`, `.surface-glass-card` |
 | `_layout.scss` | Primitivas globales responsivas: `.stack-sm`, `.stack`, `.stack-lg`, `.grid-2`, `.grid-3`, `.grid-4` y layout público reutilizable (`.public-section`, `.public-section-white`, `.public-section-tinted`, `.public-container`, `.public-container-wide`, `.public-section-header`, `.public-eyebrow`, `.public-heading`, `.public-subtitle`) |
 
 > Los componentes solo declaran estilos locales cuando necesitan un layout único de esa vista; prohibido duplicar estilos de botones, cards, inputs, badges, tabs o grillas dentro de componentes.
@@ -97,9 +99,8 @@ Se construye sobre `#071a3f` y un fondo más profundo (`#041029`), usando `#73c6
 - **Componentes obligatorios en `shared/components/`:** `<app-top-navbar>`, `<app-page-header>`, `<app-scroll-area>`, `<app-status-badge>`, `<app-empty-state>`, `<app-error-banner>`, `<app-loader>`.
   - `<app-loader>` (barras armónicas pill): soporta `mode` (`'inline' | 'block' | 'container' | 'fullscreen'`), `size` (`'xs' | 'sm' | 'md' | 'lg'`), `tone` (`'brand' | 'primary' | 'light' | 'inherit'`), `label`, `sublabel`, `backdrop` y `card`. Usar `size="xs" tone="inherit"` dentro de botones, `mode="block"` en secciones, `mode="container"` sobre tarjetas/tablas con `position: relative`, y `mode="fullscreen" size="lg"` para cargas globales.
 
-### 4.3 Superficies y Cápsulas Glass (Glassmorphism)
-- **Superficie glass sobre foto o fondo oscuro (`.surface-glass`):** Usa `--glass-bg`, `--glass-border` y `backdrop-filter: blur(var(--glass-blur))` con texto/iconos en `#ffffff`. Ideal para badges sobre fotografía, controles de carrusel o pills flotantes sobre banners oscuros.
-- **Cápsula circular de icono (`.glass-icon`):** Círculo de `46px` (`border-radius: var(--radius-pill)`) con efecto glass para alojar iconos SVG de `20px` sobre tarjetas fotográficas o encabezados inmersivos.
+### 4.3 Superficies Glass (Glassmorphism)
+- **Superficie glass sobre foto o fondo oscuro (`.surface-glass` / `.surface-glass-dark`):** Usa `--glass-bg`, `--glass-border` y `backdrop-filter: blur(var(--glass-blur))` con texto/iconos en `#ffffff`. Uso permitido únicamente en **controles interactivos reales** (botones `.btn-glass-dark`, flechas de carrusel) o paneles funcionales flotantes (dock de cuenta regresiva). **Prohibido** usarla para rodear texto informativo estático o iconos SVG decorativos.
 - **Tarjeta flotante glass (`.surface-glass-card`):** Usa `--glass-surface-bg` (`color-mix` al 92% de `--surface-card`) y `--glass-surface-blur` (`12px`) con borde `--border-subtle` y `--shadow-md`. Indicada para paneles superpuestos sobre mapas o medios donde el texto debe mantener contraste WCAG AA tanto en modo claro como en modo oscuro.
 - **Criterio de moderación y contraste:** Usar superficies glass de forma selectiva y solo donde aporten legibilidad o jerarquía real sobre medios complejos (fotografías con *scrim* oscuro, banners `--brand-navy` o mapas). **No abusar del efecto** ni aplicarlo en tarjetas estándar, formularios, tablas o fondos claros planos, donde resta contraste y recarga la estética editorial limpia.
 

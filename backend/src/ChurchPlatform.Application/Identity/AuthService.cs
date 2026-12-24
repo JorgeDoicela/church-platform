@@ -23,12 +23,12 @@ public sealed class AuthService(
             return Error.Validation("Auth.ValidationFailed", "El correo electrónico y la contraseña son obligatorios.");
         }
 
-        var normalizedEmail = request.Email.Trim().ToLowerInvariant();
-        var user = await userRepository.GetByEmailWithRolesAsync(normalizedEmail, cancellationToken);
+        var normalizedIdentifier = request.Email.Trim().ToLowerInvariant();
+        var user = await userRepository.GetByIdentifierWithRolesAsync(normalizedIdentifier, cancellationToken);
 
         if (user is null || !user.IsActive || !passwordHasher.Verify(request.Password, user.PasswordHash))
         {
-            return Error.Unauthorized("Auth.InvalidCredentials", "Correo electrónico o contraseña incorrectos.");
+            return Error.Unauthorized("Auth.InvalidCredentials", "Correo, usuario o contraseña incorrectos.");
         }
 
         var permissions = await userRepository.GetEffectivePermissionsAsync(user.Id, null, cancellationToken);
@@ -67,6 +67,7 @@ public sealed class AuthService(
         return new UserProfileDto(
             user.Id,
             user.Email,
+            user.Username,
             user.FullName,
             user.IsSuperAdmin,
             permissions,

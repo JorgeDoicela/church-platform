@@ -10,8 +10,8 @@ export const VISIT_PAGE_CONTENT: VisitPageContent = {
   heroImageUrl: '/images/landing/community/11-portada-iglesia-exterior.webp',
   heroImageAlt: 'Fachada exterior de la Iglesia Bautista Soberano Señor en Guamaní - Cornejo, Quito',
   addressShort: 'Guamaní - Cornejo · Quito',
-  addressFull: 'Leopoldo Chávez y Francisco Campos, sector Guamaní - Cornejo, Quito, Ecuador',
-  sectorLabel: 'Templo Principal · Guamaní - Cornejo',
+  addressFull: 'Leopoldo Chávez y Francisco Campos · Guamaní, Quito',
+  sectorLabel: 'Iglesia Bautista Soberano Señor',
   coordinatesLabel: '-0.3263, -78.5592',
   latitude: -0.3262868,
   longitude: -78.5592133,
@@ -20,67 +20,20 @@ export const VISIT_PAGE_CONTENT: VisitPageContent = {
   wazeUrl: 'https://waze.com/ul?ll=-0.3262868,-78.5592133&navigate=yes',
   googleEmbedUrl:
     'https://maps.google.com/maps?q=Iglesia+Bautista+Soberano+Se%C3%B1or,@-0.3262868,-78.5592133&hl=es&z=16&output=embed',
-  schedules: [
-    {
-      id: 'domingo-primero',
-      dayOfWeek: 0,
-      hour: 8,
-      minute: 0,
-      durationMinutes: 105,
-      badge: 'Primer culto',
-      dayLabel: 'Domingos',
-      timeLabel: '8:00 AM',
-      title: 'Culto Dominical — Primera Reunión',
-      description:
-        'Adoración congregacional, lectura de las Escrituras y predicación bíblica expositiva en un ambiente familiar.',
-      location: 'Auditorio Principal · IBSS',
-      audienceNote: 'Abierto a familias y visitantes · Llega 10 min antes'
-    },
-    {
-      id: 'domingo-segundo',
-      dayOfWeek: 0,
-      hour: 11,
-      minute: 0,
-      durationMinutes: 105,
-      badge: 'Segundo culto',
-      dayLabel: 'Domingos',
-      timeLabel: '11:00 AM',
-      title: 'Culto Dominical — Segunda Reunión',
-      description:
-        'Misma enseñanza expositiva y tiempo de comunión para quienes prefieren asistir en el horario de media mañana.',
-      location: 'Auditorio Principal · IBSS',
-      audienceNote: 'Espacio ideal para visitantes y familias con niños'
-    },
-    {
-      id: 'miercoles-estudio',
-      dayOfWeek: 3,
-      hour: 19,
-      minute: 30,
-      durationMinutes: 90,
-      badge: 'Mitad de semana',
-      dayLabel: 'Miércoles',
-      timeLabel: '7:30 PM',
-      title: 'Estudio Bíblico y Oración',
-      description:
-        'Estudio profundo versículo a versículo y tiempo de oración congregacional en comunidad.',
-      location: 'Auditorio Principal · IBSS',
-      audienceNote: 'Trae tu Biblia · Entrada libre sin registro previo'
-    }
-  ],
   transportGuides: [
     {
       id: 'car',
       label: 'En auto o taxi',
-      summary: 'Acceso directo desde la Av. Maldonado o la Av. Simón Bolívar hacia el sector Guamaní - Cornejo.',
-      estimatedNote: 'Usa Waze o Google Maps con destino exacto al templo',
+      summary: 'Acceso directo desde la Av. Mariscal Sucre o la Av. Pedro Vicente Maldonado hacia Guamaní - Cornejo.',
+      estimatedNote: 'Referencia clave: Gasolinera Petroecuador (Av. Mariscal Sucre y Leopoldo Chávez)',
       steps: [
         {
-          title: 'Desde la Av. Pedro Vicente Maldonado',
-          detail: 'Dirígete hacia el sur hasta el sector de Guamaní (altura de Cornejo) e ingresa hacia las calles Leopoldo Chávez y Francisco Campos.'
+          title: 'Por la Av. Mariscal Sucre (Gasolinera Petroecuador)',
+          detail: 'Avanza hasta la Gasolinera Petroecuador en la esquina de Av. Mariscal Sucre y Leopoldo Chávez (a 350 m del templo) e ingresa hacia el oeste por Leopoldo Chávez hasta Francisco Campos.'
         },
         {
-          title: 'Desde la Av. Simón Bolívar',
-          detail: 'Toma el desvío hacia Guamaní, desciende hacia la zona comercial de Cornejo y continúa por Leopoldo Chávez hasta la intersección con Francisco Campos.'
+          title: 'Desde el sur (Retén Policial de Guamaní)',
+          detail: 'Pasando el Retén de Guamaní (UPC), sube hacia el norte por la Av. Mariscal Sucre aproximadamente 700 m hasta la gasolinera y gira a la izquierda en Leopoldo Chávez.'
         },
         {
           title: 'Llegada y estacionamiento',
@@ -91,59 +44,59 @@ export const VISIT_PAGE_CONTENT: VisitPageContent = {
     {
       id: 'transit',
       label: 'Transporte público',
-      summary: 'Conexión rápida mediante el corredor Ecovía Sur y buses urbanos que recorren Guamaní.',
-      estimatedNote: 'Baja en el corredor sur (sector Guamaní / Cornejo)',
+      summary: 'Conexión directa mediante el corredor Ecovía Sur y rutas urbanas sobre la Av. Mariscal Sucre.',
+      estimatedNote: 'Paradas cercanas: Ecovía Caupicho o Santo Tomás (sector Teojama)',
       steps: [
         {
-          title: 'Corredor Ecovía Sur',
-          detail: 'Toma la Ecovía con dirección a la Terminal Quitumbe o Guamaní y desciende en la parada más cercana al sector Cornejo.'
+          title: 'Corredor Ecovía Sur (Paradas Caupicho o Santo Tomás)',
+          detail: 'Desciende en la parada Caupicho (San José de Guamaní) o en Santo Tomás (diagonal a Teojama Comercial) sobre la Av. Pedro Vicente Maldonado.'
         },
         {
-          title: 'Alimentadores y buses urbanos',
-          detail: 'Puedes abordar rutas alimentadoras hacia Guamaní - Cornejo y solicitar parada cerca de Leopoldo Chávez y Francisco Campos.'
+          title: 'Buses hacia Guamaní - Av. Mariscal Sucre',
+          detail: 'Aborda un bus local o taxi hacia la Av. Mariscal Sucre y solicita parada en la Gasolinera Petroecuador (esquina de Leopoldo Chávez) o en El Palacio del Bolón.'
         },
         {
           title: 'Tramo final caminando',
-          detail: 'Desde la avenida principal el recorrido a pie hacia el templo toma pocos minutos por calles residenciales transitadas.'
+          detail: 'Desde la Gasolinera Petroecuador en la Av. Mariscal Sucre, el recorrido a pie por Leopoldo Chávez hacia el oeste toma alrededor de 4 minutos.'
         }
       ]
     },
     {
       id: 'walk',
       label: 'Referencias locales',
-      summary: 'Puntos clave para ubicar rápidamente la esquina de Leopoldo Chávez y Francisco Campos.',
-      estimatedNote: 'Sector Guamaní - Cornejo · Sur de Quito',
+      summary: 'Puntos clave en el sector Guamaní - Cornejo para ubicar rápidamente el templo.',
+      estimatedNote: 'Explora todos estos puntos directamente en el Mapa 3D',
       steps: [
         {
-          title: 'Intersección exacta',
-          detail: 'Nos encontramos exactamente en la confluencia de las calles Leopoldo Chávez y Francisco Campos.'
+          title: 'Gasolinera Petroecuador y Retén de Guamaní',
+          detail: 'La gasolinera en Av. Mariscal Sucre y Leopoldo Chávez está a 350 m al este; el Retén Policial de Guamaní (UPC) se ubica a 780 m al sureste.'
         },
         {
-          title: 'Identificación visual del templo',
-          detail: 'Busca la fachada principal de la Iglesia Bautista Soberano Señor (IBSS); los domingos el equipo de bienvenida está en la puerta principal.'
+          title: 'Escuela María Isabel Ruilova y Camal Metropolitano',
+          detail: 'Si vienes desde la zona norte o alta de Guamaní, la Escuela María Isabel Ruilova queda a 410 m al noroeste de la esquina de Leopoldo Chávez y Francisco Campos.'
         },
         {
-          title: 'Comparte tu ubicación',
-          detail: 'Si vienes con familia o amigos, usa el botón "Copiar dirección" o "Abrir en Google Maps" para enviarles el pin exacto.'
+          title: 'Centro de Salud Tipo C y recepción en puerta',
+          detail: 'Al cruzar la Av. Maldonado se ubica el Centro de Salud Guamaní Tipo C. Al llegar al templo, nuestro equipo de bienvenida te recibe en la puerta principal.'
         }
       ]
     }
   ],
   landmarks: [
     {
-      id: 'lm-sector',
-      title: 'Sector Guamaní - Cornejo',
-      detail: 'Zona sur de Quito con acceso directo desde vías principales.'
+      id: 'lm-gasolinera',
+      title: 'Gasolinera Petroecuador (350 m)',
+      detail: 'Sobre la Av. Mariscal Sucre, esquina con Leopoldo Chávez: el punto más directo para girar hacia el templo.'
     },
     {
-      id: 'lm-streets',
-      title: 'Leopoldo Chávez y Francisco Campos',
-      detail: 'Referencia exacta para taxis, aplicaciones de movilidad y mapas GPS.'
+      id: 'lm-reten',
+      title: 'Retén Policial de Guamaní (780 m)',
+      detail: 'Referencia conocida sobre la Av. Mariscal Sucre al sur del sector, junto a la Plazoleta de Guamaní.'
     },
     {
-      id: 'lm-welcome',
-      title: 'Recepción en puerta principal',
-      detail: 'Voluntarios identificados te guiarán al auditorio y resolverán tus dudas.'
+      id: 'lm-ecovia',
+      title: 'Paradas Ecovía Caupicho y Santo Tomás',
+      detail: 'Acceso desde la Av. Pedro Vicente Maldonado y el Centro de Salud Guamaní Tipo C.'
     }
   ],
   firstVisitHighlights: [
@@ -151,7 +104,7 @@ export const VISIT_PAGE_CONTENT: VisitPageContent = {
       id: 'fv-time',
       icon: 'clock',
       title: 'Duración aproximada',
-      description: 'Nuestros cultos dominicales duran alrededor de 1 hora y 45 minutos, combinando alabanza bíblica, lectura y predicación expositiva.'
+      description: 'Nuestros servicios dominicales duran alrededor de 2 horas, combinando alabanza bíblica, lectura y predicación expositiva.'
     },
     {
       id: 'fv-welcome',
@@ -175,8 +128,8 @@ export const VISIT_PAGE_CONTENT: VisitPageContent = {
   faqs: [
     {
       id: 'faq-register',
-      question: '¿Necesito registrarme antes de asistir a un culto?',
-      answer: 'No necesitas registro previo ni entrada. Puedes llegar directamente a cualquiera de nuestras reuniones de los domingos (8:00 AM o 11:00 AM) o miércoles (7:30 PM).'
+      question: '¿Necesito registrarme antes de asistir a una reunión?',
+      answer: 'No necesitas registro previo ni entrada. Puedes llegar directamente a cualquiera de nuestras reuniones presenciales o acompañarnos en las reuniones por Zoom según los horarios semanales publicados arriba.'
     },
     {
       id: 'faq-early',
@@ -190,8 +143,8 @@ export const VISIT_PAGE_CONTENT: VisitPageContent = {
     },
     {
       id: 'faq-diff',
-      question: '¿Cuál es la diferencia entre el culto de las 8:00 AM y el de las 11:00 AM?',
-      answer: 'Ambos cultos comparten la misma enseñanza bíblica expositiva y estructura de adoración; ofrecemos dos horarios para que cada familia elija el que mejor se adapte a su domingo.'
+      question: '¿Cuál es la diferencia entre los dos servicios dominicales?',
+      answer: 'Ambos servicios comparten la misma enseñanza bíblica expositiva y estructura de adoración; ofrecemos dos horarios para que cada familia elija el que mejor se adapte a su domingo.'
     }
   ]
 };

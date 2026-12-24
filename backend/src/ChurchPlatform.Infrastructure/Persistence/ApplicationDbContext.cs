@@ -3,6 +3,7 @@ using ChurchPlatform.Domain.Broadcasting;
 using ChurchPlatform.Domain.Common;
 using ChurchPlatform.Domain.Communications;
 using ChurchPlatform.Domain.Identity;
+using ChurchPlatform.Domain.Schedules;
 using ChurchPlatform.Domain.Sermons;
 using Microsoft.EntityFrameworkCore;
 
@@ -20,6 +21,7 @@ public sealed class ApplicationDbContext(
     public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
     public DbSet<UserMinistryRole> UserMinistryRoles => Set<UserMinistryRole>();
     public DbSet<UserPasskey> UserPasskeys => Set<UserPasskey>();
+    public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();
 
     public DbSet<MediaProject> MediaProjects => Set<MediaProject>();
     public DbSet<MediaAsset> MediaAssets => Set<MediaAsset>();
@@ -34,6 +36,8 @@ public sealed class ApplicationDbContext(
 
     public DbSet<SermonSeries> SermonSeries => Set<SermonSeries>();
     public DbSet<Sermon> Sermons => Set<Sermon>();
+
+    public DbSet<ServiceSchedule> ServiceSchedules => Set<ServiceSchedule>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

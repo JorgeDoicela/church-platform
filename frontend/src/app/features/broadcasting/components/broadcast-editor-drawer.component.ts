@@ -111,7 +111,17 @@ interface DraftPlatformLink {
             <div class="grid-2">
               <div class="field">
                 <label for="bc-speaker">Predicador</label>
-                <input id="bc-speaker" type="text" class="input" formControlName="speakerName" placeholder="Ej. Pastor / Equipo Pastoral" />
+                <input
+                  id="bc-speaker"
+                  type="text"
+                  class="input"
+                  list="broadcast-speakers-list"
+                  formControlName="speakerName"
+                  placeholder="Ej. Pastor Adrián Muñoz o Alex Rodrigo" />
+                <datalist id="broadcast-speakers-list">
+                  <option value="Pastor Adrián Muñoz"></option>
+                  <option value="Alex Rodrigo"></option>
+                </datalist>
               </div>
               <div class="field">
                 <label for="bc-series">Serie bíblica</label>

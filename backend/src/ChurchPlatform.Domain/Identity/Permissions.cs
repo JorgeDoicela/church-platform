@@ -43,6 +43,13 @@ public static class Permissions
         public const string CatalogDelete = "sermons:catalog:delete";
     }
 
+    public static class Schedules
+    {
+        public const string CatalogRead = "schedules:catalog:read";
+        public const string CatalogManage = "schedules:catalog:manage";
+        public const string CatalogDelete = "schedules:catalog:delete";
+    }
+
     public static IReadOnlyList<(string Code, string Module, string Description)> All() =>
     [
         (Identity.UsersRead, "Identity", "View platform users"),
@@ -72,6 +79,10 @@ public static class Permissions
 
         (Sermons.CatalogRead, "Sermons", "View sermons catalog and series in the admin panel"),
         (Sermons.CatalogManage, "Sermons", "Create, edit, publish, feature and archive sermons and series"),
-        (Sermons.CatalogDelete, "Sermons", "Delete sermons and sermon series")
+        (Sermons.CatalogDelete, "Sermons", "Delete sermons and sermon series"),
+
+        (Schedules.CatalogRead, "Schedules", "View church service schedules in the admin panel"),
+        (Schedules.CatalogManage, "Schedules", "Create, edit, reorder and toggle church service schedules"),
+        (Schedules.CatalogDelete, "Schedules", "Delete church service schedules")
     ];
 }

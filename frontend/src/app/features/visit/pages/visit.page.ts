@@ -4,6 +4,9 @@ import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ThemeService } from '../../../core/services/theme.service';
+import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
+import { ErrorBannerComponent } from '../../../shared/components/error-banner.component';
+import { LoaderComponent } from '../../../shared/components/loader/loader.component';
 import {
   IBSS_NAVBAR_BRAND,
   NavbarActionButton,
@@ -13,6 +16,14 @@ import {
   TopNavbarComponent,
   toNavbarUser
 } from '../../../shared/components/top-navbar';
+import { PublicServiceSchedule } from '../../../shared/schedules/public-schedule.models';
+import {
+  formatTimeRange,
+  getDayLabel,
+  getModalityLabel,
+  parseTimeParts
+} from '../../../shared/schedules/public-schedule.utils';
+import { PublicSchedulesService } from '../../../shared/schedules/public-schedules.service';
 import { VisitFaqComponent } from '../components/visit-faq.component';
 import { VisitFirstTimeGuideComponent } from '../components/visit-first-time-guide.component';
 import { VisitHeroComponent } from '../components/visit-hero.component';
@@ -22,7 +33,6 @@ import { VISIT_PAGE_CONTENT } from '../data/visit.content';
 import { VisitServiceSchedule } from '../models/visit.models';
 import {
   NextServiceOccurrence,
-  buildServiceCalendarIcs,
   findNextServiceOccurrence
 } from '../utils/visit-schedule.util';
 
@@ -32,6 +42,9 @@ import {
   imports: [
     RouterLink,
     TopNavbarComponent,
+    EmptyStateComponent,
+    ErrorBannerComponent,
+    LoaderComponent,
     VisitHeroComponent,
     VisitSchedulesComponent,
     VisitMapHubComponent,
@@ -60,8 +73,7 @@ import {
         [content]="content"
         [nextService]="nextService()"
         [addressCopied]="addressCopied()"
-        (copyAddressRequested)="copyAddress()"
-        (downloadCalendarRequested)="downloadIcs($event.schedule, $event.startsAt)" />
+        (copyAddressRequested)="copyAddress()" />
 
       <section class="visit-section public-section-white" aria-labelledby="schedules-heading">
         <div class="visit-container section-stack">
@@ -73,10 +85,26 @@ import {
             </p>
           </div>
 
-          <app-visit-schedules
-            [schedules]="content.schedules"
-            [nextScheduleId]="nextService()?.schedule?.id ?? null"
-            (calendarRequested)="onScheduleCalendar($event)" />
+          @if (schedulesLoading()) {
+            <app-loader mode="block" size="md" label="Cargando horarios de reunión..." />
+          } @else if (schedulesError()) {
+            <div class="stack-sm">
+              <app-error-banner [message]="schedulesError()" />
+              <div>
+                <button type="button" class="btn btn-secondary btn-sm" (click)="loadSchedules()">
+                  Reintentar
+                </button>
+              </div>
+            </div>
+          } @else if (schedules().length === 0) {
+            <app-empty-state
+              title="Horarios en actualización"
+              description="Próximamente publicaremos nuestros horarios semanales de reunión." />
+          } @else {
+            <app-visit-schedules
+              [schedules]="schedules()"
+              [nextScheduleId]="nextService()?.schedule?.id ?? null" />
+          }
         </div>
       </section>
 
@@ -198,6 +226,7 @@ import {
 export class VisitPageComponent implements OnInit {
   private readonly titleService = inject(Title);
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly publicSchedulesService = inject(PublicSchedulesService);
   protected readonly authService = inject(AuthService);
   protected readonly themeService = inject(ThemeService);
 
@@ -222,13 +251,34 @@ export class VisitPageComponent implements OnInit {
     this.authService.isAuthenticated() ? toNavbarUser(this.authService.user()) : null
   );
 
-  protected readonly nextService = signal<NextServiceOccurrence | null>(null);
+  protected readonly schedules = signal<readonly VisitServiceSchedule[]>([]);
+  protected readonly schedulesLoading = signal(true);
+  protected readonly schedulesError = signal<string | null>(null);
+  protected readonly nextService = computed<NextServiceOccurrence | null>(() =>
+    findNextServiceOccurrence(this.schedules())
+  );
   protected readonly addressCopied = signal(false);
   protected readonly coordsCopied = signal(false);
 
   ngOnInit(): void {
     this.titleService.setTitle('Visítanos · IBSS');
-    this.nextService.set(findNextServiceOccurrence(this.content.schedules));
+    this.loadSchedules();
+  }
+
+  protected loadSchedules(): void {
+    this.schedulesLoading.set(true);
+    this.schedulesError.set(null);
+
+    this.publicSchedulesService.listPublic().subscribe({
+      next: (items) => {
+        this.schedules.set(items.map((item) => this.mapPublicSchedule(item)));
+        this.schedulesLoading.set(false);
+      },
+      error: () => {
+        this.schedulesError.set('No se pudieron cargar los horarios de reunión. Intenta nuevamente.');
+        this.schedulesLoading.set(false);
+      }
+    });
   }
 
   protected copyAddress(): void {
@@ -239,32 +289,31 @@ export class VisitPageComponent implements OnInit {
     this.copyText(`${this.content.latitude}, ${this.content.longitude}`, this.coordsCopied);
   }
 
-  protected onScheduleCalendar(schedule: VisitServiceSchedule): void {
-    const occurrence = findNextServiceOccurrence([schedule]);
-    if (occurrence) {
-      this.downloadIcs(schedule, occurrence.startsAt);
-    }
-  }
-
-  protected downloadIcs(schedule: VisitServiceSchedule, startsAt: Date): void {
-    if (!isPlatformBrowser(this.platformId)) {
-      return;
-    }
-
-    const ics = buildServiceCalendarIcs(schedule, startsAt, this.content.addressFull);
-    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = `ibss-${schedule.id}.ics`;
-    anchor.click();
-    URL.revokeObjectURL(url);
-  }
-
   protected onUserMenuSelected(item: NavbarUserMenuItem): void {
     if (item.id === 'logout') {
       this.authService.logout();
     }
+  }
+
+  private mapPublicSchedule(item: PublicServiceSchedule): VisitServiceSchedule {
+    const { hour, minute } = parseTimeParts(item.startTime);
+    return {
+      id: item.id,
+      dayOfWeek: item.dayOfWeek,
+      hour,
+      minute,
+      durationMinutes: item.durationMinutes,
+      badge: item.badge,
+      dayLabel: getDayLabel(item.dayOfWeek, true),
+      timeLabel: formatTimeRange(item.startTime, item.endTime),
+      title: item.title,
+      description: item.description,
+      modality: item.modality,
+      modalityLabel: getModalityLabel(item.modality),
+      location: item.location,
+      meetingUrl: item.meetingUrl,
+      audienceNote: item.audienceNote
+    };
   }
 
   private copyText(text: string, flag: ReturnType<typeof signal<boolean>>): void {

@@ -33,6 +33,11 @@ export class SermonEditorDrawerComponent implements OnInit {
   readonly created = output<CreateSermonRequest>();
   readonly updated = output<{ id: string; payload: UpdateSermonRequest }>();
 
+  protected readonly knownSpeakers: readonly { readonly name: string; readonly role: string }[] = [
+    { name: 'Pastor Adrián Muñoz', role: 'Pastor' },
+    { name: 'Alex Rodrigo', role: 'Predicador' }
+  ];
+
   protected readonly title = signal('');
   protected readonly summary = signal('');
   protected readonly speakerName = signal('');
@@ -83,6 +88,16 @@ export class SermonEditorDrawerComponent implements OnInit {
     this.keyQuote.set(existing.keyQuote);
     this.notesMarkdown.set(existing.notesMarkdown);
     this.isFeatured.set(existing.isFeatured);
+  }
+
+  protected onSpeakerNameChange(value: string): void {
+    this.speakerName.set(value);
+    const match = this.knownSpeakers.find(
+      (speaker) => speaker.name.toLowerCase() === value.trim().toLowerCase()
+    );
+    if (match) {
+      this.speakerRole.set(match.role);
+    }
   }
 
   protected onResolveVideo(): void {

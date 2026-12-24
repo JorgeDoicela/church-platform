@@ -97,7 +97,7 @@ type PanelTab = 'notes' | 'prayer';
         <form [formGroup]="prayerForm" (ngSubmit)="onSubmitPrayer()" class="form-stack">
           @if (submitted()) {
             <div class="success-banner" role="status">
-              Tu petición de oración fue recibida por nuestro equipo pastoral. Estaremos orando por ti.
+              Tu petición de oración fue recibida por nuestra iglesia. Estaremos orando por ti.
             </div>
           }
 

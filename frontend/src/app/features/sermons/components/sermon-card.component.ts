@@ -23,30 +23,15 @@ import {
           decoding="async" />
 
         <div class="sermon-cover-scrim">
-          <div class="cover-badges">
-            @if (sermon().scriptureReference) {
-              <span class="cover-pill">{{ sermon().scriptureReference }}</span>
-            }
-            @if (durationLabel(); as dur) {
-              <span class="cover-pill cover-pill-subtle">{{ dur }}</span>
-            }
-          </div>
-
-          <span class="cover-play" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
-              <path d="M8 5.5v13l11-6.5-11-6.5Z" />
-            </svg>
-          </span>
+          @if (durationLabel(); as dur) {
+            <span class="cover-duration">{{ dur }}</span>
+          }
         </div>
       </a>
 
       <div class="sermon-body">
         <div class="sermon-meta-top">
-          @if (sermon().seriesTitle) {
-            <span class="badge">{{ sermon().seriesTitle }}</span>
-          } @else {
-            <span class="badge">Enseñanza</span>
-          }
+          <span class="sermon-series">{{ sermon().seriesTitle || 'Enseñanza' }}</span>
           <span class="sermon-date">{{ dateLabel() }}</span>
         </div>
 
@@ -105,59 +90,29 @@ import {
     .sermon-cover-scrim {
       position: absolute;
       inset: 0;
-      padding: var(--space-3) var(--space-4);
-      background: linear-gradient(
-        to bottom,
-        rgba(var(--scrim-rgb), 0.56) 0%,
-        transparent 48%,
-        rgba(var(--scrim-rgb), 0.45) 100%
-      );
+      padding: var(--space-3);
+      background: linear-gradient(to top, rgba(var(--scrim-rgb), 0.65) 0%, transparent 45%);
       display: flex;
-      flex-direction: column;
-      justify-content: space-between;
+      align-items: flex-end;
+      justify-content: flex-end;
     }
 
-    .cover-badges {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: var(--space-2);
-      flex-wrap: wrap;
-    }
-
-    .cover-pill {
+    .cover-duration {
       font-family: var(--font-heading);
-      font-size: 0.68rem;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--brand-white);
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+    }
+
+    .sermon-series {
+      font-family: var(--font-heading);
+      font-size: 0.7rem;
       font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      color: var(--brand-white);
-      background-color: rgba(var(--scrim-rgb), 0.76);
-      backdrop-filter: blur(6px);
-      padding: 0.26rem 0.72rem;
-      border-radius: var(--radius-pill);
-    }
-
-    .cover-pill-subtle {
-      background-color: rgba(var(--scrim-rgb), 0.58);
-    }
-
-    .cover-play {
-      align-self: flex-end;
-      width: 40px;
-      height: 40px;
-      border-radius: var(--radius-pill);
-      background-color: rgba(255, 255, 255, 0.92);
-      color: var(--brand-navy);
-      display: grid;
-      place-items: center;
-      box-shadow: var(--shadow-sm);
-      transition: transform var(--transition-fast), background-color var(--transition-fast);
-    }
-
-    .sermon-card:hover .cover-play {
-      transform: scale(1.08);
-      background-color: var(--brand-gold);
+      color: var(--status-warning-text);
     }
 
     .sermon-body {

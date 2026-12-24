@@ -59,16 +59,7 @@ import { PublicBroadcast } from '../models/live.models';
               } @else {
                 <div class="card-thumb thumb-fallback">{{ item.seriesName || 'REPLAY' }}</div>
               }
-              <div class="thumb-scrim" aria-hidden="true">
-                @if (item.scriptureReference) {
-                  <span class="thumb-pill">{{ item.scriptureReference }}</span>
-                }
-                <span class="thumb-play">
-                  <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
-                    <path d="M8 5.5v13l11-6.5-11-6.5Z" />
-                  </svg>
-                </span>
-              </div>
+              <div class="thumb-scrim" aria-hidden="true"></div>
             </a>
 
             <div class="card-body">
@@ -89,7 +80,7 @@ import { PublicBroadcast } from '../models/live.models';
             </div>
 
             <footer class="card-footer">
-              <span class="card-meta">{{ item.speakerName || 'Equipo Pastoral' }}</span>
+              <span class="card-meta">{{ item.speakerName || 'Pastor Adrián Muñoz' }}</span>
               <a class="watch-link" [routerLink]="['/envivo', item.slug]">Ver replay &rarr;</a>
             </footer>
           </article>
@@ -165,38 +156,8 @@ import { PublicBroadcast } from '../models/live.models';
     .thumb-scrim {
       position: absolute;
       inset: 0;
-      padding: var(--space-3);
-      background: linear-gradient(to top, rgba(var(--scrim-rgb), .64) 0%, transparent 52%, rgba(var(--scrim-rgb), .32) 100%);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      align-items: flex-start;
+      background: linear-gradient(to top, rgba(var(--scrim-rgb), .48) 0%, transparent 45%);
     }
-
-    .thumb-pill {
-      padding: .24rem .68rem;
-      border-radius: var(--radius-pill);
-      background: rgba(var(--scrim-rgb), .76);
-      backdrop-filter: blur(6px);
-      font: 700 .66rem/1 var(--font-heading);
-      letter-spacing: .07em;
-      text-transform: uppercase;
-      color: var(--brand-white);
-    }
-
-    .thumb-play {
-      align-self: flex-end;
-      width: 38px;
-      height: 38px;
-      border-radius: var(--radius-pill);
-      background: rgba(255, 255, 255, .94);
-      color: var(--brand-navy);
-      display: grid;
-      place-items: center;
-      box-shadow: var(--shadow-sm);
-      transition: transform var(--transition-fast), background-color var(--transition-fast);
-    }
-    .archive-card:hover .thumb-play { transform: scale(1.08); background: var(--brand-gold); }
 
     .card-body { padding: var(--space-5); display: flex; flex-direction: column; gap: var(--space-2); flex: 1; }
 
@@ -240,7 +201,7 @@ import { PublicBroadcast } from '../models/live.models';
     .watch-link { font: 700 .78rem/1 var(--font-heading); color: var(--accent-primary); text-decoration: none; white-space: nowrap; }
 
     @media (prefers-reduced-motion: reduce) {
-      .archive-card, .card-thumb, .thumb-play { transition: none; }
+      .archive-card, .card-thumb { transition: none; }
     }
   `]
 })

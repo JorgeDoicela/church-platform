@@ -47,7 +47,7 @@ public sealed class DbInitializer(
             await dbContext.Roles.AddAsync(leaderRole, cancellationToken);
         }
 
-        foreach (var perm in existingPermissions.Values.Where(p => p.Module is "Communications" or "Broadcasting" or "Sermons"))
+        foreach (var perm in existingPermissions.Values.Where(p => p.Module is "Communications" or "Broadcasting" or "Sermons" or "Schedules"))
         {
             leaderRole.GrantPermission(perm.Id);
         }
@@ -72,7 +72,8 @@ public sealed class DbInitializer(
             Permissions.Communications.TasksManage,
             Permissions.Broadcasting.LivesRead,
             Permissions.Broadcasting.AnalyticsRead,
-            Permissions.Sermons.CatalogRead
+            Permissions.Sermons.CatalogRead,
+            Permissions.Schedules.CatalogRead
         ];
 
         foreach (var code in volunteerPermCodes)

@@ -26,6 +26,20 @@ public sealed class UserRepository(ApplicationDbContext dbContext) : IUserReposi
             .FirstOrDefaultAsync(u => u.Email == email, cancellationToken);
     }
 
+    public Task<User?> GetByIdentifierWithRolesAsync(string identifier, CancellationToken cancellationToken = default)
+    {
+        var normalized = identifier.Trim().ToLowerInvariant();
+        var query = dbContext.Users
+            .Include(u => u.MinistryRoles)
+                .ThenInclude(mr => mr.Role)
+            .Include(u => u.MinistryRoles)
+                .ThenInclude(mr => mr.Ministry);
+
+        return normalized.Contains('@')
+            ? query.FirstOrDefaultAsync(u => u.Email == normalized, cancellationToken)
+            : query.FirstOrDefaultAsync(u => u.Username == normalized, cancellationToken);
+    }
+
     public async Task<IReadOnlyCollection<string>> GetEffectivePermissionsAsync(Guid userId, Guid? ministryId, CancellationToken cancellationToken = default)
     {
         var isSuperAdmin = await dbContext.Users
@@ -142,6 +156,34 @@ public sealed class PasskeyRepository(ApplicationDbContext dbContext) : IPasskey
     public void Remove(UserPasskey passkey)
     {
         dbContext.UserPasskeys.Remove(passkey);
+    }
+}
+
+public sealed class PasswordResetTokenRepository(ApplicationDbContext dbContext) : IPasswordResetTokenRepository
+{
+    public Task<PasswordResetToken?> GetByTokenHashWithUserAsync(string tokenHash, CancellationToken cancellationToken = default)
+    {
+        return dbContext.PasswordResetTokens
+            .Include(t => t.User)
+            .FirstOrDefaultAsync(t => t.TokenHash == tokenHash, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<PasswordResetToken>> ListActiveByUserIdAsync(
+        Guid userId,
+        DateTimeOffset nowUtc,
+        CancellationToken cancellationToken = default)
+    {
+        return await dbContext.PasswordResetTokens
+            .Where(t => t.UserId == userId
+                && t.UsedAtUtc == null
+                && t.RevokedAtUtc == null
+                && t.ExpiresAtUtc > nowUtc)
+            .ToArrayAsync(cancellationToken);
+    }
+
+    public Task AddAsync(PasswordResetToken token, CancellationToken cancellationToken = default)
+    {
+        return dbContext.PasswordResetTokens.AddAsync(token, cancellationToken).AsTask();
     }
 }
 

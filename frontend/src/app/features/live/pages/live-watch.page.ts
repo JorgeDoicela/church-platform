@@ -74,7 +74,6 @@ import { PublicBroadcastApiService } from '../services/public-broadcast-api.serv
         @if (current.status === 'Scheduled' && current.platformLinks.length === 0) {
           <app-live-countdown
             [broadcast]="current"
-            (calendarAdded)="onCalendarAdded(current.id)"
             (shareClicked)="onShareClicked(current.id)" />
         } @else {
           <section class="theater-stage" aria-labelledby="live-broadcast-title">
@@ -88,10 +87,7 @@ import { PublicBroadcastApiService } from '../services/public-broadcast-api.serv
               <header class="theater-info">
                 <div class="theater-kicker">
                   @if (current.status === 'Live') {
-                    <span class="live-pill">
-                      <span class="live-dot" aria-hidden="true"></span>
-                      EN VIVO
-                    </span>
+                    <span class="live-label">EN VIVO</span>
                   } @else if (current.status === 'Scheduled') {
                     <span class="status-tag">Programada</span>
                   } @else {
@@ -135,7 +131,6 @@ import { PublicBroadcastApiService } from '../services/public-broadcast-api.serv
       } @else if (nextScheduled(); as upcoming) {
         <app-live-countdown
           [broadcast]="upcoming"
-          (calendarAdded)="onCalendarAdded(upcoming.id)"
           (shareClicked)="onShareClicked(upcoming.id)" />
       } @else {
         <app-live-offline-hero />
@@ -170,7 +165,7 @@ import { PublicBroadcastApiService } from '../services/public-broadcast-api.serv
 
     .theater-container {
       width: 100%;
-      max-width: var(--public-container-max);
+      max-width: 1220px;
       margin-inline: auto;
       display: flex;
       flex-direction: column;
@@ -199,23 +194,7 @@ import { PublicBroadcastApiService } from '../services/public-broadcast-api.serv
       text-transform: uppercase;
     }
 
-    .live-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: .4rem;
-      padding: .28rem .72rem;
-      border-radius: var(--radius-pill);
-      background: rgba(223, 74, 93, .2);
-      border: 1px solid var(--status-live);
-      color: var(--brand-white);
-    }
-
-    .live-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: var(--radius-pill);
-      background: var(--status-live);
-    }
+    .live-label { color: var(--status-live); }
 
     .status-tag { color: var(--brand-gold); }
     .kicker-sep { color: rgba(255, 255, 255, .45); }
@@ -241,11 +220,16 @@ import { PublicBroadcastApiService } from '../services/public-broadcast-api.serv
     .meta-speaker { font-weight: 600; color: var(--brand-white); }
 
     .engagement-section {
-      padding: clamp(1.75rem, 3vw, 2.5rem) var(--public-section-x);
+      padding: clamp(2.25rem, 4vw, 3rem) var(--public-section-x);
+    }
+
+    .engagement-section .public-container,
+    .live-archive-section .public-container {
+      max-width: 1220px;
     }
 
     .live-archive-section {
-      padding: clamp(2.5rem, 4.5vw, 3.75rem) var(--public-section-x);
+      padding: clamp(3rem, 5vw, 4.5rem) var(--public-section-x);
     }
   `]
 })
@@ -341,10 +325,6 @@ export class LiveWatchPageComponent implements OnInit, OnDestroy {
 
   protected onExternalOpened(broadcastId: string, platform: LivePlatform): void {
     this.telemetry.trackEvent(broadcastId, 'ExternalClick', platform);
-  }
-
-  protected onCalendarAdded(broadcastId: string): void {
-    this.telemetry.trackEvent(broadcastId, 'CalendarAdd');
   }
 
   protected onShareClicked(broadcastId: string): void {

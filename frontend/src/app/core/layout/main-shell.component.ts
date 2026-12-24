@@ -271,6 +271,14 @@ export class MainShellComponent implements OnInit {
       ]
     },
     {
+      label: 'Horarios',
+      route: '/schedules',
+      requiredPermissions: [
+        PERMISSIONS.schedules.catalogRead,
+        PERMISSIONS.schedules.catalogManage
+      ]
+    },
+    {
       label: 'Seguridad y acceso',
       route: '/security',
       requiredPermissions: []

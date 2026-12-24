@@ -332,18 +332,25 @@ type MapViewMode = 'google' | '3d';
       display: flex;
       flex-direction: column;
       gap: 0.18rem;
+      min-width: 0;
     }
 
     .map-pin-copy strong {
       font-size: 0.95rem;
       color: var(--text-primary);
       line-height: 1.3;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .map-pin-copy span {
       font-size: 0.84rem;
       color: var(--text-secondary);
-      line-height: 1.45;
+      line-height: 1.4;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .map-pin-actions {
@@ -377,7 +384,8 @@ type MapViewMode = 'google' | '3d';
         right: var(--space-3);
         bottom: auto;
         max-width: none;
-        padding: var(--space-4);
+        padding: var(--space-3) var(--space-4);
+        gap: var(--space-2);
       }
     }
   `]

@@ -18,9 +18,8 @@ import { NextServiceOccurrence } from '../utils/visit-schedule.util';
       <div class="visit-container hero-inner">
         <div class="hero-copy">
           @if (nextService(); as next) {
-            <span class="badge badge-glass next-pill">
-              <span class="next-dot" aria-hidden="true"></span>
-              <span>Próxima reunión: {{ next.relativeLabel }} · {{ next.schedule.dayLabel }} {{ next.schedule.timeLabel }}</span>
+            <span class="hero-kicker">
+              Próxima reunión: {{ next.relativeLabel }} · {{ next.schedule.dayLabel }} {{ next.schedule.timeLabel }}
             </span>
           }
 
@@ -42,15 +41,6 @@ import { NextServiceOccurrence } from '../utils/visit-schedule.util';
             <button type="button" class="btn btn-glass-dark hero-btn" (click)="copyAddressRequested.emit()">
               <span>{{ addressCopied() ? 'Dirección copiada' : 'Copiar dirección' }}</span>
             </button>
-
-            @if (nextService(); as next) {
-              <button
-                type="button"
-                class="btn btn-glass-dark hero-btn"
-                (click)="downloadCalendarRequested.emit(next)">
-                <span>Guardar recordatorio</span>
-              </button>
-            }
           </div>
         </div>
       </div>
@@ -109,21 +99,13 @@ import { NextServiceOccurrence } from '../utils/visit-schedule.util';
       gap: var(--space-4);
     }
 
-    .next-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.55rem;
-      padding: 0.45rem 1rem;
-      font-size: 0.72rem;
-      letter-spacing: 0.08em;
-    }
-
-    .next-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: var(--radius-pill);
-      background-color: var(--brand-gold);
-      flex-shrink: 0;
+    .hero-kicker {
+      font-family: var(--font-heading);
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--brand-gold);
     }
 
     .hero-title {
@@ -161,5 +143,4 @@ export class VisitHeroComponent {
   readonly addressCopied = input(false);
 
   readonly copyAddressRequested = output<void>();
-  readonly downloadCalendarRequested = output<NextServiceOccurrence>();
 }

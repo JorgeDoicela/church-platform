@@ -31,5 +31,10 @@ export const PERMISSIONS = {
     catalogRead: 'sermons:catalog:read',
     catalogManage: 'sermons:catalog:manage',
     catalogDelete: 'sermons:catalog:delete'
+  },
+  schedules: {
+    catalogRead: 'schedules:catalog:read',
+    catalogManage: 'schedules:catalog:manage',
+    catalogDelete: 'schedules:catalog:delete'
   }
 } as const;

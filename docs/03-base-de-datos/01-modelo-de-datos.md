@@ -1,11 +1,12 @@
 # Modelo de Datos PostgreSQL
 
-La persistencia se gestiona mediante EF Core 10 y `Npgsql.EntityFrameworkCore.PostgreSQL` con un único [ApplicationDbContext.cs](../../backend/src/ChurchPlatform.Infrastructure/Persistence/ApplicationDbContext.cs) y **4 schemas PostgreSQL separados por dominio** (18 tablas en total):
+La persistencia se gestiona mediante EF Core 10 y `Npgsql.EntityFrameworkCore.PostgreSQL` con un único [ApplicationDbContext.cs](../../backend/src/ChurchPlatform.Infrastructure/Persistence/ApplicationDbContext.cs) y **5 schemas PostgreSQL separados por dominio** (19 tablas en total):
 
 - `identity` (7 tablas): usuarios, ministerios, roles, permisos, asignaciones contextuales y Passkeys FIDO2.
 - `communications` (4 tablas): proyectos multimedia, activos temporales, trabajos FFmpeg y tareas de coordinación.
 - `broadcasting` (5 tablas): transmisiones en vivo, enlaces multiplataforma, snapshots de métricas, eventos anónimos de telemetría y peticiones de oración.
 - `sermons` (2 tablas): series bíblicas y catálogo curado de sermones.
+- `schedules` (1 tabla): horarios semanales de cultos y reuniones de la iglesia.
 
 > [!IMPORTANT]
 > **Convención física en PostgreSQL:** los nombres de **schemas y tablas** están en `snake_case` (definidos explícitamente mediante `ToTable("...", "schema")`), pero EF Core no usa `EFCore.NamingConventions` ni `.HasColumnName(...)`, por lo que **todas las columnas físicas en PostgreSQL se crean en `PascalCase`** (por ejemplo, `"Id"`, `"MinistryId"`, `"CreatedAtUtc"`, `"TagsJson"`). En consultas SQL directas contra PostgreSQL, los nombres de columna deben citarse con comillas dobles.
@@ -321,6 +322,14 @@ Configurado en [SermonsConfigurations.cs](../../backend/src/ChurchPlatform.Infra
 | `sermons.sermon_series` | `Id` (`uuid`) | `UNIQUE (Slug)`, `(MinistryId, Status, DisplayOrder)` | `SetNull` hacia `sermons.SeriesId`; `Status` `varchar(24)` |
 | `sermons.sermons` | `Id` (`uuid`) | `UNIQUE (Slug)`, `(Status, PreachedOn)`, `(MinistryId, Status, PreachedOn)`, `(SeriesId, Status, PreachedOn)`, `(Status, IsFeatured)` | `SetNull` desde `sermon_series`; `TagsJson` en `jsonb`; `NotesMarkdown` hasta `24000` chars |
 
+### 2.5 Schema `schedules`
+
+Configurado en [SchedulesConfigurations.cs](../../backend/src/ChurchPlatform.Infrastructure/Persistence/Configurations/SchedulesConfigurations.cs).
+
+| Tabla | Llave primaria | Índices relevantes | Política de borrado FK / Notas |
+| :--- | :--- | :--- | :--- |
+| `schedules.service_schedules` | `Id` (`uuid`) | `(MinistryId, IsActive, DisplayOrder, DayOfWeek, StartTime)`, `(IsActive, DisplayOrder, DayOfWeek, StartTime)` | `DayOfWeek` (`int` 0-6), `StartTime`/`EndTime` (`time`), `Modality` (`varchar(24)`: `InPerson`, `Online`, `Hybrid`), `AuditableEntity` |
+
 ---
 
 ## 3. Historial de Migraciones EF Core
@@ -335,6 +344,7 @@ Ubicadas en [backend/src/ChurchPlatform.Infrastructure/Persistence/Migrations](.
 | 4 | `20261217210846_AddBroadcastingAnalytics` | Tablas `broadcast_metric_snapshots` y `broadcast_engagement_events`. |
 | 5 | `20261217211529_AddBroadcastingPrayers` | Tabla `broadcast_prayer_requests`. |
 | 6 | `20261218171611_AddSermonsModule` | Schema `sermons` con `sermon_series` y `sermons`. |
+| 7 | `20261224173804_AddSchedulesModule` | Schema `schedules` con tabla `service_schedules` e índices de consulta pública y administrativa. |
 
 ### Comandos de Generación y Aplicación
 
@@ -354,5 +364,5 @@ dotnet ef database update \
 Controlado en [Program.cs](../../backend/src/ChurchPlatform.Api/Program.cs) bajo la condición `Database:AutoMigrateOnStartup == true || Environment.IsDevelopment()`:
 
 1. **Migración automática (`MigrateAsync`):** solo se ejecuta si `Database:AutoMigrateOnStartup = true` (en `Development` con valor `false` no aplica migraciones automáticamente, únicamente ejecuta los seeders).
-2. **[DbInitializer.cs](../../backend/src/ChurchPlatform.Infrastructure/Persistence/DbInitializer.cs):** sincroniza los 25 permisos de `Permissions.All()`, crea el ministerio `communications`, sincroniza los roles base (`Communications Leader` y `Communications Volunteer`) y crea la cuenta `BootstrapAdmin` si se configuraron correo y contraseña. En producción requiere `Database:AutoMigrateOnStartup = true` para ejecutarse.
-3. **[DevelopmentCorpusSeeder.cs](../../backend/src/ChurchPlatform.Infrastructure/Persistence/DevelopmentCorpusSeeder.cs):** se ejecuta en `Development` o en producción cuando `Database:AutoMigrateOnStartup = true` y `Database:SeedInitialCorpus = true`, para poblar de forma idempotente series bíblicas, sermones iniciales y transmisiones de ejemplo si la tabla está vacía.
+2. **[DbInitializer.cs](../../backend/src/ChurchPlatform.Infrastructure/Persistence/DbInitializer.cs):** sincroniza los 28 permisos de `Permissions.All()`, crea el ministerio `communications`, sincroniza los roles base (`Communications Leader` y `Communications Volunteer`) y crea la cuenta `BootstrapAdmin` si se configuraron correo y contraseña. En producción requiere `Database:AutoMigrateOnStartup = true` para ejecutarse.
+3. **[DevelopmentCorpusSeeder.cs](../../backend/src/ChurchPlatform.Infrastructure/Persistence/DevelopmentCorpusSeeder.cs):** se ejecuta en `Development` o en producción cuando `Database:AutoMigrateOnStartup = true` y `Database:SeedInitialCorpus = true`, para poblar de forma idempotente series bíblicas, sermones iniciales, transmisiones de ejemplo y los 7 horarios semanales base de la iglesia si sus tablas están vacías.
