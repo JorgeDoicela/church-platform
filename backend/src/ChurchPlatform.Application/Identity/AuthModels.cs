@@ -29,6 +29,6 @@ public sealed record ForgotPasswordResponse(string Message);
 
 public sealed record ResetPasswordRequest(
     [Required(ErrorMessage = "El token de recuperación es obligatorio."), MaxLength(256, ErrorMessage = "El token de recuperación no es válido.")] string Token,
-    [Required(ErrorMessage = "La nueva contraseña es obligatoria."), MinLength(8, ErrorMessage = "La contraseña debe tener al menos 8 caracteres."), MaxLength(256, ErrorMessage = "La contraseña no puede superar los 256 caracteres.")] string NewPassword);
+    [Required(ErrorMessage = "La nueva contraseña es obligatoria."), MinLength(6, ErrorMessage = "La contraseña debe tener al menos 6 caracteres."), MaxLength(256, ErrorMessage = "La contraseña no puede superar los 256 caracteres.")] string NewPassword);
 
 public sealed record ResetPasswordResponse(string Message);

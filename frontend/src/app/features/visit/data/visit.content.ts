@@ -10,7 +10,7 @@ export const VISIT_PAGE_CONTENT: VisitPageContent = {
   heroImageUrl: '/images/landing/community/11-portada-iglesia-exterior.webp',
   heroImageAlt: 'Fachada exterior de la Iglesia Bautista Soberano Señor en Guamaní - Cornejo, Quito',
   addressShort: 'Guamaní - Cornejo · Quito',
-  addressFull: 'Leopoldo Chávez y Francisco Campos · Guamaní, Quito',
+  addressFull: 'Leopoldo Chávez y Francisco Campos, sector Guamaní - Cornejo · Quito',
   sectorLabel: 'Iglesia Bautista Soberano Señor',
   coordinatesLabel: '-0.3263, -78.5592',
   latitude: -0.3262868,

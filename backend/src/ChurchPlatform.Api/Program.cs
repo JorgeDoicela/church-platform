@@ -109,6 +109,17 @@ builder.Services.AddRateLimiter(options =>
                 QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
                 QueueLimit = 0
             }));
+
+    options.AddPolicy(RateLimitingPolicies.AuthPasswordReset, httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: ResolveClientIp(httpContext),
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 5,
+                Window = TimeSpan.FromMinutes(10),
+                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                QueueLimit = 0
+            }));
 });
 
 var allowedOrigins = builder.Configuration
@@ -140,9 +151,18 @@ if (builder.Configuration.GetValue<bool>("Database:AutoMigrateOnStartup") || app
     }
 
     var initializer = scope.ServiceProvider.GetRequiredService<DbInitializer>();
-    await initializer.SeedAsync(
-        builder.Configuration["BootstrapAdmin:Email"],
-        builder.Configuration["BootstrapAdmin:Password"]);
+    var bootstrapAdmins = builder.Configuration
+        .GetSection("BootstrapAdmins")
+        .Get<List<BootstrapAdminSeed>>() ?? [];
+
+    var legacyAdminEmail = builder.Configuration["BootstrapAdmin:Email"];
+    var legacyAdminPassword = builder.Configuration["BootstrapAdmin:Password"];
+    if (!string.IsNullOrWhiteSpace(legacyAdminEmail) && !string.IsNullOrWhiteSpace(legacyAdminPassword))
+    {
+        bootstrapAdmins.Add(new BootstrapAdminSeed(legacyAdminEmail, legacyAdminPassword));
+    }
+
+    await initializer.SeedAsync(bootstrapAdmins);
 
     if (app.Environment.IsDevelopment() || builder.Configuration.GetValue("Database:SeedInitialCorpus", true))
     {

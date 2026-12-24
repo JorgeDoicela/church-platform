@@ -55,10 +55,7 @@ type MapViewMode = 'google' | '3d';
         }
 
         <div class="map-pin-card surface-glass-card">
-          <div class="pin-copy">
-            <strong class="font-heading">{{ content().sectorLabel }}</strong>
-            <span>{{ content().addressFull }}</span>
-          </div>
+          <p class="pin-address">{{ content().addressFull }}</p>
 
           <button type="button" class="btn btn-secondary btn-sm" (click)="copyCoordsRequested.emit()">
             {{ coordsCopied() ? 'GPS copiado' : 'Copiar GPS' }}
@@ -193,26 +190,14 @@ type MapViewMode = 'google' | '3d';
       flex-wrap: wrap;
     }
 
-    .pin-copy {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-      font-size: 0.84rem;
-      color: var(--text-secondary);
-      min-width: 0;
-      flex: 1;
-    }
-
-    .pin-copy strong,
-    .pin-copy span {
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .pin-copy strong {
+    .pin-address {
+      margin: 0;
+      font-size: 0.85rem;
+      font-weight: 500;
       color: var(--text-primary);
-      font-size: 0.92rem;
+      line-height: 1.45;
+      flex: 1;
+      min-width: 0;
     }
 
     .guide-panel {

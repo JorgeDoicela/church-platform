@@ -171,7 +171,7 @@ export const DEFAULT_LANDING_CONTENT: ChurchLandingContent = {
     eyebrow: 'UBICACIÓN',
     title: 'Visítanos',
     subtitle: 'Estamos aquí para recibirte.',
-    address: 'Leopoldo Chávez y Francisco Campos · Guamaní, Quito',
+    address: 'Guamaní - Cornejo, Leopoldo Chávez y Francisco Campos · Quito',
     mapsUrl: 'https://maps.app.goo.gl/rHErApan2rfUk6YG8',
     directionsUrl: 'https://www.google.com/maps/dir/?api=1&destination=-0.3262868,-78.5592133',
     mapEmbedUrl:

@@ -23,15 +23,6 @@ import { LoaderComponent } from '../../../shared/components/loader/loader.compon
   template: `
     <div class="auth-page">
       <div class="auth-container">
-        <div class="auth-top-bar">
-          <a routerLink="/auth/login" class="auth-back-link">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-              <path d="M19 12H5m6 6-6-6 6-6" />
-            </svg>
-            <span>Volver al inicio de sesión</span>
-          </a>
-        </div>
-
         <main class="auth-card" [class.is-busy]="submitting()" aria-labelledby="forgot-heading">
           @if (submitting()) {
             <div class="auth-progress" role="progressbar" aria-label="Enviando enlace de recuperación">
@@ -93,7 +84,7 @@ import { LoaderComponent } from '../../../shared/components/loader/loader.compon
                 </div>
               } @else {
                 <form [formGroup]="form" (ngSubmit)="submit()" class="auth-form" novalidate>
-                  <div class="auth-fields">
+                  <div class="auth-fields auth-fields-centered">
                     <div class="field-group">
                       <div
                         class="floating-field"
@@ -140,31 +131,39 @@ import { LoaderComponent } from '../../../shared/components/loader/loader.compon
         </main>
 
         <footer class="auth-footer">
-          <button
-            type="button"
-            class="footer-theme-btn"
-            (click)="themeService.toggle()"
-            [attr.aria-label]="themeService.theme() === 'light' ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro'">
-            @if (themeService.theme() === 'light') {
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true">
-                <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z" />
-              </svg>
-              <span>Modo oscuro</span>
-            } @else {
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true">
-                <circle cx="12" cy="12" r="4" />
-                <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41" />
-              </svg>
-              <span>Modo claro</span>
-            }
-          </button>
+          <a routerLink="/auth/login" class="auth-back-link">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M19 12H5m6 6-6-6 6-6" />
+            </svg>
+            <span>Volver al inicio de sesión</span>
+          </a>
 
-          <nav class="footer-links" aria-label="Enlaces institucionales">
-            <a routerLink="/">Inicio</a>
-            <a routerLink="/sermones">Sermones</a>
-            <a routerLink="/envivo">En vivo</a>
-            <a routerLink="/visitanos">Visítanos</a>
-          </nav>
+          <div class="footer-right">
+            <nav class="footer-links" aria-label="Enlaces institucionales">
+              <a routerLink="/">Inicio</a>
+              <a routerLink="/sermones">Sermones</a>
+              <a routerLink="/envivo">En vivo</a>
+              <a routerLink="/visitanos">Visítanos</a>
+            </nav>
+
+            <button
+              type="button"
+              class="footer-theme-btn"
+              (click)="themeService.toggle()"
+              [attr.aria-label]="themeService.theme() === 'light' ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro'"
+              [attr.title]="themeService.theme() === 'light' ? 'Modo oscuro' : 'Modo claro'">
+              @if (themeService.theme() === 'light') {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                  <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z" />
+                </svg>
+              } @else {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41" />
+                </svg>
+              }
+            </button>
+          </div>
         </footer>
       </div>
     </div>

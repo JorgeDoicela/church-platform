@@ -5,7 +5,7 @@
 El módulo `Identity` implementa autenticación stateless con **JWT (HMAC-SHA256)** y autenticación sin contraseña mediante **Passkeys / WebAuthn (FIDO2)**.
 
 - **Hashing de contraseñas:** PBKDF2-HMAC-SHA512 con 100,000 iteraciones, salt aleatorio de 16 bytes y comparación en tiempo constante (`CryptographicOperations.FixedTimeEquals`), implementado en [JwtAndPasswordServices.cs](../../backend/src/ChurchPlatform.Infrastructure/Auth/JwtAndPasswordServices.cs).
-- **Recuperación de contraseña por correo:** Flujo stateless con tokens criptográficos de 32 bytes (`Base64Url`) almacenados exclusivamente como hash SHA-256 en `identity.password_reset_tokens`, de un solo uso y expiración configurable (por defecto 30 minutos). Respuesta genérica en solicitud para evitar enumeración de usuarios, revocación automática de tokens previos activos y entrega vía SMTP (`SmtpEmailSender`, sección `Email` en `appsettings.json`; en entorno `Development` sin `Email:SmtpHost` registra el enlace en logs estructurados).
+- **Recuperación de contraseña por correo:** Flujo stateless con tokens criptográficos de 32 bytes (`Base64Url`) almacenados exclusivamente como hash SHA-256 en `identity.password_reset_tokens`, de un solo uso y expiración configurable (por defecto 30 minutos). Verifica existencia de cuenta activa (`404` si no existe) bajo protección estricta de Rate Limiting por IP (`auth-password-reset`: 5 solicitudes / 10 min), revoca tokens previos activos y envía correo vía SMTP (`SmtpEmailSender`).
 - **Passkeys / WebAuthn (FIDO2):** Autenticación biométrica (Windows Hello, Touch ID, Face ID, Android) o llaves de seguridad FIDO2, implementada en [PasskeyService.cs](../../backend/src/ChurchPlatform.Application/Identity/PasskeyService.cs), [WebAuthnServices.cs](../../backend/src/ChurchPlatform.Infrastructure/Auth/WebAuthnServices.cs) y [PasskeysController.cs](../../backend/src/ChurchPlatform.Api/Controllers/Identity/PasskeysController.cs):
   - Exige `ResidentKey = Required` (passkeys descubribles para ingreso sin escribir correo) y `UserVerification = Required` (biometría o PIN del dispositivo).
   - Almacena challenges criptográficos de un solo uso con expiración de 3 minutos en `IMemoryCache` bajo consumo atómico anti-replay.
@@ -18,8 +18,8 @@ Implementados en [AuthController.cs](../../backend/src/ChurchPlatform.Api/Contro
 | Método | Ruta | Acceso | Descripción | Códigos HTTP |
 | :--- | :--- | :--- | :--- | :--- |
 | `POST` | `/api/auth/login` | Anónimo | Valida correo y contraseña, emite `AccessToken` JWT y devuelve perfil con ministerios y permisos. | `200`, `400`, `401` |
-| `POST` | `/api/auth/forgot-password` | Anónimo | Genera un token temporal de recuperación (hash SHA-256 en `identity.password_reset_tokens`) y envía el enlace por correo electrónico sin revelar si la cuenta existe. | `200`, `400` |
-| `POST` | `/api/auth/reset-password` | Anónimo | Valida el token de un solo uso y la fortaleza de la nueva contraseña, actualiza el hash PBKDF2 y revoca tokens pendientes. | `200`, `400` |
+| `POST` | `/api/auth/forgot-password` | Anónimo (`auth-password-reset`) | Valida existencia de cuenta activa, genera token temporal (hash SHA-256) y envía el enlace por correo electrónico. | `200`, `400`, `404`, `429` |
+| `POST` | `/api/auth/reset-password` | Anónimo (`auth-password-reset`) | Valida el token de un solo uso y la fortaleza de la nueva contraseña, actualiza el hash PBKDF2 y revoca tokens pendientes. | `200`, `400`, `429` |
 | `GET` | `/api/auth/me` | Autenticado | Devuelve el perfil actualizado del usuario autenticado (`UserProfileDto`), ministerios y permisos efectivos. | `200`, `401`, `404` |
 
 ### 1.2 Endpoints de Passkeys (`/api/auth/passkeys`)
@@ -122,5 +122,6 @@ Configurados en [Program.cs](../../backend/src/ChurchPlatform.Api/Program.cs) y 
 | :--- | :--- | :--- | :--- | :--- |
 | `public-telemetry` | `SlidingWindow` (4 segmentos) | 60 req / 1 min | IP cliente (`X-Forwarded-For` o `RemoteIpAddress`) | `429 Too Many Requests` (`application/problem+json`, `RateLimit.Exceeded`) |
 | `public-prayers` | `FixedWindow` | 5 req / 10 min | IP cliente (`X-Forwarded-For` o `RemoteIpAddress`) | `429 Too Many Requests` (`application/problem+json`, `RateLimit.Exceeded`) |
+| `auth-password-reset` | `FixedWindow` | 5 req / 10 min | IP cliente (`X-Forwarded-For` o `RemoteIpAddress`) | `429 Too Many Requests` (`application/problem+json`, `RateLimit.Exceeded`) |
 
 - **CORS (`FrontendPolicy`):** permite únicamente los orígenes configurados en `Cors:AllowedOrigins` (por defecto `["http://localhost:4200"]`), con credenciales habilitadas y cualquier método/cabecera.

@@ -109,10 +109,7 @@ type MapViewMode = 'google' | '3d';
         }
 
         <div class="map-pin-card surface-glass-card">
-          <div class="map-pin-copy">
-            <strong class="font-heading">{{ info().mapCoordinatesLabel }}</strong>
-            <span>{{ info().address }}</span>
-          </div>
+          <p class="map-pin-address">{{ info().address }}</p>
 
           <div class="map-pin-actions">
             <a
@@ -328,29 +325,12 @@ type MapViewMode = 'google' | '3d';
       max-width: min(440px, calc(100% - var(--space-8)));
     }
 
-    .map-pin-copy {
-      display: flex;
-      flex-direction: column;
-      gap: 0.18rem;
-      min-width: 0;
-    }
-
-    .map-pin-copy strong {
-      font-size: 0.95rem;
+    .map-pin-address {
+      margin: 0;
+      font-size: 0.86rem;
+      font-weight: 500;
       color: var(--text-primary);
-      line-height: 1.3;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .map-pin-copy span {
-      font-size: 0.84rem;
-      color: var(--text-secondary);
-      line-height: 1.4;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      line-height: 1.45;
     }
 
     .map-pin-actions {

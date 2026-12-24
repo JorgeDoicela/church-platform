@@ -32,15 +32,6 @@ function passwordsMatchValidator(group: AbstractControl): ValidationErrors | nul
   template: `
     <div class="auth-page">
       <div class="auth-container">
-        <div class="auth-top-bar">
-          <a routerLink="/auth/login" class="auth-back-link">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-              <path d="M19 12H5m6 6-6-6 6-6" />
-            </svg>
-            <span>Volver al inicio de sesión</span>
-          </a>
-        </div>
-
         <main class="auth-card" [class.is-busy]="submitting()" aria-labelledby="reset-heading">
           @if (submitting()) {
             <div class="auth-progress" role="progressbar" aria-label="Actualizando contraseña">
@@ -62,34 +53,8 @@ function passwordsMatchValidator(group: AbstractControl): ValidationErrors | nul
 
               <h1 id="reset-heading" class="auth-title">Nueva contraseña</h1>
               <p class="auth-subtitle">
-                Define una contraseña segura para recuperar el acceso a tu cuenta de IBSS.
+                Elige una nueva contraseña de al menos 6 caracteres para tu cuenta de IBSS.
               </p>
-
-              @if (hasToken() && !completedMessage()) {
-                <ul class="password-rules" aria-label="Requisitos de contraseña">
-                  <li class="password-rule" [class.is-met]="hasMinLength()">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                      <circle cx="12" cy="12" r="9" />
-                      <path d="m9 12 2 2 4-4" />
-                    </svg>
-                    <span>Al menos 8 caracteres</span>
-                  </li>
-                  <li class="password-rule" [class.is-met]="hasUpperAndLower()">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                      <circle cx="12" cy="12" r="9" />
-                      <path d="m9 12 2 2 4-4" />
-                    </svg>
-                    <span>Mayúsculas y minúsculas</span>
-                  </li>
-                  <li class="password-rule" [class.is-met]="hasDigit()">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                      <circle cx="12" cy="12" r="9" />
-                      <path d="m9 12 2 2 4-4" />
-                    </svg>
-                    <span>Al menos un número</span>
-                  </li>
-                </ul>
-              }
             </section>
 
             <section class="auth-form-col">
@@ -144,7 +109,7 @@ function passwordsMatchValidator(group: AbstractControl): ValidationErrors | nul
                     <div class="field-group">
                       <div
                         class="floating-field"
-                        [class.has-error]="form.controls.newPassword.touched && !passwordStrengthValid()">
+                        [class.has-error]="form.controls.newPassword.touched && form.controls.newPassword.invalid">
                         <input
                           id="new-password"
                           [type]="showPasswords() ? 'text' : 'password'"
@@ -152,9 +117,8 @@ function passwordsMatchValidator(group: AbstractControl): ValidationErrors | nul
                           formControlName="newPassword"
                           placeholder=" "
                           autocomplete="new-password"
-                          (input)="onPasswordInput()"
-                          [attr.aria-invalid]="form.controls.newPassword.touched && !passwordStrengthValid()"
-                          [attr.aria-describedby]="form.controls.newPassword.touched && !passwordStrengthValid() ? 'new-password-error' : null" />
+                          [attr.aria-invalid]="form.controls.newPassword.touched && form.controls.newPassword.invalid"
+                          [attr.aria-describedby]="form.controls.newPassword.touched && form.controls.newPassword.invalid ? 'new-password-error' : null" />
                         <label for="new-password" class="floating-label">Nueva contraseña</label>
                         <button
                           type="button"
@@ -176,13 +140,13 @@ function passwordsMatchValidator(group: AbstractControl): ValidationErrors | nul
                         </button>
                       </div>
 
-                      @if (form.controls.newPassword.touched && !passwordStrengthValid()) {
+                      @if (form.controls.newPassword.touched && form.controls.newPassword.invalid) {
                         <p id="new-password-error" class="field-error" role="alert">
                           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                             <circle cx="12" cy="12" r="9" />
                             <path d="M12 8v4m0 4h.01" />
                           </svg>
-                          <span>Cumple todos los requisitos mínimos de seguridad.</span>
+                          <span>La contraseña debe tener al menos 6 caracteres.</span>
                         </p>
                       }
                     </div>
@@ -251,31 +215,39 @@ function passwordsMatchValidator(group: AbstractControl): ValidationErrors | nul
         </main>
 
         <footer class="auth-footer">
-          <button
-            type="button"
-            class="footer-theme-btn"
-            (click)="themeService.toggle()"
-            [attr.aria-label]="themeService.theme() === 'light' ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro'">
-            @if (themeService.theme() === 'light') {
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true">
-                <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z" />
-              </svg>
-              <span>Modo oscuro</span>
-            } @else {
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true">
-                <circle cx="12" cy="12" r="4" />
-                <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41" />
-              </svg>
-              <span>Modo claro</span>
-            }
-          </button>
+          <a routerLink="/auth/login" class="auth-back-link">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M19 12H5m6 6-6-6 6-6" />
+            </svg>
+            <span>Volver al inicio de sesión</span>
+          </a>
 
-          <nav class="footer-links" aria-label="Enlaces institucionales">
-            <a routerLink="/">Inicio</a>
-            <a routerLink="/sermones">Sermones</a>
-            <a routerLink="/envivo">En vivo</a>
-            <a routerLink="/visitanos">Visítanos</a>
-          </nav>
+          <div class="footer-right">
+            <nav class="footer-links" aria-label="Enlaces institucionales">
+              <a routerLink="/">Inicio</a>
+              <a routerLink="/sermones">Sermones</a>
+              <a routerLink="/envivo">En vivo</a>
+              <a routerLink="/visitanos">Visítanos</a>
+            </nav>
+
+            <button
+              type="button"
+              class="footer-theme-btn"
+              (click)="themeService.toggle()"
+              [attr.aria-label]="themeService.theme() === 'light' ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro'"
+              [attr.title]="themeService.theme() === 'light' ? 'Modo oscuro' : 'Modo claro'">
+              @if (themeService.theme() === 'light') {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                  <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z" />
+                </svg>
+              } @else {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41" />
+                </svg>
+              }
+            </button>
+          </div>
         </footer>
       </div>
     </div>
@@ -289,21 +261,12 @@ export class ResetPasswordPageComponent implements OnInit {
   protected readonly themeService = inject(ThemeService);
 
   protected readonly token = signal<string>('');
-  protected readonly passwordDraft = signal<string>('');
   protected readonly showPasswords = signal(false);
   protected readonly submitting = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly completedMessage = signal<string | null>(null);
 
   protected readonly hasToken = computed(() => this.token().length > 0);
-  protected readonly hasMinLength = computed(() => this.passwordDraft().length >= 8);
-  protected readonly hasUpperAndLower = computed(
-    () => /[A-Z]/.test(this.passwordDraft()) && /[a-z]/.test(this.passwordDraft())
-  );
-  protected readonly hasDigit = computed(() => /\d/.test(this.passwordDraft()));
-  protected readonly passwordStrengthValid = computed(
-    () => this.hasMinLength() && this.hasUpperAndLower() && this.hasDigit()
-  );
 
   protected readonly logoUrl = computed(() =>
     this.themeService.theme() === 'dark' ? '/images/brand/logo-blanco.webp' : '/images/brand/logo.webp'
@@ -311,7 +274,7 @@ export class ResetPasswordPageComponent implements OnInit {
 
   protected readonly form = this.fb.nonNullable.group(
     {
-      newPassword: ['', [Validators.required, Validators.minLength(8)]],
+      newPassword: ['', [Validators.required, Validators.minLength(6)]],
       confirmPassword: ['', [Validators.required]]
     },
     { validators: passwordsMatchValidator }
@@ -320,10 +283,6 @@ export class ResetPasswordPageComponent implements OnInit {
   ngOnInit(): void {
     const queryToken = this.route.snapshot.queryParamMap.get('token')?.trim() ?? '';
     this.token.set(queryToken);
-  }
-
-  protected onPasswordInput(): void {
-    this.passwordDraft.set(this.form.controls.newPassword.value);
   }
 
   protected showMismatchError(): boolean {
@@ -342,9 +301,7 @@ export class ResetPasswordPageComponent implements OnInit {
       return;
     }
 
-    this.passwordDraft.set(this.form.controls.newPassword.value);
-
-    if (this.form.invalid || !this.passwordStrengthValid()) {
+    if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }

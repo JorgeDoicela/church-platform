@@ -28,10 +28,13 @@ public sealed class PasswordResetService(
     IUnitOfWork unitOfWork) : IPasswordResetService
 {
     private const int TokenByteLength = 32;
-    private const int MinPasswordLength = 8;
+    private const int MinPasswordLength = 6;
 
-    private const string GenericRequestMessage =
-        "Si el correo está registrado en el portal, recibirás un enlace para restablecer tu contraseña.";
+    private const string SentRequestMessage =
+        "Enviamos un enlace de recuperación a tu correo electrónico. Revisa tu bandeja de entrada.";
+
+    private const string AccountNotFoundMessage =
+        "No encontramos ninguna cuenta activa asociada a ese correo electrónico. Verifica que esté bien escrito.";
 
     private const string InvalidTokenMessage =
         "El enlace de recuperación no es válido o ha expirado. Solicita uno nuevo.";
@@ -51,7 +54,7 @@ public sealed class PasswordResetService(
 
         if (user is null || !user.IsActive)
         {
-            return new ForgotPasswordResponse(GenericRequestMessage);
+            return Error.NotFound("Auth.AccountNotFound", AccountNotFoundMessage);
         }
 
         var now = dateTimeProvider.UtcNow;
@@ -84,7 +87,7 @@ public sealed class PasswordResetService(
 
         await emailSender.SendPasswordResetEmailAsync(emailMessage, cancellationToken);
 
-        return new ForgotPasswordResponse(GenericRequestMessage);
+        return new ForgotPasswordResponse(SentRequestMessage);
     }
 
     public async Task<Result<ResetPasswordResponse>> ResetPasswordAsync(
@@ -139,25 +142,7 @@ public sealed class PasswordResetService(
         {
             return Error.Validation(
                 "Auth.WeakPassword",
-                "La contraseña debe tener al menos 8 caracteres, incluyendo mayúsculas, minúsculas y un número.");
-        }
-
-        var hasUpper = false;
-        var hasLower = false;
-        var hasDigit = false;
-
-        foreach (var ch in password)
-        {
-            if (char.IsUpper(ch)) hasUpper = true;
-            else if (char.IsLower(ch)) hasLower = true;
-            else if (char.IsDigit(ch)) hasDigit = true;
-        }
-
-        if (!hasUpper || !hasLower || !hasDigit)
-        {
-            return Error.Validation(
-                "Auth.WeakPassword",
-                "La contraseña debe incluir al menos una letra mayúscula, una minúscula y un número.");
+                "La contraseña debe tener al menos 6 caracteres.");
         }
 
         return null;
