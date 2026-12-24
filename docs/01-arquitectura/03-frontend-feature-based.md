@@ -8,47 +8,76 @@ La aplicación ubicada en [frontend/](../../frontend) implementa **Feature-Based
 - **Zoneless Change Detection** (`provideZonelessChangeDetection()`) y `ChangeDetectionStrategy.OnPush` en todos los componentes.
 - **Signals nativos** (`signal`, `computed`, `effect`, `input`, `output`) para gestión de estado local y compartido sin librerías externas de estado.
 - **TypeScript estricto** (`strict: true`, cero uso de `any`).
-- **Lazy Loading por ministerio** mediante `loadChildren` y `loadComponent`.
+- **Lazy Loading por módulo/ministerio** mediante `loadChildren` y `loadComponent`.
+- **Pruebas unitarias** con **Vitest** (`npm --prefix frontend test`).
 
 ## 2. Estructura de Directorios (`frontend/src/app/`)
 
 ```text
 frontend/src/app/
+├── app.config.ts                    # Zoneless, Router y HttpClient con interceptores
+├── app.routes.ts                    # Mapa maestro de rutas públicas y administrativas
 ├── core/                            # Infraestructura global (singleton, carga única)
-│   ├── auth/                        # AuthService, WebAuthnService (Signals) y modelos de sesión/passkeys
-│   ├── rbac/                        # PermissionService, authGuard, permissionGuard, *appHasPermission
+│   ├── auth/                        # AuthService, WebAuthnService, PasskeyEnrollmentPromptComponent y modelos
+│   ├── rbac/                        # PermissionService, authGuard, permissionGuard, *appHasPermission, permisos
 │   ├── interceptors/                # authInterceptor y problemDetailsInterceptor (RFC 7807)
 │   ├── services/                    # ThemeService (claro/oscuro)
-│   └── layout/                      # MainShellComponent (sidebar filtrado por permisos)
+│   └── layout/                      # MainShellComponent (sidebar filtrado dinámicamente por permisos)
 ├── shared/                          # Design System reutilizable (cero lógica de negocio)
-│   └── components/                  # TopNavbar, PageHeader, ScrollArea, StatusBadge, EmptyState, ErrorBanner
-└── features/                        # 1 carpeta aislada por ministerio/flujo (100% lazy-loaded)
+│   └── components/
+│       ├── top-navbar/              # Barra de navegación modular (smart-hide, glass, search, user-menu, announcement)
+│       ├── visit-map-3d/            # Mapa 3D reutilizable (maplibre-gl + OpenFreeMap + Overture Maps vía pmtiles)
+│       ├── loader/                  # Indicador de carga reutilizable
+│       ├── page-header.component.ts
+│       ├── scroll-area.component.ts
+│       ├── status-badge.component.ts
+│       ├── empty-state.component.ts
+│       └── error-banner.component.ts
+└── features/                        # 1 carpeta aislada por módulo/ministerio (100% lazy-loaded)
     ├── landing/                     # Portada pública editorial en /
-    ├── live/                        # Visor público de transmisiones, archivo y oraciones en /envivo
-    ├── auth/                        # Flujo de inicio de sesión (contraseña y Passkeys)
+    ├── live/                        # Visor público de transmisiones, archivo y oraciones en /envivo y /envivo/:slug
+    ├── sermons/                     # Catálogo público de sermones y visor de detalle en /sermones y /sermones/:slug
+    ├── visit/                       # Guía pública de primera visita, horarios y mapa dual en /visitanos
+    ├── auth/                        # Flujo de inicio de sesión (contraseña y Passkeys) en /auth/login
     ├── security/                    # Gestión de Passkeys / biometría en /security
-    ├── forbidden/                   # Pantalla 403
-    ├── broadcasting/                # Gestión de transmisiones, analíticas SVG y oraciones en /broadcasting
-    └── communications/              # Ministerio de Comunicación
-        ├── models/                  # Contratos TypeScript alineados con DTOs del backend
-        ├── services/                # CommunicationsApiService y CommunicationsStateService
-        ├── components/              # Componentes Dumb (BatchAudioNormalizer, VideoCutter, AudioAligner, MediaJobs, CoordinationBoard)
-        ├── pages/                   # Smart container (CommunicationsWorkspacePageComponent)
-        └── communications.routes.ts
+    ├── forbidden/                   # Pantalla 403 en /forbidden
+    ├── communications/              # Ministerio de Comunicación en /communications
+    ├── broadcasting/                # Consola de transmisiones, analíticas SVG y oraciones en /broadcasting
+    └── sermons-admin/               # Consola administrativa de sermones y series en /sermons
 ```
 
-## 3. Reglas de Aislamiento
+## 3. Mapa Maestro de Rutas (`app.routes.ts`)
 
-1. `core/` solo se importa en `app.config.ts`, `app.routes.ts` y en servicios/componentes que requieran infraestructura transversal (autenticación, RBAC, tema).
-2. `shared/` contiene únicamente componentes presentacionales puros (`input()` / `output()`), sin llamadas HTTP ni dependencias a `features/`.
-3. Cada carpeta dentro de `features/` solo puede importar desde `core/`, `shared/` o desde sí misma. Queda prohibido importar archivos internos de otro ministerio.
-4. Ningún componente debe superar las 400 líneas; cuando una vista crece, se descompone en subcomponentes en `components/`.
+Definido en [app.routes.ts](../../frontend/src/app/app.routes.ts):
 
-## 4. Sistema de Diseño, Estilos Globales y Accesibilidad
+| Ruta | Shell / Layout | Guards | Permisos requeridos | Feature |
+| :--- | :--- | :--- | :--- | :--- |
+| `/` | Público (`TopNavbar`) | Ninguno | Público | `features/landing` |
+| `/envivo`, `/envivo/:slug` | Público (`TopNavbar`) | Ninguno | Público | `features/live` |
+| `/sermones`, `/sermones/:slug` | Público (`TopNavbar`) | Ninguno | Público | `features/sermons` |
+| `/visitanos` | Público (`TopNavbar`) | Ninguno | Público | `features/visit` |
+| `/auth/login` | Standalone | Ninguno | Público | `features/auth` |
+| `/forbidden` | Standalone | Ninguno | Público | `features/forbidden` |
+| `/communications` | `MainShellComponent` | `authGuard` + `permissionGuard` | `projects:read`, `assets:read` o `tasks:read` | `features/communications` |
+| `/broadcasting` | `MainShellComponent` | `authGuard` + `permissionGuard` | `lives:read`, `lives:manage` o `analytics:read` | `features/broadcasting` |
+| `/sermons` | `MainShellComponent` | `authGuard` + `permissionGuard` | `sermons:catalog:read` o `sermons:catalog:manage` | `features/sermons-admin` |
+| `/security` | `MainShellComponent` | `authGuard` | Usuario autenticado | `features/security` |
+| `**` | Redirección | — | Redirige a `/` | — |
 
-Los estilos globales están modularizados en `frontend/src/styles/` y ensamblados desde [frontend/src/styles.scss](../../frontend/src/styles.scss) para mantener toda la plataforma sincronizada sin duplicación de CSS en componentes:
+## 4. Reglas de Aislamiento e Interceptores HTTP
+
+1. `core/` solo se importa en `app.config.ts`, `app.routes.ts` y en servicios o componentes que requieran infraestructura transversal (autenticación, RBAC, tema).
+2. `shared/` contiene únicamente componentes presentacionales puros (`input()` / `output()`), sin llamadas HTTP a APIs de negocio ni dependencias a `features/`.
+3. Cada carpeta dentro de `features/` solo puede importar desde `core/`, `shared/` o desde sí misma. Queda prohibido importar archivos internos de otra feature.
+4. Ningún componente debe superar las 400 líneas; cuando una vista crece, se descompone en subcomponentes dentro de `components/`.
+5. **Interceptores funcionales ([http.interceptors.ts](../../frontend/src/app/core/interceptors/http.interceptors.ts)):** `authInterceptor` adjunta `Authorization: Bearer <token>` a las solicitudes autenticadas; `problemDetailsInterceptor` cierra la sesión automáticamente ante HTTP `401` fuera de `/auth/login` o `/auth/passkeys/login`, y normaliza errores RFC 7807 y de red a `ProblemDetailsError` en español.
+
+## 5. Sistema de Diseño, Dependencias y Accesibilidad
+
+Los estilos globales están modularizados en `frontend/src/styles/` y ensamblados desde [frontend/src/styles.scss](../../frontend/src/styles.scss):
 
 - [_fonts.scss](../../frontend/src/styles/_fonts.scss): fuentes locales `Montserrat Variable` (encabezados y botones), `Inter Variable` (cuerpo y formularios) vía `@fontsource-variable/*` y `Pinyon Script` vía `@fontsource/pinyon-script` para acentos caligráficos (`.font-script`).
-- [_tokens.scss](../../frontend/src/styles/_tokens.scss): única fuente de verdad para la paleta oficial (`#040f26`, `#73c6f0`, `#d9b158`, `#ffffff`), modo claro/oscuro (`[data-theme='dark']`), tipografía, espaciados, radios y sombras.
+- [_tokens.scss](../../frontend/src/styles/_tokens.scss): única fuente de verdad para la paleta oficial (`#040f26`, `#73c6f0`, `#d9b158`, `#ffffff`), modo claro/oscuro (`[data-theme='dark']`), tipografía, glassmorphism, espaciados, radios y sombras.
 - [_base.scss](../../frontend/src/styles/_base.scss), [_components.scss](../../frontend/src/styles/_components.scss) y [_layout.scss](../../frontend/src/styles/_layout.scss): primitivas visuales globales (`.card`, `.btn-primary`, `.btn-secondary`, `.btn-gold`, `.btn-outline-light`, `.badge-*`, `.tabs`, `.form-stack`, `.grid-2`/`3`/`4`, `.stack*`).
+- **Dependencias aprobadas en `frontend/package.json`:** Angular 21 (`@angular/*`), `rxjs`, `@fontsource-variable/inter`, `@fontsource-variable/montserrat`, `@fontsource/pinyon-script`, `maplibre-gl` y `pmtiles` (para el mapa 3D bajo carga diferida `@defer (on viewport)`).
 - **Regla de contraste WCAG AA:** Sobre fondos claros se utiliza `.btn-primary` / `.btn-secondary`; sobre fondos oscuros (`#040f26`, sidebar o banners) es obligatorio utilizar `.btn-outline-light` para botones y `--brand-sky` (`#73c6f0`) para enlaces activos. Todos los controles mantienen `:focus-visible` y etiquetas ARIA/HTML asociadas.

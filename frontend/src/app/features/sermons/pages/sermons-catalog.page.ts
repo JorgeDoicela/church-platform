@@ -45,32 +45,32 @@ import { PublicSermonsApiService } from '../services/public-sermons-api.service'
       behavior="smart-hide"
       variant="glass"
       [elevatedOnScroll]="true"
-      maxWidth="calc(var(--public-container-max) + 2 * var(--public-section-x))"
+      maxWidth="var(--public-navbar-max)"
       [theme]="themeService.theme()"
       (themeToggle)="themeService.toggle()"
       (userMenuSelected)="onUserMenuSelected($event)">
     </app-top-navbar>
 
     <main class="catalog-main">
-      <section class="catalog-hero public-section-tinted">
-        <div class="public-container stack-lg">
-          <div class="public-section-header">
-            <span class="public-eyebrow">ENSEÑANZA BÍBLICA EXPOSITIVA</span>
-            <h1 class="public-heading">Biblioteca de Sermones</h1>
-            <p class="public-subtitle">
-              Explora nuestras predicaciones por serie, libro bíblico o predicador. Escucha, estudia las notas y comparte la Palabra.
-            </p>
+      @if (!hasActiveFilters() && showcaseSermons().length > 0) {
+        <app-sermon-featured-banner
+          [sermons]="showcaseSermons()"
+          (seriesSelected)="onBillboardSeriesSelected($event)" />
+      } @else {
+        <section class="catalog-hero public-section-tinted">
+          <div class="public-container">
+            <div class="public-section-header">
+              <span class="public-eyebrow">ENSEÑANZA BÍBLICA EXPOSITIVA</span>
+              <h1 class="public-heading">Biblioteca de Sermones</h1>
+              <p class="public-subtitle">
+                Explora nuestras predicaciones por serie, libro bíblico o predicador. Escucha, estudia las notas y comparte la Palabra.
+              </p>
+            </div>
           </div>
+        </section>
+      }
 
-          @if (featuredSermon(); as featured) {
-            @if (!hasActiveFilters()) {
-              <app-sermon-featured-banner [sermon]="featured" />
-            }
-          }
-        </div>
-      </section>
-
-      <section class="catalog-body public-section-white" aria-labelledby="catalog-list-heading">
+      <section id="catalog-body" class="catalog-body public-section-white" aria-labelledby="catalog-list-heading">
         <div class="public-container stack-lg">
           @if (seriesList().length > 0) {
             <div class="series-block stack-sm">
@@ -248,7 +248,7 @@ export class SermonsCatalogPageComponent implements OnInit {
     { id: 'home', kind: 'route', label: 'Inicio', route: '/', exact: true },
     { id: 'sermones', kind: 'route', label: 'Sermones', route: '/sermones' },
     { id: 'visitanos', kind: 'route', label: 'Visítanos', route: '/visitanos' },
-    { id: 'envivo', kind: 'route', label: 'En vivo', route: '/envivo', emphasized: true }
+    { id: 'envivo', kind: 'route', label: 'En vivo', route: '/envivo' }
   ];
 
   protected readonly navActions = computed<readonly NavbarActionButton[]>(() =>
@@ -263,7 +263,7 @@ export class SermonsCatalogPageComponent implements OnInit {
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
   protected readonly sermons = signal<readonly PublicSermonSummary[]>([]);
-  protected readonly featuredSermon = signal<PublicSermonSummary | null>(null);
+  protected readonly showcaseSermons = signal<readonly PublicSermonSummary[]>([]);
   protected readonly seriesList = signal<readonly PublicSermonSeries[]>([]);
   protected readonly speakers = signal<readonly string[]>([]);
   protected readonly bibleBooks = signal<readonly string[]>([]);
@@ -298,11 +298,29 @@ export class SermonsCatalogPageComponent implements OnInit {
     const initialPage = Number(qp.get('page') ?? '1');
     this.page.set(Number.isFinite(initialPage) && initialPage > 0 ? initialPage : 1);
 
-    this.api.getFeatured(1).subscribe({
-      next: (res) => this.featuredSermon.set(res.featured),
-      error: () => this.featuredSermon.set(null)
+    this.api.getFeatured(3).subscribe({
+      next: (res) => {
+        const list: PublicSermonSummary[] = [];
+        const seen = new Set<string>();
+        if (res.featured) {
+          list.push(res.featured);
+          seen.add(res.featured.id);
+        }
+        for (const item of res.recent ?? []) {
+          if (!seen.has(item.id)) {
+            list.push(item);
+            seen.add(item.id);
+          }
+        }
+        this.showcaseSermons.set(list.slice(0, 4));
+      },
+      error: () => this.showcaseSermons.set([])
     });
     this.loadCatalog();
+  }
+
+  protected onBillboardSeriesSelected(slug: string): void {
+    this.selectSeries(slug);
   }
 
   protected selectSeries(slug: string | null): void {
@@ -319,6 +337,12 @@ export class SermonsCatalogPageComponent implements OnInit {
 
   protected onBibleBookChange(value: string): void {
     this.selectedBibleBook.set(value);
+    this.page.set(1);
+    this.syncQueryAndLoad();
+  }
+
+  protected selectTag(tag: string): void {
+    this.selectedTag.set(tag);
     this.page.set(1);
     this.syncQueryAndLoad();
   }

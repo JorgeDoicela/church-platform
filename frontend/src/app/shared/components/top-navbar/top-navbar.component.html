@@ -58,22 +58,22 @@
           <a
             class="brand"
             [routerLink]="brandConfig.route ?? '/'"
-            [attr.aria-label]="brandConfig.ariaLabel ?? brandConfig.shortName">
-            @if (brandConfig.logoUrl) {
+            [attr.aria-label]="brandConfig.ariaLabel ?? brandConfig.fullName ?? brandConfig.shortName ?? 'Inicio'">
+            @if (resolvedLogoUrl(); as logoSrc) {
               <img
                 class="brand-logo"
-                [src]="brandConfig.logoUrl"
-                [alt]="brandConfig.logoAlt ?? brandConfig.fullName ?? brandConfig.shortName"
-                width="42"
-                height="50"
+                [src]="logoSrc"
+                [alt]="brandConfig.logoAlt ?? brandConfig.fullName ?? brandConfig.shortName ?? ''"
                 decoding="async" />
             }
             <span class="brand-names">
-              <strong class="brand-short font-heading">{{ brandConfig.shortName }}</strong>
+              @if (brandConfig.shortName) {
+                <strong class="brand-short font-heading">{{ brandConfig.shortName }}</strong>
+              }
               @if (brandConfig.fullName) {
-                <span class="brand-full">{{ brandConfig.fullName }}</span>
+                <span class="brand-full" [class.is-primary]="!brandConfig.shortName">{{ brandConfig.fullName }}</span>
               } @else if (brandConfig.tagline) {
-                <span class="brand-full">{{ brandConfig.tagline }}</span>
+                <span class="brand-full" [class.is-primary]="!brandConfig.shortName">{{ brandConfig.tagline }}</span>
               }
             </span>
           </a>
@@ -232,16 +232,14 @@
           class="brand"
           [routerLink]="brandConfig.route ?? '/'"
           (click)="closeAllMenus()">
-          @if (brandConfig.logoUrl) {
+          @if (resolvedDrawerLogoUrl(); as drawerLogoSrc) {
             <img
               class="drawer-brand-logo"
-              [src]="brandConfig.logoUrl"
-              [alt]="brandConfig.logoAlt ?? brandConfig.shortName"
-              width="34"
-              height="40"
+              [src]="drawerLogoSrc"
+              [alt]="brandConfig.logoAlt ?? brandConfig.fullName ?? brandConfig.shortName ?? ''"
               decoding="async" />
           }
-          <strong class="brand-short font-heading">{{ brandConfig.shortName }}</strong>
+          <strong class="brand-short font-heading">{{ brandConfig.shortName ?? brandConfig.fullName }}</strong>
         </a>
       } @else {
         <span class="eyebrow">Menú</span>

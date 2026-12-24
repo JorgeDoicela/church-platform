@@ -52,7 +52,7 @@ import {
       behavior="smart-hide"
       variant="glass"
       [elevatedOnScroll]="true"
-      maxWidth="calc(var(--public-container-max) + 2 * var(--public-section-x))"
+      maxWidth="var(--public-navbar-max)"
       [theme]="themeService.theme()"
       (themeToggle)="themeService.toggle()"
       (userMenuSelected)="onUserMenuSelected($event)">
@@ -332,7 +332,7 @@ export class SermonDetailPageComponent implements OnInit {
     { id: 'home', kind: 'route', label: 'Inicio', route: '/', exact: true },
     { id: 'sermones', kind: 'route', label: 'Sermones', route: '/sermones' },
     { id: 'visitanos', kind: 'route', label: 'Visítanos', route: '/visitanos' },
-    { id: 'envivo', kind: 'route', label: 'En vivo', route: '/envivo', emphasized: true }
+    { id: 'envivo', kind: 'route', label: 'En vivo', route: '/envivo' }
   ];
 
   protected readonly navActions = computed<readonly NavbarActionButton[]>(() =>

@@ -3,7 +3,8 @@
 @use '@fontsource/pinyon-script';
 
 /*
- * Pinyon Script se carga localmente como fuente caligrafica formal (.font-script).
- * Si en el futuro cuentas con el archivo licenciado de Shelley Script en
- * frontend/public/fonts/shelley-script.woff2, descomenta el bloque @font-face.
+ * Tipografías locales del sistema:
+ * - Montserrat Variable (--font-heading): encabezados, navegación y botones.
+ * - Inter Variable (--font-sans): cuerpo de texto, formularios y metadatos.
+ * - Pinyon Script (--font-script): única fuente caligráfica para acentos ceremoniales.
  */

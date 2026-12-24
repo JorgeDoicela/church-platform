@@ -29,10 +29,12 @@ export type NavbarIconName =
   | 'arrow-right';
 
 export interface NavbarBrand {
-  readonly shortName: string;
+  readonly shortName?: string;
   readonly fullName?: string;
   readonly tagline?: string;
   readonly logoUrl?: string;
+  readonly logoLightUrl?: string;
+  readonly logoDarkUrl?: string;
   readonly logoAlt?: string;
   readonly route?: string | readonly string[];
   readonly ariaLabel?: string;

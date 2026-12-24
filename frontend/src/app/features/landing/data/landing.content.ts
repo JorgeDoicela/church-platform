@@ -6,11 +6,10 @@ export const DEFAULT_LANDING_CONTENT: ChurchLandingContent = {
   heroSlides: [
     {
       id: 'slide-bienvenida',
-      badge: 'DOMINGOS 8:00 AM & 11:00 AM · GUAMANÍ - CORNEJO',
+      badge: 'DOMINGOS 8:00 AM & 11:00 AM · GUAMANÍ',
       title: 'Bienvenidos a IBSS',
       accentTitle: 'Una familia de fe',
-      subtitle:
-        'Conoce nuestra iglesia, nuestra visión bíblica y las diferentes maneras de caminar juntos en comunidad.',
+      subtitle: 'Una iglesia centrada en Cristo caminando juntos en comunidad.',
       imageUrl: '/images/landing/community/10-comunion-circulo-fachada.webp',
       imagePosition: 'center 38%',
       primaryCtaLabel: 'Conócenos',
@@ -23,28 +22,13 @@ export const DEFAULT_LANDING_CONTENT: ChurchLandingContent = {
       badge: 'ENSEÑANZA BÍBLICA EXPOSITIVA',
       title: 'Arraigados en la Palabra',
       accentTitle: 'Para la gloria de Dios',
-      subtitle:
-        'Cada semana nos reunimos para adorar, estudiar las Escrituras con fidelidad y edificarnos unos a otros.',
+      subtitle: 'Adorando y estudiando las Escrituras con fidelidad cada semana.',
       imageUrl: '/images/landing/community/12-biblia-pulpito-adoracion.webp',
       imagePosition: 'center 42%',
       primaryCtaLabel: 'Último sermón',
       primaryCtaHref: '#ultimo-sermon',
       secondaryCtaLabel: 'Explorar sermones',
       secondaryCtaHref: '#sermones'
-    },
-    {
-      id: 'slide-comunidad',
-      badge: 'MINISTERIOS Y COMUNIÓN',
-      title: 'Sirviendo juntos',
-      accentTitle: 'En cada generación',
-      subtitle:
-        'Participa en nuestras reuniones, grupos de oración y actividades abiertas para toda la familia.',
-      imageUrl: '/images/landing/community/11-portada-iglesia-exterior.webp',
-      imagePosition: 'center 42%',
-      primaryCtaLabel: 'Próximos eventos',
-      primaryCtaHref: '#eventos',
-      secondaryCtaLabel: 'Cómo llegar',
-      secondaryCtaHref: '#visitanos'
     }
   ],
   involvementTitle: 'Formas de involucrarte',

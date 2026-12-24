@@ -4,12 +4,13 @@ El módulo `Sermons` separa la biblioteca curada de predicaciones de las transmi
 
 ## 1. Modelo de Dominio y Reglas de Negocio
 
-Ubicado en `backend/src/ChurchPlatform.Domain/Sermons/`:
+Ubicado en [backend/src/ChurchPlatform.Domain/Sermons](../../backend/src/ChurchPlatform.Domain/Sermons):
 
 - **`SermonSeries`:** Agrupa sermones en recorridos expositivos con `Slug` único, `ScriptureRange`, `CoverImageUrl`, `Status` (`Active`, `Completed`, `Archived`) y `DisplayOrder`.
 - **`Sermon`:** Entidad auditable con `Slug` único, `PreachedOn` (`DateOnly`), `ScriptureReference`, `BibleBook`, `VideoPlatform`, `VideoUrl`, `VideoEmbedUrl`, `AudioUrl`, `ThumbnailUrl`, `StudyGuideUrl`, `KeyQuote`, `NotesMarkdown`, `TagsJson` (`jsonb`), `DurationSeconds`, `Status` (`Draft`, `Published`, `Archived`), `IsFeatured` y `ViewCount`.
-  - Solo un sermón en estado `Published` puede marcarse como `IsFeatured = true`.
+  - Solo un sermón en estado `Published` puede marcarse como `IsFeatured = true` (intentarlo en otro estado lanza `DomainException` -> HTTP `422`).
   - Al destacar un sermón, el servicio limpia automáticamente el indicador `IsFeatured` de otros sermones del mismo ministerio.
+  - Al despublicar (`unpublish`) o archivar (`archive`), se limpia automáticamente `IsFeatured`.
   - Si no se especifica `ThumbnailUrl` y el video pertenece a YouTube, el dominio infiere automáticamente `https://i.ytimg.com/vi/{videoId}/hqdefault.jpg`.
 - **`SermonMediaUrl`:** Value Object con validación estricta de URLs HTTP/HTTPS y normalización a iframes seguros para YouTube (`youtube-nocookie.com`), Vimeo (`player.vimeo.com`) y Facebook (`facebook.com/plugins/video.php`).
 
@@ -17,43 +18,52 @@ Ubicado en `backend/src/ChurchPlatform.Domain/Sermons/`:
 
 Implementados en [PublicSermonsController.cs](../../backend/src/ChurchPlatform.Api/Controllers/Sermons/PublicSermonsController.cs) con `[AllowAnonymous]`:
 
-| Método | Ruta | Descripción |
-| :--- | :--- | :--- |
-| `GET` | `/api/public/sermons` | Catálogo paginado de sermones publicados con filtros `series`, `speaker`, `bibleBook`, `tag`, `search`, `page`, `pageSize` y facetas dinámicas (`series`, `speakers`, `bibleBooks`). |
-| `GET` | `/api/public/sermons/featured` | Devuelve el sermón destacado vigente (o el publicado más reciente) junto a los `recentCount` sermones publicados más recientes. |
-| `GET` | `/api/public/sermons/series` | Lista las series no archivadas que cuentan con al menos un sermón publicado. |
-| `GET` | `/api/public/sermons/{slug}` | Detalle completo del sermón publicado, incluyendo `relatedSermons` (misma serie o recientes). |
-| `POST` | `/api/public/sermons/{sermonId}/view` | Incremento atómico de `ViewCount` en SQL (`ExecuteUpdateAsync`) protegido con `RateLimitingPolicies.PublicTelemetry`. |
+| Método | Ruta | Protección | Descripción | Códigos HTTP |
+| :--- | :--- | :--- | :--- | :--- |
+| `GET` | `/api/public/sermons` | Anónimo | Catálogo paginado de sermones publicados con filtros `series`, `speaker`, `bibleBook`, `tag`, `search`, `page` (`1`), `pageSize` (`12`) y facetas dinámicas (`series`, `speakers`, `bibleBooks`). | `200` |
+| `GET` | `/api/public/sermons/featured?recentCount=3` | Anónimo | Devuelve el sermón destacado vigente (o el publicado más reciente) junto a los `recentCount` sermones publicados más recientes. | `200` |
+| `GET` | `/api/public/sermons/series` | Anónimo | Lista las series no archivadas que cuentan con al menos un sermón publicado. | `200` |
+| `GET` | `/api/public/sermons/{slug}` | Anónimo | Detalle completo del sermón publicado, incluyendo `relatedSermons` (misma serie o recientes). | `200`, `404` |
+| `POST` | `/api/public/sermons/{sermonId}/view` | Rate Limit `public-telemetry` (60/min) | Incremento atómico de `ViewCount` en SQL (`ExecuteUpdateAsync`). | `204`, `404`, `429` |
 
 ## 3. Endpoints Administrativos RBAC
 
 Todos los endpoints administrativos están acotados por `ministryId` y protegidos con `[HasPermission]`.
 
-### Sermones (`/api/ministries/{ministryId}/sermons`)
+### 3.1 Sermones (`/api/ministries/{ministryId}/sermons`)
 
 Implementados en [SermonsController.cs](../../backend/src/ChurchPlatform.Api/Controllers/Sermons/SermonsController.cs):
 
-| Método | Ruta | Permiso requerido | Descripción |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/api/ministries/{ministryId}/sermons` | `sermons:catalog:read` | Lista sermones del ministerio con filtros opcionales `status`, `seriesId`, `search`. |
-| `GET` | `/api/ministries/{ministryId}/sermons/{sermonId}` | `sermons:catalog:read` | Obtiene el detalle administrativo de un sermón. |
-| `POST` | `/api/ministries/{ministryId}/sermons` | `sermons:catalog:manage` | Crea un sermón (borrador o publicado inmediatamente). |
-| `PUT` | `/api/ministries/{ministryId}/sermons/{sermonId}` | `sermons:catalog:manage` | Actualiza metadatos, multimedia, notas y destacado. |
-| `POST` | `/api/ministries/{ministryId}/sermons/{sermonId}/publish` | `sermons:catalog:manage` | Publica un borrador o sermón archivado. |
-| `POST` | `/api/ministries/{ministryId}/sermons/{sermonId}/unpublish` | `sermons:catalog:manage` | Regresa un sermón a estado `Draft` y remueve `IsFeatured`. |
-| `POST` | `/api/ministries/{ministryId}/sermons/{sermonId}/archive` | `sermons:catalog:manage` | Archiva un sermón y remueve `IsFeatured`. |
-| `POST` | `/api/ministries/{ministryId}/sermons/{sermonId}/feature` | `sermons:catalog:manage` | Activa o desactiva el destacado en portada (`?featured=true\|false`). |
-| `POST` | `/api/ministries/{ministryId}/sermons/resolve-video-url` | `sermons:catalog:manage` | Valida una URL de video y devuelve plataforma, URL de embed, título/autor (`oEmbed`) y miniatura sugerida. |
-| `POST` | `/api/ministries/{ministryId}/sermons/upload-image` | `sermons:catalog:manage` | Recibe una imagen (`multipart/form-data`, máx. 10 MB, PNG/JPG/WebP/GIF validados por magic bytes), la redimensiona a máx. 1600px y la convierte a WebP optimizado vía FFmpeg bajo `PublicMedia:RootPath/{category}/{yyyy}/{MM}/`. |
-| `DELETE` | `/api/ministries/{ministryId}/sermons/{sermonId}` | `sermons:catalog:delete` | Elimina definitivamente un sermón. |
+| Método | Ruta | Permiso requerido | Descripción | Códigos HTTP |
+| :--- | :--- | :--- | :--- | :--- |
+| `GET` | `.../sermons?status=&seriesId=&search=` | `sermons:catalog:read` | Lista sermones del ministerio con filtros opcionales. | `200`, `401`, `403` |
+| `GET` | `.../sermons/{sermonId}` | `sermons:catalog:read` | Obtiene el detalle administrativo de un sermón. | `200`, `404`, `401`, `403` |
+| `POST` | `.../sermons` | `sermons:catalog:manage` | Crea un sermón (borrador o publicado inmediatamente). | `201`, `400`, `422`, `401`, `403` |
+| `PUT` | `.../sermons/{sermonId}` | `sermons:catalog:manage` | Actualiza metadatos, multimedia, notas y destacado. | `200`, `404`, `422`, `401`, `403` |
+| `POST` | `.../sermons/{sermonId}/publish` | `sermons:catalog:manage` | Publica un borrador o sermón archivado. | `200`, `404`, `401`, `403` |
+| `POST` | `.../sermons/{sermonId}/unpublish` | `sermons:catalog:manage` | Regresa un sermón a estado `Draft` y remueve `IsFeatured`. | `200`, `404`, `401`, `403` |
+| `POST` | `.../sermons/{sermonId}/archive` | `sermons:catalog:manage` | Archiva un sermón y remueve `IsFeatured`. | `200`, `404`, `401`, `403` |
+| `POST` | `.../sermons/{sermonId}/feature?featured=true` | `sermons:catalog:manage` | Activa o desactiva el destacado en portada (`featured=true\|false`). | `200`, `404`, `422`, `401`, `403` |
+| `POST` | `.../sermons/resolve-video-url` | `sermons:catalog:manage` | Valida una URL de video y devuelve plataforma, URL de embed, título/autor (`oEmbed`) y miniatura sugerida. | `200`, `422`, `401`, `403` |
+| `POST` | `.../sermons/upload-image` | `sermons:catalog:manage` | Recibe `multipart/form-data` (`file`, `category = sermons\|series`, `slugHint?`, máx. `10 MiB`), valida magic bytes (PNG/JPG/WebP/GIF), redimensiona a máx. `PublicMedia:MaxWidthPx` (`1600px`) y convierte a WebP vía FFmpeg (`libwebp`, timeout 30s) bajo `PublicMedia:RootPath/{category}/{yyyy}/{MM}/`. | `201`, `400`, `401`, `403` |
+| `DELETE` | `.../sermons/{sermonId}` | `sermons:catalog:delete` | Elimina definitivamente un sermón. | `204`, `404`, `401`, `403` |
 
-### Series (`/api/ministries/{ministryId}/sermon-series`)
+### 3.2 Series Bíblicas (`/api/ministries/{ministryId}/sermon-series`)
 
 Implementados en [SermonSeriesController.cs](../../backend/src/ChurchPlatform.Api/Controllers/Sermons/SermonSeriesController.cs):
 
-| Método | Ruta | Permiso requerido | Descripción |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/api/ministries/{ministryId}/sermon-series` | `sermons:catalog:read` | Lista series del ministerio con conteo de sermones totales y publicados. |
-| `POST` | `/api/ministries/{ministryId}/sermon-series` | `sermons:catalog:manage` | Crea una nueva serie bíblica. |
-| `PUT` | `/api/ministries/{ministryId}/sermon-series/{seriesId}` | `sermons:catalog:manage` | Edita título, rango bíblico, descripción, portada, estado y orden. |
-| `DELETE` | `/api/ministries/{ministryId}/sermon-series/{seriesId}` | `sermons:catalog:delete` | Desvincula sermones asociados (`SeriesId = null`) y elimina la serie. |
+| Método | Ruta | Permiso requerido | Descripción | Códigos HTTP |
+| :--- | :--- | :--- | :--- | :--- |
+| `GET` | `.../sermon-series` | `sermons:catalog:read` | Lista series del ministerio con conteo de sermones totales y publicados. | `200`, `401`, `403` |
+| `POST` | `.../sermon-series` | `sermons:catalog:manage` | Crea una nueva serie bíblica. | `201`, `422`, `401`, `403` |
+| `PUT` | `.../sermon-series/{seriesId}` | `sermons:catalog:manage` | Edita título, rango bíblico, descripción, portada, estado y orden. | `200`, `404`, `422`, `401`, `403` |
+| `DELETE` | `.../sermon-series/{seriesId}` | `sermons:catalog:delete` | Desvincula sermones asociados (`SeriesId = null`) y elimina la serie. | `204`, `404`, `401`, `403` |
+
+## 4. Pipeline de Carga de Imágenes WebP (`PublicWebpImageStorageService`)
+
+Implementado en [PublicWebpImageStorageService.cs](../../backend/src/ChurchPlatform.Infrastructure/Storage/PublicWebpImageStorageService.cs):
+
+1. Valida categoría permitida (`sermons`, `series`, `events`, `ministries`) y tamaño máximo (`PublicMedia:MaxUploadBytes`, 10 MiB por defecto).
+2. Verifica firma binaria (magic bytes) de PNG, JPEG, WebP o GIF; rechaza cualquier otro archivo independientemente de su extensión.
+3. Normaliza `slugHint` (o nombre de archivo) eliminando acentos y caracteres no ASCII, añade un sufijo hexadecimal de 8 caracteres y ejecuta FFmpeg (`-vf scale='min(1600,iw)':-2 -c:v libwebp -quality 82 -compression_level 6`).
+4. Mueve el resultado a `{PublicMedia:RootPath}/{category}/{yyyy}/{MM}/{slug}-{shortId}.webp` y retorna `{ relativeUrl, fileName, sizeBytes, contentType: "image/webp" }`.

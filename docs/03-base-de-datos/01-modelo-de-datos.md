@@ -1,12 +1,23 @@
 # Modelo de Datos PostgreSQL
 
-La persistencia se gestiona mediante EF Core 10 y `Npgsql.EntityFrameworkCore.PostgreSQL` con un único `ApplicationDbContext` y **schemas PostgreSQL separados por dominio** (`identity`, `communications`, `broadcasting` y `sermons`).
+La persistencia se gestiona mediante EF Core 10 y `Npgsql.EntityFrameworkCore.PostgreSQL` con un único [ApplicationDbContext.cs](../../backend/src/ChurchPlatform.Infrastructure/Persistence/ApplicationDbContext.cs) y **4 schemas PostgreSQL separados por dominio** (18 tablas en total):
+
+- `identity` (7 tablas): usuarios, ministerios, roles, permisos, asignaciones contextuales y Passkeys FIDO2.
+- `communications` (4 tablas): proyectos multimedia, activos temporales, trabajos FFmpeg y tareas de coordinación.
+- `broadcasting` (5 tablas): transmisiones en vivo, enlaces multiplataforma, snapshots de métricas, eventos anónimos de telemetría y peticiones de oración.
+- `sermons` (2 tablas): series bíblicas y catálogo curado de sermones.
+
+> [!IMPORTANT]
+> **Convención física en PostgreSQL:** los nombres de **schemas y tablas** están en `snake_case` (definidos explícitamente mediante `ToTable("...", "schema")`), pero EF Core no usa `EFCore.NamingConventions` ni `.HasColumnName(...)`, por lo que **todas las columnas físicas en PostgreSQL se crean en `PascalCase`** (por ejemplo, `"Id"`, `"MinistryId"`, `"CreatedAtUtc"`, `"TagsJson"`). En consultas SQL directas contra PostgreSQL, los nombres de columna deben citarse con comillas dobles.
 
 > [!NOTE]
-> El schema `broadcasting` aloja las tablas `live_broadcasts`, `broadcast_platform_links`, `broadcast_metric_snapshots`, `broadcast_engagement_events` y `broadcast_prayer_requests`, versionadas mediante las migraciones `AddBroadcastingCore`, `AddBroadcastingAnalytics` y `AddBroadcastingPrayers`.
-> El schema `sermons` aloja las tablas `sermon_series` y `sermons`, versionadas mediante la migración `AddSermonsModule` y configuradas en [SermonsConfigurations.cs](../../backend/src/ChurchPlatform.Infrastructure/Persistence/Configurations/SermonsConfigurations.cs).
+> **Columnas de auditoría (`AuditableEntity`):** las entidades auditables (`users`, `ministries`, `roles`, `user_passkeys`, `media_projects`, `media_assets`, `media_jobs`, `coordination_tasks`, `live_broadcasts`, `broadcast_prayer_requests`, `sermon_series` y `sermons`) incluyen automáticamente las columnas `CreatedAtUtc` (`timestamptz`), `CreatedBy` (`uuid`, nullable), `UpdatedAtUtc` (`timestamptz`, nullable) y `UpdatedBy` (`uuid`, nullable), gestionadas por `ApplicationDbContext.SaveChangesAsync`.
 
-## 1. Diagrama Entidad-Relación
+---
+
+## 1. Diagramas Entidad-Relación
+
+### 1.1 Schemas `identity` y `communications`
 
 ```mermaid
 erDiagram
@@ -19,131 +30,316 @@ erDiagram
 
     MEDIA_PROJECTS ||--o{ MEDIA_ASSETS : "groups"
     MEDIA_PROJECTS ||--o{ COORDINATION_TASKS : "groups"
-    MEDIA_ASSETS ||--o{ MEDIA_JOBS : "source_or_output"
+    MEDIA_ASSETS ||--o{ MEDIA_JOBS : "source_secondary_or_output"
 
     USERS {
-        uuid id PK
-        varchar email UK
-        varchar full_name
-        varchar password_hash
-        boolean is_active
-        boolean is_super_admin
+        uuid Id PK
+        varchar Email UK
+        varchar FullName
+        varchar PasswordHash
+        boolean IsActive
+        boolean IsSuperAdmin
     }
 
     MINISTRIES {
-        uuid id PK
-        varchar code UK
-        varchar name
-        boolean is_active
+        uuid Id PK
+        varchar Code UK
+        varchar Name
+        varchar Description
+        boolean IsActive
     }
 
     ROLES {
-        uuid id PK
-        varchar name UK
-        boolean is_system_role
+        uuid Id PK
+        varchar Name UK
+        varchar Description
+        boolean IsSystemRole
     }
 
     PERMISSIONS {
-        uuid id PK
-        varchar code UK
-        varchar module
+        uuid Id PK
+        varchar Code UK
+        varchar Module
+        varchar Description
+    }
+
+    ROLE_PERMISSIONS {
+        uuid RoleId PK
+        uuid PermissionId PK
     }
 
     USER_MINISTRY_ROLES {
-        uuid id PK
-        uuid user_id FK
-        uuid role_id FK
-        uuid ministry_id FK
+        uuid Id PK
+        uuid UserId FK
+        uuid RoleId FK
+        uuid MinistryId FK
     }
 
     USER_PASSKEYS {
-        uuid id PK
-        uuid user_id FK
-        bytea credential_id UK
-        bytea public_key
-        bytea user_handle
-        bigint sign_count
-        uuid aa_guid
-        varchar device_name
-        boolean is_backed_up
-        timestamptz last_used_at_utc
+        uuid Id PK
+        uuid UserId FK
+        bytea CredentialId UK
+        bytea PublicKey
+        bytea UserHandle
+        bigint SignCount
+        uuid AaGuid
+        varchar CredType
+        varchar DeviceName
+        varchar Transports
+        boolean IsBackedUp
+        timestamptz LastUsedAtUtc
     }
 
     MEDIA_PROJECTS {
-        uuid id PK
-        uuid ministry_id
-        varchar name
-        timestamptz event_date_utc
-        boolean is_archived
+        uuid Id PK
+        uuid MinistryId
+        varchar Name
+        varchar Description
+        timestamptz EventDateUtc
+        boolean IsArchived
     }
 
     MEDIA_ASSETS {
-        uuid id PK
-        uuid ministry_id
-        uuid media_project_id FK
-        varchar file_name
-        varchar storage_key UK
-        varchar asset_type
-        varchar status
-        bigint size_bytes
+        uuid Id PK
+        uuid MinistryId
+        uuid MediaProjectId FK
+        varchar FileName
+        varchar StorageKey UK
+        varchar ContentType
+        varchar AssetType
+        varchar Status
+        bigint SizeBytes
+        double DurationSeconds
+        text_array Tags
     }
 
     MEDIA_JOBS {
-        uuid id PK
-        uuid ministry_id
-        uuid media_project_id
-        varchar job_type
-        varchar status
-        int progress_percentage
-        uuid source_asset_id FK
-        uuid secondary_asset_id FK
-        uuid output_asset_id FK
-        jsonb parameters_json
+        uuid Id PK
+        uuid MinistryId
+        uuid MediaProjectId
+        varchar JobType
+        varchar Status
+        int ProgressPercentage
+        uuid SourceAssetId FK
+        uuid SecondaryAssetId FK
+        uuid OutputAssetId FK
+        jsonb ParametersJson
+        varchar ErrorMessage
+        timestamptz StartedAtUtc
+        timestamptz CompletedAtUtc
     }
 
     COORDINATION_TASKS {
-        uuid id PK
-        uuid ministry_id
-        uuid media_project_id FK
-        varchar title
-        varchar status
-        varchar priority
-        uuid assigned_user_id
-        timestamptz due_date_utc
+        uuid Id PK
+        uuid MinistryId
+        uuid MediaProjectId FK
+        varchar Title
+        varchar Description
+        varchar Status
+        varchar Priority
+        uuid AssignedUserId
+        timestamptz DueDateUtc
     }
 ```
 
+### 1.2 Schemas `broadcasting` y `sermons`
+
+```mermaid
+erDiagram
+    LIVE_BROADCASTS ||--o{ BROADCAST_PLATFORM_LINKS : "streams_on"
+    LIVE_BROADCASTS ||--o{ BROADCAST_METRIC_SNAPSHOTS : "records"
+    LIVE_BROADCASTS ||--o{ BROADCAST_ENGAGEMENT_EVENTS : "tracks"
+    LIVE_BROADCASTS ||--o{ BROADCAST_PRAYER_REQUESTS : "receives"
+
+    SERMON_SERIES ||--o{ SERMONS : "groups"
+
+    LIVE_BROADCASTS {
+        uuid Id PK
+        uuid MinistryId
+        uuid MediaProjectId
+        varchar Slug UK
+        varchar Title
+        varchar Description
+        varchar SpeakerName
+        varchar SeriesName
+        varchar ScriptureReference
+        varchar SermonNotesMarkdown
+        varchar ThumbnailUrl
+        varchar Status
+        boolean IsFeatured
+        boolean PrayerRequestsEnabled
+        timestamptz ScheduledStartUtc
+        timestamptz ActualStartUtc
+        timestamptz EndedAtUtc
+        jsonb ChaptersJson
+        jsonb CtasJson
+    }
+
+    BROADCAST_PLATFORM_LINKS {
+        uuid Id PK
+        uuid BroadcastId FK
+        varchar Platform
+        varchar OriginalUrl
+        varchar EmbedUrl
+        varchar ExternalVideoId
+        boolean SupportsEmbed
+        boolean IsPrimary
+        boolean ChatEnabled
+        int DisplayOrder
+        boolean IsActive
+    }
+
+    BROADCAST_METRIC_SNAPSHOTS {
+        uuid Id PK
+        uuid BroadcastId FK
+        varchar Platform
+        varchar Source
+        int ConcurrentViewers
+        int TotalViews
+        int LikesCount
+        int CommentsCount
+        int SharesCount
+        timestamptz CapturedAtUtc
+    }
+
+    BROADCAST_ENGAGEMENT_EVENTS {
+        uuid Id PK
+        uuid BroadcastId FK
+        varchar EventType
+        varchar Platform
+        varchar SessionHash
+        varchar DeviceType
+        varchar UtmSource
+        varchar UtmCampaign
+        varchar ReferrerHost
+        jsonb MetadataJson
+        timestamptz OccurredAtUtc
+    }
+
+    BROADCAST_PRAYER_REQUESTS {
+        uuid Id PK
+        uuid BroadcastId FK
+        varchar RequesterName
+        varchar RequestText
+        varchar ContactInfo
+        boolean IsAnonymous
+        varchar Status
+        uuid ReviewedByUserId
+        timestamptz ReviewedAtUtc
+        timestamptz CreatedAtUtc
+    }
+
+    SERMON_SERIES {
+        uuid Id PK
+        uuid MinistryId
+        varchar Slug UK
+        varchar Title
+        varchar Description
+        varchar ScriptureRange
+        varchar CoverImageUrl
+        varchar Status
+        int DisplayOrder
+    }
+
+    SERMONS {
+        uuid Id PK
+        uuid MinistryId
+        uuid SeriesId FK
+        uuid LiveBroadcastId
+        varchar Slug UK
+        varchar Title
+        varchar Summary
+        varchar SpeakerName
+        varchar SpeakerRole
+        date PreachedOn
+        varchar ScriptureReference
+        varchar BibleBook
+        varchar VideoPlatform
+        varchar VideoUrl
+        varchar VideoEmbedUrl
+        varchar AudioUrl
+        varchar ThumbnailUrl
+        varchar StudyGuideUrl
+        varchar KeyQuote
+        varchar NotesMarkdown
+        jsonb TagsJson
+        int DurationSeconds
+        varchar Status
+        boolean IsFeatured
+        timestamptz PublishedAtUtc
+        bigint ViewCount
+    }
+```
+
+---
+
 ## 2. Diccionario de Tablas e Índices
 
-### Schema `identity`
+### 2.1 Schema `identity`
 
 Configurado en [IdentityConfigurations.cs](../../backend/src/ChurchPlatform.Infrastructure/Persistence/Configurations/IdentityConfigurations.cs).
 
 | Tabla | Llave primaria | Índices relevantes | Política de borrado FK |
 | :--- | :--- | :--- | :--- |
-| `identity.users` | `id` (`uuid`) | `UNIQUE (email)` | `Cascade` hacia `user_ministry_roles` |
-| `identity.ministries` | `id` (`uuid`) | `UNIQUE (code)` | `Restrict` desde `user_ministry_roles` |
-| `identity.roles` | `id` (`uuid`) | `UNIQUE (name)` | `Restrict` desde `user_ministry_roles`; `Cascade` hacia `role_permissions` |
-| `identity.permissions` | `id` (`uuid`) | `UNIQUE (code)` | `Cascade` desde `role_permissions` |
-| `identity.role_permissions` | `(role_id, permission_id)` | PK compuesta | `Cascade` |
-| `identity.user_ministry_roles` | `id` (`uuid`) | `UNIQUE (user_id, role_id, ministry_id)` | `Cascade` desde `users`; `Restrict` desde `roles` y `ministries` |
-| `identity.user_passkeys` | `id` (`uuid`) | `UNIQUE (credential_id)`, `(user_id)`, `(user_handle)` | `Cascade` desde `users` |
+| `identity.users` | `Id` (`uuid`) | `UNIQUE (Email)` | `Cascade` hacia `user_ministry_roles` y `user_passkeys` |
+| `identity.ministries` | `Id` (`uuid`) | `UNIQUE (Code)` | `Restrict` desde `user_ministry_roles` |
+| `identity.roles` | `Id` (`uuid`) | `UNIQUE (Name)` | `Restrict` desde `user_ministry_roles`; `Cascade` hacia `role_permissions` |
+| `identity.permissions` | `Id` (`uuid`) | `UNIQUE (Code)` | `Cascade` desde `role_permissions` |
+| `identity.role_permissions` | `(RoleId, PermissionId)` | PK compuesta | `Cascade` desde `roles` y `permissions` |
+| `identity.user_ministry_roles` | `Id` (`uuid`) | `UNIQUE (UserId, RoleId, MinistryId)` | `Cascade` desde `users`; `Restrict` desde `roles` y `ministries` |
+| `identity.user_passkeys` | `Id` (`uuid`) | `UNIQUE (CredentialId)`, `(UserId)`, `(UserHandle)` | `Cascade` desde `users` |
 
-### Schema `communications`
+### 2.2 Schema `communications`
 
 Configurado en [CommunicationsConfigurations.cs](../../backend/src/ChurchPlatform.Infrastructure/Persistence/Configurations/CommunicationsConfigurations.cs).
 
-| Tabla | Llave primaria | Índices relevantes | Política de borrado FK |
+| Tabla | Llave primaria | Índices relevantes | Política de borrado FK / Notas |
 | :--- | :--- | :--- | :--- |
-| `communications.media_projects` | `id` (`uuid`) | `(ministry_id, is_archived)` | `SetNull` en `media_assets` y `coordination_tasks` |
-| `communications.media_assets` | `id` (`uuid`) | `UNIQUE (storage_key)`, `(ministry_id, media_project_id, asset_type)` | `Restrict` desde `media_jobs` (`source_asset_id`, `secondary_asset_id`); `SetNull` desde `output_asset_id` |
-| `communications.media_jobs` | `id` (`uuid`) | `(ministry_id, status, created_at_utc)`, `(ministry_id, media_project_id)` | `parameters_json` almacenado en columna `jsonb` |
-| `communications.coordination_tasks` | `id` (`uuid`) | `(ministry_id, status)`, `(ministry_id, media_project_id)` | `SetNull` desde `media_projects` |
+| `communications.media_projects` | `Id` (`uuid`) | `(MinistryId, IsArchived)` | `SetNull` en `media_assets` y `coordination_tasks` |
+| `communications.media_assets` | `Id` (`uuid`) | `UNIQUE (StorageKey)`, `(MinistryId, MediaProjectId, AssetType)` | `SetNull` desde `media_projects`; `Restrict` desde `media_jobs` (`SourceAssetId`, `SecondaryAssetId`); `SetNull` desde `OutputAssetId`; `Tags` en `text[]` |
+| `communications.media_jobs` | `Id` (`uuid`) | `(MinistryId, Status, CreatedAtUtc)`, `(MinistryId, MediaProjectId)` | `ParametersJson` en columna `jsonb`; `JobType` y `Status` almacenados como `varchar(32)` |
+| `communications.coordination_tasks` | `Id` (`uuid`) | `(MinistryId, Status)`, `(MinistryId, MediaProjectId)` | `SetNull` desde `media_projects`; `Status` y `Priority` como `varchar(32)` |
 
-## 3. Generación y Aplicación de Migraciones
+### 2.3 Schema `broadcasting`
+
+Configurado en [BroadcastingConfigurations.cs](../../backend/src/ChurchPlatform.Infrastructure/Persistence/Configurations/BroadcastingConfigurations.cs).
+
+| Tabla | Llave primaria | Índices relevantes | Política de borrado FK / Notas |
+| :--- | :--- | :--- | :--- |
+| `broadcasting.live_broadcasts` | `Id` (`uuid`) | `UNIQUE (Slug)`, `(Status, ScheduledStartUtc)`, `(MinistryId, Status, CreatedAtUtc)` | `Cascade` hacia enlaces, snapshots, eventos y oraciones; `ChaptersJson` y `CtasJson` en `jsonb` |
+| `broadcasting.broadcast_platform_links` | `Id` (`uuid`) | `UNIQUE (BroadcastId, Platform)`, `(BroadcastId, DisplayOrder)` | `Cascade` desde `live_broadcasts` |
+| `broadcasting.broadcast_metric_snapshots` | `Id` (`uuid`) | `(BroadcastId, Platform, CapturedAtUtc)` | `Cascade` desde `live_broadcasts`; `Platform` y `Source` como `varchar(32)` |
+| `broadcasting.broadcast_engagement_events` | `Id` (`uuid`) | `(BroadcastId, EventType, OccurredAtUtc)`, `(BroadcastId, SessionHash)` | `Cascade` desde `live_broadcasts`; `MetadataJson` en `jsonb`; `SessionHash` `varchar(64)` |
+| `broadcasting.broadcast_prayer_requests` | `Id` (`uuid`) | `(BroadcastId, Status, CreatedAtUtc)` | `Cascade` desde `live_broadcasts`; `Status` `varchar(24)` |
+
+### 2.4 Schema `sermons`
+
+Configurado en [SermonsConfigurations.cs](../../backend/src/ChurchPlatform.Infrastructure/Persistence/Configurations/SermonsConfigurations.cs).
+
+| Tabla | Llave primaria | Índices relevantes | Política de borrado FK / Notas |
+| :--- | :--- | :--- | :--- |
+| `sermons.sermon_series` | `Id` (`uuid`) | `UNIQUE (Slug)`, `(MinistryId, Status, DisplayOrder)` | `SetNull` hacia `sermons.SeriesId`; `Status` `varchar(24)` |
+| `sermons.sermons` | `Id` (`uuid`) | `UNIQUE (Slug)`, `(Status, PreachedOn)`, `(MinistryId, Status, PreachedOn)`, `(SeriesId, Status, PreachedOn)`, `(Status, IsFeatured)` | `SetNull` desde `sermon_series`; `TagsJson` en `jsonb`; `NotesMarkdown` hasta `24000` chars |
+
+---
+
+## 3. Historial de Migraciones EF Core
+
+Ubicadas en [backend/src/ChurchPlatform.Infrastructure/Persistence/Migrations](../../backend/src/ChurchPlatform.Infrastructure/Persistence/Migrations):
+
+| Orden | Migración | Alcance |
+| :--- | :--- | :--- |
+| 1 | `20261212044325_InitialSchema` | Creación inicial de schemas `identity` (sin passkeys) y `communications`. |
+| 2 | `20261217043050_AddUserPasskeys` | Tabla `identity.user_passkeys` e índices para WebAuthn/FIDO2. |
+| 3 | `20261217205300_AddBroadcastingCore` | Schema `broadcasting` con `live_broadcasts` y `broadcast_platform_links`. |
+| 4 | `20261217210846_AddBroadcastingAnalytics` | Tablas `broadcast_metric_snapshots` y `broadcast_engagement_events`. |
+| 5 | `20261217211529_AddBroadcastingPrayers` | Tabla `broadcast_prayer_requests`. |
+| 6 | `20261218171611_AddSermonsModule` | Schema `sermons` con `sermon_series` y `sermons`. |
+
+### Comandos de Generación y Aplicación
 
 ```bash
-dotnet ef migrations add InitialSchema \
+dotnet ef migrations add <NombreMigracion> \
   --project backend/src/ChurchPlatform.Infrastructure \
   --startup-project backend/src/ChurchPlatform.Api \
   --output-dir Persistence/Migrations
@@ -152,3 +348,11 @@ dotnet ef database update \
   --project backend/src/ChurchPlatform.Infrastructure \
   --startup-project backend/src/ChurchPlatform.Api
 ```
+
+## 4. Seeding Idempotente al Arranque
+
+Controlado en [Program.cs](../../backend/src/ChurchPlatform.Api/Program.cs) bajo la condición `Database:AutoMigrateOnStartup == true || Environment.IsDevelopment()`:
+
+1. **Migración automática (`MigrateAsync`):** solo se ejecuta si `Database:AutoMigrateOnStartup = true` (en `Development` con valor `false` no aplica migraciones automáticamente, únicamente ejecuta los seeders).
+2. **[DbInitializer.cs](../../backend/src/ChurchPlatform.Infrastructure/Persistence/DbInitializer.cs):** sincroniza los 25 permisos de `Permissions.All()`, crea el ministerio `communications`, sincroniza los roles base (`Communications Leader` y `Communications Volunteer`) y crea la cuenta `BootstrapAdmin` si se configuraron correo y contraseña. En producción requiere `Database:AutoMigrateOnStartup = true` para ejecutarse.
+3. **[DevelopmentCorpusSeeder.cs](../../backend/src/ChurchPlatform.Infrastructure/Persistence/DevelopmentCorpusSeeder.cs):** se ejecuta en `Development` o en producción cuando `Database:AutoMigrateOnStartup = true` y `Database:SeedInitialCorpus = true`, para poblar de forma idempotente series bíblicas, sermones iniciales y transmisiones de ejemplo si la tabla está vacía.

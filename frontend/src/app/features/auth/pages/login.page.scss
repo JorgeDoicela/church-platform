@@ -93,8 +93,9 @@
 }
 
 .visual-accent {
-  font-style: italic;
-  font-weight: 500;
+  font-family: var(--font-heading);
+  font-style: normal;
+  font-weight: 300;
   color: var(--brand-gold);
 }
 

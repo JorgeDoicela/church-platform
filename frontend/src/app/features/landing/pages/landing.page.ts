@@ -90,7 +90,7 @@ interface PublicArchivePayload {
       [elevatedOnScroll]="true"
       [scrollSpy]="true"
       [revealOnTopHover]="true"
-      maxWidth="calc(var(--public-container-max) + 2 * var(--public-section-x))"
+      maxWidth="var(--public-navbar-max)"
       [theme]="themeService.theme()"
       (themeToggle)="themeService.toggle()"
       (userMenuSelected)="onUserMenuSelected($event)">
@@ -273,7 +273,6 @@ export class LandingPageComponent implements OnInit {
 
   protected readonly navbarBrand = computed<NavbarBrand>(() => ({
     ...IBSS_NAVBAR_BRAND,
-    shortName: this.content().churchShortName,
     fullName: this.content().churchFullName
   }));
 
@@ -286,8 +285,7 @@ export class LandingPageComponent implements OnInit {
       kind: 'route',
       label: this.hasLiveNow() ? 'En vivo ahora' : 'En vivo',
       route: '/envivo',
-      indicator: this.hasLiveNow() ? 'live' : 'none',
-      emphasized: true
+      indicator: this.hasLiveNow() ? 'live' : 'none'
     }
   ]);
 

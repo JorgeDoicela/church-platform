@@ -49,88 +49,97 @@ import { PublicBroadcastApiService } from '../services/public-broadcast-api.serv
       variant="glass"
       [elevatedOnScroll]="true"
       [revealOnTopHover]="true"
-      maxWidth="calc(var(--public-container-max) + 2 * var(--public-section-x))"
+      maxWidth="var(--public-navbar-max)"
       [theme]="themeService.theme()"
       (themeToggle)="themeService.toggle()"
       (userMenuSelected)="onUserMenuSelected($event)">
     </app-top-navbar>
 
     <main class="live-main">
-      <section class="live-hero-section public-section-tinted">
-        <div class="public-container stack-lg">
-          <div class="public-section-header">
-            <span class="public-eyebrow">TRANSMISIONES EN VIVO</span>
-            <h1 class="public-heading">En Vivo</h1>
-            <p class="public-subtitle">
-              Sigue nuestros cultos en directo desde YouTube, Facebook o TikTok y revisa las enseñanzas anteriores.
-            </p>
-          </div>
-
+      @if (error()) {
+        <div class="live-error-wrap">
           <app-error-banner [message]="error()" />
+        </div>
+      }
 
-          @if (loading()) {
-            <app-loader mode="block" size="md" label="Cargando transmisión..." />
-          } @else {
-            @if (featuredBroadcast(); as current) {
-              <header class="broadcast-header">
-                <div class="status-row">
+      @if (loading()) {
+        <section class="theater-stage theater-loading" aria-busy="true">
+          <div class="theater-container">
+            <div class="stage-skeleton">
+              <app-loader mode="block" size="md" tone="light" label="Cargando transmisión..." />
+            </div>
+          </div>
+        </section>
+      } @else if (featuredBroadcast(); as current) {
+        @if (current.status === 'Scheduled' && current.platformLinks.length === 0) {
+          <app-live-countdown
+            [broadcast]="current"
+            (calendarAdded)="onCalendarAdded(current.id)"
+            (shareClicked)="onShareClicked(current.id)" />
+        } @else {
+          <section class="theater-stage" aria-labelledby="live-broadcast-title">
+            <div class="theater-container">
+              <app-live-player
+                [broadcast]="current"
+                [startSeconds]="seekSeconds()"
+                (platformChanged)="onPlatformChanged(current.id, $event)"
+                (externalOpened)="onExternalOpened(current.id, $event)" />
+
+              <header class="theater-info">
+                <div class="theater-kicker">
                   @if (current.status === 'Live') {
-                    <span class="live-indicator">
+                    <span class="live-pill">
                       <span class="live-dot" aria-hidden="true"></span>
-                      TRANSMISIÓN EN VIVO
+                      EN VIVO
                     </span>
                   } @else if (current.status === 'Scheduled') {
-                    <span class="badge badge-info">PROGRAMADA</span>
+                    <span class="status-tag">Programada</span>
                   } @else {
-                    <span class="badge badge-neutral">REPLAY / PRÉDICA</span>
+                    <span class="status-tag">Replay</span>
                   }
+
                   @if (current.seriesName) {
-                    <span class="badge badge-gold">{{ current.seriesName }}</span>
+                    <span class="kicker-sep" aria-hidden="true">&middot;</span>
+                    <span class="kicker-series">{{ current.seriesName }}</span>
                   }
                 </div>
 
-                <h2 class="broadcast-title">{{ current.title }}</h2>
+                <h1 id="live-broadcast-title" class="theater-title">{{ current.title }}</h1>
 
-                <p class="broadcast-meta">
+                <p class="theater-meta">
                   @if (current.speakerName) {
-                    <span>{{ current.speakerName }}</span>
+                    <strong class="meta-speaker">{{ current.speakerName }}</strong>
                   }
                   @if (current.scriptureReference) {
-                    <span>· {{ current.scriptureReference }}</span>
+                    <span aria-hidden="true">&middot;</span>
+                    <span>{{ current.scriptureReference }}</span>
                   }
                   @if (current.actualStartUtc || current.scheduledStartUtc) {
-                    <span>· {{ (current.actualStartUtc || current.scheduledStartUtc) | date: 'dd MMM yyyy, h:mm a' }}</span>
+                    <span aria-hidden="true">&middot;</span>
+                    <span>{{ (current.actualStartUtc || current.scheduledStartUtc) | date: 'dd MMM yyyy, h:mm a' }}</span>
                   }
                 </p>
               </header>
+            </div>
+          </section>
 
-              @if (current.status === 'Scheduled' && current.platformLinks.length === 0) {
-                <app-live-countdown
-                  [broadcast]="current"
-                  (calendarAdded)="onCalendarAdded(current.id)"
-                  (shareClicked)="onShareClicked(current.id)" />
-              } @else {
-                <app-live-player
-                  [broadcast]="current"
-                  [startSeconds]="seekSeconds()"
-                  (platformChanged)="onPlatformChanged(current.id, $event)"
-                  (externalOpened)="onExternalOpened(current.id, $event)" />
-                <app-live-engagement-panel
-                  [broadcast]="current"
-                  (chapterSelected)="seekSeconds.set($event)"
-                  (ctaClicked)="onCtaClicked(current.id)" />
-              }
-            } @else if (nextScheduled(); as upcoming) {
-              <app-live-countdown
-                [broadcast]="upcoming"
-                (calendarAdded)="onCalendarAdded(upcoming.id)"
-                (shareClicked)="onShareClicked(upcoming.id)" />
-            } @else {
-              <app-live-offline-hero />
-            }
-          }
-        </div>
-      </section>
+          <section class="engagement-section public-section-tinted">
+            <div class="public-container">
+              <app-live-engagement-panel
+                [broadcast]="current"
+                (chapterSelected)="seekSeconds.set($event)"
+                (ctaClicked)="onCtaClicked(current.id)" />
+            </div>
+          </section>
+        }
+      } @else if (nextScheduled(); as upcoming) {
+        <app-live-countdown
+          [broadcast]="upcoming"
+          (calendarAdded)="onCalendarAdded(upcoming.id)"
+          (shareClicked)="onShareClicked(upcoming.id)" />
+      } @else {
+        <app-live-offline-hero />
+      }
 
       <section class="live-archive-section public-section-white">
         <div class="public-container">
@@ -143,77 +152,100 @@ import { PublicBroadcastApiService } from '../services/public-broadcast-api.serv
     </main>
   `,
   styles: [`
-    .live-hero-section {
-      padding: clamp(1.75rem, 3vw, 2.5rem) var(--public-section-x) clamp(2.25rem, 4vw, 3rem);
+    :host { display: block; }
+    .live-main { display: flex; flex-direction: column; }
+
+    .live-error-wrap {
+      max-width: var(--public-container-max);
+      width: 100%;
+      margin: var(--space-4) auto 0;
+      padding-inline: var(--public-section-x);
     }
 
-    .live-archive-section {
-      padding: clamp(2.25rem, 4vw, 3.25rem) var(--public-section-x);
+    .theater-stage {
+      background: radial-gradient(circle at 50% 0%, rgba(115, 198, 240, .1), transparent 58%), var(--brand-navy);
+      color: var(--brand-white);
+      padding: clamp(1.25rem, 2.5vw, 2rem) var(--public-section-x) clamp(2rem, 3.5vw, 2.75rem);
     }
 
-    .broadcast-title {
-      margin: 0;
-      font-size: clamp(1.35rem, 2.2vw, 1.85rem);
-      color: var(--text-primary);
-    }
-
-    .broadcast-header {
+    .theater-container {
+      width: 100%;
+      max-width: var(--public-container-max);
+      margin-inline: auto;
       display: flex;
       flex-direction: column;
-      gap: var(--space-2);
+      gap: var(--space-5);
     }
 
-    .status-row {
+    .stage-skeleton {
+      aspect-ratio: 16 / 9;
+      max-height: 620px;
+      border-radius: var(--radius-xl);
+      background: rgba(255, 255, 255, .04);
+      border: 1px solid rgba(255, 255, 255, .08);
+      display: grid;
+      place-items: center;
+    }
+
+    .theater-info { display: flex; flex-direction: column; gap: var(--space-2); }
+
+    .theater-kicker {
       display: flex;
-      flex-wrap: wrap;
-      gap: var(--space-2);
       align-items: center;
+      gap: var(--space-2);
+      flex-wrap: wrap;
+      font: 700 .72rem/1 var(--font-heading);
+      letter-spacing: .12em;
+      text-transform: uppercase;
     }
 
-    .live-indicator {
+    .live-pill {
       display: inline-flex;
       align-items: center;
-      gap: 0.45rem;
-      padding: 0.3rem 0.85rem;
+      gap: .4rem;
+      padding: .28rem .72rem;
       border-radius: var(--radius-pill);
-      background-color: var(--brand-navy);
+      background: rgba(223, 74, 93, .2);
+      border: 1px solid var(--status-live);
       color: var(--brand-white);
-      font-family: var(--font-heading);
-      font-size: 0.72rem;
-      font-weight: 700;
-      letter-spacing: 0.08em;
     }
 
     .live-dot {
-      width: 8px;
-      height: 8px;
+      width: 7px;
+      height: 7px;
       border-radius: var(--radius-pill);
-      background-color: var(--status-live);
+      background: var(--status-live);
     }
 
-    .broadcast-meta {
+    .status-tag { color: var(--brand-gold); }
+    .kicker-sep { color: rgba(255, 255, 255, .45); }
+    .kicker-series { color: var(--brand-sky); }
+
+    .theater-title {
       margin: 0;
-      color: var(--text-secondary);
+      font: 800 clamp(1.5rem, 2.8vw, 2.35rem)/1.12 var(--font-heading);
+      letter-spacing: -.025em;
+      color: var(--brand-white);
+    }
+
+    .theater-meta {
+      margin: 0;
       display: flex;
       flex-wrap: wrap;
+      align-items: center;
       gap: var(--space-2);
+      font-size: .88rem;
+      color: var(--text-muted-on-dark);
     }
 
-    .description-card {
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-2);
+    .meta-speaker { font-weight: 600; color: var(--brand-white); }
+
+    .engagement-section {
+      padding: clamp(1.75rem, 3vw, 2.5rem) var(--public-section-x);
     }
 
-    .desc-heading {
-      margin: 0;
-      font-size: 1.05rem;
-    }
-
-    .desc-body {
-      margin: 0;
-      color: var(--text-secondary);
-      line-height: 1.65;
+    .live-archive-section {
+      padding: clamp(2.5rem, 4.5vw, 3.75rem) var(--public-section-x);
     }
   `]
 })
@@ -249,8 +281,7 @@ export class LiveWatchPageComponent implements OnInit, OnDestroy {
       kind: 'route',
       label: this.activeLive() ? 'En vivo ahora' : 'En vivo',
       route: '/envivo',
-      indicator: this.activeLive() ? 'live' : 'none',
-      emphasized: true
+      indicator: this.activeLive() ? 'live' : 'none'
     }
   ]);
 

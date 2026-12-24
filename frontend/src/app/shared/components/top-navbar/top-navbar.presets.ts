@@ -1,9 +1,10 @@
 import { NavbarBrand, NavbarUser, NavbarUserMenuItem } from './top-navbar.models';
 
 export const IBSS_NAVBAR_BRAND: NavbarBrand = {
-  shortName: 'IBSS',
   fullName: 'Iglesia Bautista Soberano Señor',
   logoUrl: '/images/brand/logo.webp',
+  logoLightUrl: '/images/brand/logo.webp',
+  logoDarkUrl: '/images/brand/logo-blanco.webp',
   logoAlt: 'Logo oficial Iglesia Bautista Soberano Señor (IBSS)',
   route: '/',
   ariaLabel: 'Inicio'

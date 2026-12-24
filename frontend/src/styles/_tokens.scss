@@ -44,7 +44,7 @@
   /* Typography */
   --font-heading: 'Montserrat Variable', 'Montserrat', system-ui, -apple-system, sans-serif;
   --font-sans: 'Inter Variable', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-script: 'Shelley Script', 'Pinyon Script', Georgia, serif;
+  --font-script: 'Pinyon Script', cursive;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   /* Spacing Scale */
@@ -57,6 +57,8 @@
   --space-8: 2rem;
 
   /* Public Layout */
+  --public-navbar-max: calc(1220px + 2 * var(--public-section-x));
+  --public-navbar-x: var(--public-section-x);
   --public-container-max: 1580px;
   --public-container-wide: 1720px;
   --public-section-y: clamp(3.5rem, 6vw, 5.5rem);

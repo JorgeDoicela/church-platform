@@ -49,10 +49,12 @@ import { HeroSlide } from '../models/landing.models';
             <div class="hero-content">
               <h1 class="hero-title">
                 <span>{{ slide.title }}</span>
-                <em class="hero-accent">{{ slide.accentTitle }}</em>
+                <span class="hero-accent">{{ slide.accentTitle }}</span>
               </h1>
 
-              <p class="hero-subtitle">{{ slide.subtitle }}</p>
+              @if (slide.subtitle) {
+                <p class="hero-subtitle">{{ slide.subtitle }}</p>
+              }
 
               <div class="hero-actions">
                 <a [href]="slide.primaryCtaHref" class="btn btn-gold hero-cta">
@@ -70,22 +72,6 @@ import { HeroSlide } from '../models/landing.models';
             </div>
           </div>
         </div>
-
-        @if (slides().length > 1) {
-          <div class="hero-indicators" role="tablist" aria-label="Diapositivas">
-            @for (item of slides(); track item.id; let idx = $index) {
-              <button
-                type="button"
-                role="tab"
-                class="hero-indicator"
-                [class.is-active]="idx === currentIndex()"
-                [attr.aria-selected]="idx === currentIndex()"
-                [attr.aria-label]="'Ir a diapositiva ' + (idx + 1) + ': ' + item.title"
-                (click)="goToSlide(idx)">
-              </button>
-            }
-          </div>
-        }
       </section>
     }
   `,
@@ -135,13 +121,6 @@ export class LandingHeroComponent {
 
       onCleanup(() => window.clearInterval(timerId));
     });
-  }
-
-  protected goToSlide(index: number): void {
-    const count = this.slides().length;
-    if (count > 0) {
-      this.currentIndex.set(((index % count) + count) % count);
-    }
   }
 
   protected onPointerDown(event: PointerEvent): void {

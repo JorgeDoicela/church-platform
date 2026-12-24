@@ -1,0 +1,87 @@
+:host { display: block; }
+
+.stream-billboard {
+  position: relative;
+  width: 100%;
+  min-height: clamp(500px, 68vh, 680px);
+  background: var(--brand-navy);
+  color: var(--brand-white);
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+}
+
+.billboard-stage, .billboard-bg, .billboard-scrim { position: absolute; inset: 0; }
+.billboard-stage { z-index: 0; pointer-events: none; }
+
+.billboard-bg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 25%;
+  opacity: 0;
+  transform: scale(1.04);
+  transition: opacity .7s ease, transform 1.1s cubic-bezier(.22, 1, .36, 1);
+}
+.billboard-bg.is-active { opacity: 1; transform: scale(1); }
+
+.billboard-scrim {
+  background:
+    linear-gradient(90deg, rgba(var(--brand-navy-rgb), .92) 0%, rgba(var(--brand-navy-rgb), .64) 38%, rgba(var(--brand-navy-rgb), .12) 72%, transparent 100%),
+    linear-gradient(to top, rgba(var(--brand-navy-rgb), .98) 0%, rgba(var(--brand-navy-rgb), .52) 34%, transparent 66%),
+    linear-gradient(to bottom, rgba(var(--brand-navy-rgb), .38) 0%, transparent 20%);
+}
+
+.billboard-content {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: var(--public-container-max);
+  margin-inline: auto;
+  padding: clamp(5rem, 9vh, 7rem) var(--public-section-x) clamp(2rem, 4vw, 3.25rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
+  align-items: end;
+  gap: clamp(1.5rem, 3vw, 3rem);
+}
+
+.billboard-main { display: flex; flex-direction: column; gap: var(--space-3); max-width: 600px; }
+
+.billboard-kicker { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; font: 700 .74rem/1 var(--font-heading); letter-spacing: .12em; text-transform: uppercase; }
+.kicker-tag { color: var(--brand-gold); }
+.kicker-dot { color: rgba(255, 255, 255, .45); }
+.kicker-series { background: none; border: 0; padding: 0; font: inherit; letter-spacing: inherit; text-transform: inherit; color: rgba(255, 255, 255, .88); cursor: pointer; transition: color var(--transition-fast); }
+.kicker-series:hover { color: var(--brand-sky); }
+.kicker-series-text { color: rgba(255, 255, 255, .82); }
+
+.billboard-title { margin: 0; font: 800 clamp(2rem, 4vw, 3.35rem)/1.07 var(--font-heading); letter-spacing: -.03em; text-shadow: 0 4px 24px rgba(0, 0, 0, .42); }
+.billboard-title a { color: inherit; text-decoration: none; }
+.billboard-title a:hover { color: var(--brand-gold); }
+
+.billboard-meta { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; font-size: .86rem; color: rgba(255, 255, 255, .78); }
+.meta-strong { font-weight: 600; color: var(--brand-white); }
+.meta-badge { padding: .14rem .5rem; border-radius: var(--radius-sm); border: 1px solid rgba(255, 255, 255, .36); font: 700 .66rem/1.2 var(--font-heading); letter-spacing: .06em; text-transform: uppercase; color: var(--brand-white); }
+
+.billboard-summary { margin: var(--space-1) 0 0; font-size: .98rem; line-height: 1.65; color: rgba(255, 255, 255, .82); max-width: 54ch; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+.billboard-actions { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; padding-top: var(--space-2); }
+.stream-play-btn { background: var(--brand-white); color: var(--brand-navy); padding: .78rem 1.75rem; font-size: .94rem; font-weight: 700; box-shadow: 0 10px 28px rgba(0, 0, 0, .36); transition: var(--transition-fast); }
+.stream-play-btn:hover { background: var(--brand-gold); transform: translateY(-1px); }
+.stream-sec-btn { padding: .78rem 1.4rem; font-size: .9rem; }
+
+.billboard-rail-slot { justify-self: end; }
+
+@media (max-width: 1024px) {
+  .billboard-content { grid-template-columns: 1fr; padding-top: 6rem; }
+  .billboard-rail-slot { justify-self: start; }
+}
+
+@media (max-width: 640px) {
+  .stream-billboard { min-height: 520px; }
+  .billboard-actions { width: 100%; }
+  .stream-play-btn, .stream-sec-btn { flex: 1 1 160px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .billboard-bg, .stream-play-btn { transition: none; }
+}

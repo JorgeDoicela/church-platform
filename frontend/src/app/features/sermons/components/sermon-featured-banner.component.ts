@@ -1,215 +1,203 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  PLATFORM_ID,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PublicSermonSummary } from '../models/sermons.models';
 import {
   DEFAULT_SERMON_COVER,
   formatSermonDate,
-  formatSermonDuration,
-  getSpeakerInitials
+  formatSermonDuration
 } from '../utils/sermon-format.util';
+import { SermonBillboardRailComponent } from './sermon-billboard-rail.component';
+
+const AUTO_ADVANCE_MS = 8000;
 
 @Component({
   selector: 'app-sermon-featured-banner',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, SermonBillboardRailComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './sermon-featured-banner.component.scss',
   template: `
-    <article class="card featured-split">
-      <div class="featured-copy">
-        <div class="featured-meta">
-          <span class="badge badge-gold">Destacado</span>
-          @if (sermon().seriesTitle) {
-            <span class="badge">{{ sermon().seriesTitle }}</span>
+    @if (activeSermon(); as current) {
+      <section
+        class="stream-billboard"
+        [attr.aria-label]="'Sermón destacado: ' + current.title"
+        (mouseenter)="paused.set(true)"
+        (mouseleave)="paused.set(false)"
+        (focusin)="paused.set(true)"
+        (focusout)="paused.set(false)">
+
+        <div class="billboard-stage" aria-hidden="true">
+          @for (item of slides(); track item.id; let idx = $index) {
+            <img
+              class="billboard-bg"
+              [class.is-active]="idx === safeIndex()"
+              [src]="item.thumbnailUrl || defaultCover"
+              alt=""
+              [attr.fetchpriority]="idx === 0 ? 'high' : 'low'"
+              decoding="async" />
           }
-          <span class="eyebrow">{{ dateLabel() }}</span>
+          <div class="billboard-scrim"></div>
         </div>
 
-        <h2 class="featured-title">{{ sermon().title }}</h2>
-
-        @if (sermon().summary) {
-          <p class="featured-summary">{{ sermon().summary }}</p>
-        }
-
-        <div class="featured-footer">
-          <div class="speaker-row">
-            <span class="speaker-avatar font-heading" aria-hidden="true">{{ speakerInitials() }}</span>
-            <div>
-              <strong class="speaker-name">{{ sermon().speakerName }}</strong>
-              <span class="text-muted speaker-sub">
-                {{ sermon().speakerRole }}
-                @if (sermon().scriptureReference) {
-                  &middot; {{ sermon().scriptureReference }}
+        <div class="billboard-content">
+          <div class="billboard-main">
+            <div class="billboard-kicker">
+              <span class="kicker-tag">{{ current.isFeatured ? 'Sermón destacado' : 'Reciente' }}</span>
+              @if (current.seriesTitle) {
+                <span class="kicker-dot" aria-hidden="true">&middot;</span>
+                @if (current.seriesSlug) {
+                  <button
+                    type="button"
+                    class="kicker-series"
+                    (click)="seriesSelected.emit(current.seriesSlug)">
+                    {{ current.seriesTitle }}
+                  </button>
+                } @else {
+                  <span class="kicker-series-text">{{ current.seriesTitle }}</span>
                 }
-                @if (durationLabel(); as dur) {
-                  &middot; {{ dur }}
-                }
-              </span>
+              }
+            </div>
+
+            <h1 class="billboard-title">
+              <a [routerLink]="['/sermones', current.slug]">{{ current.title }}</a>
+            </h1>
+
+            <div class="billboard-meta">
+              <span class="meta-strong">{{ current.speakerName }}</span>
+              @if (current.scriptureReference) {
+                <span aria-hidden="true">&middot;</span>
+                <span>{{ current.scriptureReference }}</span>
+              }
+              @if (durationLabel(); as dur) {
+                <span aria-hidden="true">&middot;</span>
+                <span>{{ dur }}</span>
+              }
+              <span aria-hidden="true">&middot;</span>
+              <span>{{ dateLabel() }}</span>
+              @if (platformLabel(); as platform) {
+                <span class="meta-badge">{{ platform }}</span>
+              }
+            </div>
+
+            @if (current.summary) {
+              <p class="billboard-summary">{{ current.summary }}</p>
+            }
+
+            <div class="billboard-actions">
+              <a [routerLink]="['/sermones', current.slug]" class="btn stream-play-btn">
+                <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18" aria-hidden="true">
+                  <path d="M8 5.5v13l11-6.5-11-6.5Z" />
+                </svg>
+                <span>Reproducir</span>
+              </a>
+
+              @if (current.seriesSlug && current.seriesTitle) {
+                <button
+                  type="button"
+                  class="btn btn-glass-dark stream-sec-btn"
+                  (click)="seriesSelected.emit(current.seriesSlug)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="17" height="17" aria-hidden="true">
+                    <path d="M4 6h16M4 12h16M4 18h10" />
+                  </svg>
+                  <span>Explorar serie</span>
+                </button>
+              } @else {
+                <a [routerLink]="['/sermones', current.slug]" class="btn btn-glass-dark stream-sec-btn">
+                  <span>Más información</span>
+                </a>
+              }
             </div>
           </div>
 
-          <a [routerLink]="['/sermones', sermon().slug]" class="btn btn-primary">
-            Ver sermón ahora
-          </a>
+          @if (slides().length > 1) {
+            <app-sermon-billboard-rail
+              class="billboard-rail-slot"
+              [slides]="slides()"
+              [activeIndex]="safeIndex()"
+              [paused]="paused()"
+              (selected)="selectSlide($event)"
+              (stepped)="step($event)" />
+          }
         </div>
-      </div>
-
-      <a
-        class="featured-media"
-        [routerLink]="['/sermones', sermon().slug]"
-        [attr.aria-label]="'Ver sermón destacado: ' + sermon().title">
-        <img
-          class="featured-img"
-          [src]="coverUrl()"
-          [alt]="sermon().title"
-          decoding="async" />
-        <div class="featured-scrim">
-          <span class="featured-play" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="currentColor" width="28" height="28">
-              <path d="M8 5.5v13l11-6.5-11-6.5Z" />
-            </svg>
-          </span>
-        </div>
-      </a>
-    </article>
-  `,
-  styles: [`
-    .featured-split {
-      padding: 0;
-      border-radius: var(--radius-xl);
-      overflow: hidden;
-      display: grid;
-      grid-template-columns: 1.05fr 1fr;
+      </section>
     }
-
-    .featured-copy {
-      padding: clamp(1.75rem, 3.5vw, 3rem);
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      gap: var(--space-4);
-    }
-
-    .featured-meta {
-      display: flex;
-      align-items: center;
-      gap: var(--space-2);
-      flex-wrap: wrap;
-    }
-
-    .featured-title {
-      font-size: clamp(1.4rem, 2.5vw, 2rem);
-      color: var(--text-primary);
-    }
-
-    .featured-summary {
-      color: var(--text-secondary);
-      line-height: 1.75;
-      font-size: 0.96rem;
-    }
-
-    .featured-footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: var(--space-4);
-      flex-wrap: wrap;
-      margin-top: var(--space-2);
-    }
-
-    .speaker-row {
-      display: flex;
-      align-items: center;
-      gap: var(--space-3);
-    }
-
-    .speaker-avatar {
-      width: 42px;
-      height: 42px;
-      border-radius: var(--radius-pill);
-      background-color: var(--brand-navy);
-      color: var(--brand-gold);
-      border: 1px solid var(--brand-gold);
-      display: grid;
-      place-items: center;
-      font-size: 0.8rem;
-      font-weight: 700;
-      flex-shrink: 0;
-    }
-
-    .speaker-name {
-      display: block;
-      font-size: 0.9rem;
-      color: var(--text-primary);
-    }
-
-    .speaker-sub {
-      display: block;
-      font-size: 0.78rem;
-    }
-
-    .featured-media {
-      position: relative;
-      min-height: 320px;
-      background-color: var(--surface-sidebar);
-      overflow: hidden;
-      display: block;
-    }
-
-    .featured-img {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      transition: transform 350ms ease;
-    }
-
-    .featured-media:hover .featured-img {
-      transform: scale(1.03);
-    }
-
-    .featured-scrim {
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(to top, rgba(var(--scrim-rgb), 0.7), rgba(var(--scrim-rgb), 0.2));
-      display: grid;
-      place-items: center;
-    }
-
-    .featured-play {
-      width: 68px;
-      height: 68px;
-      border-radius: var(--radius-pill);
-      background-color: rgba(255, 255, 255, 0.94);
-      color: var(--brand-navy);
-      display: grid;
-      place-items: center;
-      box-shadow: var(--shadow-md);
-      transition: transform var(--transition-fast), background-color var(--transition-fast);
-    }
-
-    .featured-media:hover .featured-play {
-      transform: scale(1.07);
-      background-color: var(--brand-gold);
-    }
-
-    @media (max-width: 960px) {
-      .featured-split {
-        grid-template-columns: 1fr;
-      }
-
-      .featured-media {
-        min-height: 240px;
-        order: -1;
-      }
-    }
-  `]
+  `
 })
 export class SermonFeaturedBannerComponent {
-  readonly sermon = input.required<PublicSermonSummary>();
+  private readonly platformId = inject(PLATFORM_ID);
 
-  protected readonly coverUrl = computed(() => this.sermon().thumbnailUrl || DEFAULT_SERMON_COVER);
-  protected readonly dateLabel = computed(() => formatSermonDate(this.sermon().preachedOn));
-  protected readonly durationLabel = computed(() => formatSermonDuration(this.sermon().durationSeconds));
-  protected readonly speakerInitials = computed(() => getSpeakerInitials(this.sermon().speakerName));
+  readonly sermons = input.required<readonly PublicSermonSummary[]>();
+  readonly seriesSelected = output<string>();
+
+  protected readonly defaultCover = DEFAULT_SERMON_COVER;
+  protected readonly activeIndex = signal(0);
+  protected readonly paused = signal(false);
+
+  protected readonly slides = computed(() => this.sermons().slice(0, 4));
+  protected readonly safeIndex = computed(() => {
+    const len = this.slides().length;
+    if (len === 0) {
+      return 0;
+    }
+    return this.activeIndex() % len;
+  });
+
+  protected readonly activeSermon = computed<PublicSermonSummary | null>(
+    () => this.slides()[this.safeIndex()] ?? null
+  );
+
+  protected readonly dateLabel = computed(() => formatSermonDate(this.activeSermon()?.preachedOn));
+  protected readonly durationLabel = computed(() => formatSermonDuration(this.activeSermon()?.durationSeconds));
+
+  protected readonly platformLabel = computed<string | null>(() => {
+    const platform = this.activeSermon()?.videoPlatform;
+    if (!platform || platform === 'None') {
+      return null;
+    }
+    return platform === 'Other' ? 'HD' : platform;
+  });
+
+  constructor() {
+    effect((onCleanup) => {
+      if (!isPlatformBrowser(this.platformId)) {
+        return;
+      }
+      const total = this.slides().length;
+      const isPaused = this.paused();
+      const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+
+      if (total <= 1 || isPaused || reducedMotion) {
+        return;
+      }
+
+      const timer = window.setInterval(() => {
+        this.activeIndex.update((i) => (i + 1) % total);
+      }, AUTO_ADVANCE_MS);
+
+      onCleanup(() => window.clearInterval(timer));
+    });
+  }
+
+  protected selectSlide(index: number): void {
+    this.activeIndex.set(index);
+  }
+
+  protected step(delta: number): void {
+    const total = this.slides().length;
+    if (total <= 1) {
+      return;
+    }
+    this.activeIndex.update((i) => (i + delta + total) % total);
+  }
 }

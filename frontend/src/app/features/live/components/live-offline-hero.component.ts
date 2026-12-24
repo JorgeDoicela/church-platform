@@ -13,256 +13,197 @@ interface NextRegularService {
   imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <article class="card card-elevated offline-card" aria-labelledby="offline-live-heading">
-      <div class="offline-body">
-        <div class="meta-row">
-          <span class="badge badge-navy">TRANSMISIÓN EN VIVO</span>
-          <span class="eyebrow">PRÓXIMO CULTO · {{ nextService().label }}</span>
-        </div>
+    <section class="live-billboard" aria-labelledby="offline-live-heading">
+      <div class="billboard-stage" aria-hidden="true">
+        <img
+          class="billboard-bg"
+          src="/images/landing/community/03-auditorio-adoracion-amplio.webp"
+          alt=""
+          fetchpriority="high"
+          decoding="async" />
+        <div class="billboard-scrim"></div>
+      </div>
 
-        <h2 id="offline-live-heading" class="offline-title">
-          Acompáñanos en nuestro próximo culto en vivo
-        </h2>
-
-        <p class="offline-excerpt">
-          Al iniciar el servicio, el reproductor aparecerá automáticamente aquí con señal simultánea en YouTube, Facebook y TikTok.
-        </p>
-
-        <div class="timer-grid" aria-label="Cuenta regresiva al próximo culto regular">
-          <div class="timer-cell">
-            <span class="timer-num">{{ remaining().days }}</span>
-            <span class="timer-unit">Días</span>
-          </div>
-          <div class="timer-cell">
-            <span class="timer-num">{{ remaining().hours }}</span>
-            <span class="timer-unit">Horas</span>
-          </div>
-          <div class="timer-cell">
-            <span class="timer-num">{{ remaining().minutes }}</span>
-            <span class="timer-unit">Minutos</span>
-          </div>
-          <div class="timer-cell">
-            <span class="timer-num">{{ remaining().seconds }}</span>
-            <span class="timer-unit">Segundos</span>
-          </div>
-        </div>
-
-        <footer class="offline-footer">
-          <div class="schedule-summary">
-            <span class="schedule-label">Horarios regulares</span>
-            <span class="schedule-values">Domingos 8:00 AM y 11:00 AM · Miércoles 7:30 PM</span>
+      <div class="billboard-content">
+        <div class="billboard-main">
+          <div class="billboard-kicker">
+            <span class="kicker-tag">Transmisión en vivo</span>
+            <span class="kicker-dot" aria-hidden="true">&middot;</span>
+            <span class="kicker-next">Próximo culto: {{ nextService().label }}</span>
           </div>
 
-          <div class="offline-actions">
-            <button type="button" class="btn btn-primary btn-sm" (click)="downloadNextServiceIcs()">
-              Agregar al calendario
+          <h1 id="offline-live-heading" class="billboard-title">
+            Acompáñanos en nuestro próximo culto en vivo
+          </h1>
+
+          <p class="billboard-meta">
+            <strong class="meta-strong">Horarios regulares</strong>
+            <span aria-hidden="true">&middot;</span>
+            <span>Domingos 8:00 AM y 11:00 AM</span>
+            <span aria-hidden="true">&middot;</span>
+            <span>Miércoles 7:30 PM</span>
+            <span class="meta-badge">YouTube · Facebook · TikTok</span>
+          </p>
+
+          <p class="billboard-summary">
+            Al iniciar el servicio, el reproductor aparecerá automáticamente aquí con señal simultánea en nuestras plataformas oficiales.
+          </p>
+
+          <div class="billboard-actions">
+            <button type="button" class="btn stream-play-btn" (click)="downloadNextServiceIcs()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="17" height="17" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="16" rx="2.5" />
+                <path d="M16 3v4M8 3v4M3 10h18" />
+              </svg>
+              <span>Agregar al calendario</span>
             </button>
-            <a class="btn btn-secondary btn-sm" routerLink="/" fragment="visitanos">
-              Visítanos
+            <a class="btn btn-glass-dark stream-sec-btn" routerLink="/visitanos">
+              <span>Planifica tu visita</span>
             </a>
           </div>
-        </footer>
-      </div>
+        </div>
 
-      <div class="offline-media">
-        <img
-          class="offline-image"
-          src="/images/landing/community/03-auditorio-adoracion-amplio.webp"
-          alt="Auditorio de la Iglesia Bautista Soberano Señor durante un tiempo de adoración"
-          loading="eager"
-          decoding="async" />
-        <div class="offline-media-overlay">
-          <div class="media-caption">
-            <span class="media-ref">IGLESIA BAUTISTA SOBERANO SEÑOR · QUITO</span>
-            <span class="media-script font-script">Adoremos juntos al Señor</span>
+        <div class="countdown-panel" aria-label="Cuenta regresiva al próximo culto regular">
+          <span class="countdown-label">Inicia en</span>
+          <div class="timer-grid">
+            <div class="timer-cell surface-glass-dark">
+              <span class="timer-num">{{ remaining().days }}</span>
+              <span class="timer-unit">Días</span>
+            </div>
+            <div class="timer-cell surface-glass-dark">
+              <span class="timer-num">{{ remaining().hours }}</span>
+              <span class="timer-unit">Horas</span>
+            </div>
+            <div class="timer-cell surface-glass-dark">
+              <span class="timer-num">{{ remaining().minutes }}</span>
+              <span class="timer-unit">Min</span>
+            </div>
+            <div class="timer-cell surface-glass-dark">
+              <span class="timer-num">{{ remaining().seconds }}</span>
+              <span class="timer-unit">Seg</span>
+            </div>
           </div>
         </div>
       </div>
-    </article>
+    </section>
   `,
   styles: [`
-    .offline-card {
-      padding: 0;
-      border-radius: var(--radius-xl);
+    :host { display: block; }
+
+    .live-billboard {
+      position: relative;
+      width: 100%;
+      min-height: clamp(500px, 66vh, 660px);
+      background: var(--brand-navy);
+      color: var(--brand-white);
       overflow: hidden;
-      display: grid;
-      grid-template-columns: 1.15fr 1fr;
-    }
-
-    .offline-body {
-      padding: clamp(2rem, 3.8vw, 3rem);
       display: flex;
-      flex-direction: column;
-      gap: var(--space-4);
-      justify-content: center;
+      align-items: flex-end;
     }
 
-    .meta-row {
+    .billboard-stage, .billboard-bg, .billboard-scrim { position: absolute; inset: 0; }
+    .billboard-stage { z-index: 0; pointer-events: none; }
+    .billboard-bg { width: 100%; height: 100%; object-fit: cover; object-position: center 35%; }
+
+    .billboard-scrim {
+      background:
+        linear-gradient(90deg, rgba(var(--brand-navy-rgb), .92) 0%, rgba(var(--brand-navy-rgb), .64) 42%, rgba(var(--brand-navy-rgb), .18) 78%, transparent 100%),
+        linear-gradient(to top, rgba(var(--brand-navy-rgb), .96) 0%, rgba(var(--brand-navy-rgb), .52) 34%, transparent 68%),
+        linear-gradient(to bottom, rgba(var(--brand-navy-rgb), .38) 0%, transparent 22%);
+    }
+
+    .billboard-content {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: var(--public-container-max);
+      margin-inline: auto;
+      padding: clamp(5rem, 9vh, 7rem) var(--public-section-x) clamp(2.25rem, 4vw, 3.5rem);
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr);
+      align-items: end;
+      gap: clamp(1.75rem, 3.5vw, 3rem);
+    }
+
+    .billboard-main { display: flex; flex-direction: column; gap: var(--space-3); max-width: 620px; }
+
+    .billboard-kicker {
       display: flex;
       align-items: center;
-      gap: var(--space-3);
+      gap: var(--space-2);
       flex-wrap: wrap;
+      font: 700 .74rem/1 var(--font-heading);
+      letter-spacing: .12em;
+      text-transform: uppercase;
     }
+    .kicker-tag { color: var(--brand-gold); }
+    .kicker-dot { color: rgba(255, 255, 255, .45); }
+    .kicker-next { color: var(--brand-sky); }
 
-    .badge-navy {
-      background-color: var(--surface-sidebar);
-      color: var(--text-on-dark);
-    }
-
-    .offline-title {
+    .billboard-title {
       margin: 0;
-      font-size: clamp(1.5rem, 2.4vw, 2rem);
-      color: var(--text-primary);
-      line-height: 1.18;
-      letter-spacing: -0.02em;
+      font: 800 clamp(2rem, 4vw, 3.3rem)/1.07 var(--font-heading);
+      letter-spacing: -.03em;
+      text-shadow: 0 4px 24px rgba(0, 0, 0, .42);
     }
 
-    .offline-excerpt {
+    .billboard-meta {
       margin: 0;
-      color: var(--text-secondary);
-      font-size: 0.95rem;
-      font-weight: 300;
-      line-height: 1.7;
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      flex-wrap: wrap;
+      font-size: .86rem;
+      color: rgba(255, 255, 255, .8);
+    }
+    .meta-strong { font-weight: 600; color: var(--brand-white); }
+    .meta-badge {
+      padding: .14rem .52rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(255, 255, 255, .32);
+      font: 700 .66rem/1.2 var(--font-heading);
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      color: var(--brand-white);
     }
 
-    .timer-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: var(--space-3);
-      width: 100%;
+    .billboard-summary {
+      margin: var(--space-1) 0 0;
+      font-size: .98rem;
+      line-height: 1.65;
+      color: rgba(255, 255, 255, .82);
+      max-width: 54ch;
     }
+
+    .billboard-actions { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; padding-top: var(--space-2); }
+    .stream-play-btn { background: var(--brand-white); color: var(--brand-navy); padding: .78rem 1.65rem; font-size: .92rem; font-weight: 700; box-shadow: 0 10px 28px rgba(0, 0, 0, .36); transition: var(--transition-fast); }
+    .stream-play-btn:hover { background: var(--brand-gold); transform: translateY(-1px); }
+    .stream-sec-btn { padding: .78rem 1.4rem; font-size: .9rem; }
+
+    .countdown-panel { display: flex; flex-direction: column; gap: var(--space-2); justify-self: end; width: 100%; max-width: 420px; }
+    .countdown-label { font: 700 .68rem/1 var(--font-heading); letter-spacing: .12em; text-transform: uppercase; color: rgba(255, 255, 255, .66); }
+    .timer-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
 
     .timer-cell {
-      background-color: var(--surface-canvas);
-      border: 1px solid var(--border-subtle);
       border-radius: var(--radius-md);
       padding: var(--space-3) var(--space-2);
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 2px;
+      gap: 3px;
     }
 
-    .timer-num {
-      font-family: var(--font-heading);
-      font-size: clamp(1.25rem, 2vw, 1.55rem);
-      font-weight: 700;
-      color: var(--text-primary);
-      font-variant-numeric: tabular-nums;
-    }
-
-    .timer-unit {
-      font-family: var(--font-heading);
-      font-size: 0.65rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--text-secondary);
-    }
-
-    .offline-footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: var(--space-4);
-      padding-top: var(--space-4);
-      margin-top: var(--space-1);
-      border-top: 1px solid var(--border-subtle);
-      flex-wrap: wrap;
-    }
-
-    .schedule-summary {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-
-    .schedule-label {
-      font-family: var(--font-heading);
-      font-size: 0.7rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--text-primary);
-    }
-
-    .schedule-values {
-      font-size: 0.82rem;
-      color: var(--text-secondary);
-    }
-
-    .offline-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--space-2);
-    }
-
-    .offline-media {
-      position: relative;
-      min-height: 360px;
-      background-color: var(--surface-sidebar);
-      overflow: hidden;
-    }
-
-    .offline-image {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      object-position: center 40%;
-      transition: transform 320ms ease;
-    }
-
-    .offline-media:hover .offline-image {
-      transform: scale(1.03);
-    }
-
-    .offline-media-overlay {
-      position: absolute;
-      inset: 0;
-      padding: var(--space-6);
-      background: linear-gradient(
-        to top,
-        rgba(var(--scrim-rgb), 0.88) 0%,
-        rgba(var(--scrim-rgb), 0.24) 50%,
-        rgba(var(--scrim-rgb), 0.14) 100%
-      );
-      display: flex;
-      flex-direction: column;
-      justify-content: flex-end;
-      align-items: flex-start;
-    }
-
-    .media-caption {
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-1);
-    }
-
-    .media-ref {
-      font-family: var(--font-heading);
-      font-size: 0.72rem;
-      font-weight: 700;
-      letter-spacing: 0.12em;
-      color: var(--brand-sky);
-    }
-
-    .media-script {
-      font-size: clamp(1.85rem, 3vw, 2.45rem);
-      line-height: 1.15;
-      color: var(--brand-gold);
-    }
+    .timer-num { font: 700 clamp(1.35rem, 2.2vw, 1.85rem)/1 var(--font-heading); color: var(--brand-white); font-variant-numeric: tabular-nums; }
+    .timer-unit { font: 700 .64rem/1 var(--font-heading); text-transform: uppercase; letter-spacing: .08em; color: var(--brand-gold); }
 
     @media (max-width: 960px) {
-      .offline-card {
-        grid-template-columns: 1fr;
-      }
+      .billboard-content { grid-template-columns: 1fr; padding-top: 6rem; }
+      .countdown-panel { justify-self: start; }
+    }
 
-      .offline-media {
-        min-height: 260px;
-        order: -1;
-      }
+    @media (max-width: 640px) {
+      .billboard-actions { width: 100%; }
+      .stream-play-btn, .stream-sec-btn { flex: 1 1 170px; }
     }
   `]
 })

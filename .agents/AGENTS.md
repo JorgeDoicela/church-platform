@@ -30,3 +30,4 @@ Este archivo define las reglas arquitectónicas y operativas obligatorias para c
 | Skill | Ruta | Cuándo activarla |
 | :--- | :--- | :--- |
 | `diseno-ui` | `.agents/skills/diseno-ui/SKILL.md` | En toda creación o modificación de vistas, componentes, estilos SCSS, tokens visuales, layouts o flujos de interacción del frontend. |
+| `multimedia-streaming-ui` | `.agents/skills/multimedia-streaming-ui/SKILL.md` | En toda vista o componente que presente, reproduzca, filtre o gestione contenido multimedia (video, sermones, en vivo, series, replays, audio y galerías fotográficas) siguiendo patrones de plataformas de streaming. |

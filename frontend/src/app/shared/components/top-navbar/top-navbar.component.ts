@@ -147,6 +147,33 @@ export class TopNavbarComponent {
     () => this.items().length > 0 || this.mobileActions().length > 0 || this.search() !== null
   );
 
+  protected readonly isDarkSurface = computed(
+    () =>
+      this.variant() === 'solid-dark' ||
+      (this.variant() === 'transparent' && !this.isScrolled() && !this.mobileMenuOpen()) ||
+      this.theme() === 'dark'
+  );
+
+  protected readonly resolvedLogoUrl = computed<string | null>(() => {
+    const brandConfig = this.brand();
+    if (!brandConfig) {
+      return null;
+    }
+    return this.isDarkSurface()
+      ? (brandConfig.logoDarkUrl ?? brandConfig.logoUrl ?? brandConfig.logoLightUrl ?? null)
+      : (brandConfig.logoLightUrl ?? brandConfig.logoUrl ?? brandConfig.logoDarkUrl ?? null);
+  });
+
+  protected readonly resolvedDrawerLogoUrl = computed<string | null>(() => {
+    const brandConfig = this.brand();
+    if (!brandConfig) {
+      return null;
+    }
+    return this.theme() === 'dark'
+      ? (brandConfig.logoDarkUrl ?? brandConfig.logoUrl ?? brandConfig.logoLightUrl ?? null)
+      : (brandConfig.logoLightUrl ?? brandConfig.logoUrl ?? brandConfig.logoDarkUrl ?? null);
+  });
+
   protected readonly isHidden = computed(
     () =>
       this.behavior() === 'smart-hide' &&

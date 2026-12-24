@@ -6,10 +6,10 @@ La solución ubicada en [backend/ChurchPlatform.sln](../../backend/ChurchPlatfor
 
 ```mermaid
 flowchart TD
-    Api["ChurchPlatform.Api (Presentación HTTP, DI)"]
-    Infra["ChurchPlatform.Infrastructure (EF Core, PostgreSQL, Local Storage, BackgroundService, JWT)"]
+    Api["ChurchPlatform.Api (Presentación HTTP, DI, Rate Limiting)"]
+    Infra["ChurchPlatform.Infrastructure (EF Core, PostgreSQL, Storage, Workers, WebAuthn, JWT)"]
     App["ChurchPlatform.Application (Casos de Uso, DTOs, Puertos)"]
-    Domain["ChurchPlatform.Domain (Entidades, Value Objects, Invariantes)"]
+    Domain["ChurchPlatform.Domain (Entidades, Value Objects, Invariantes, Result)"]
 
     Api --> App
     Api --> Infra
@@ -24,15 +24,27 @@ flowchart TD
 
 | Proyecto | Ruta relativa | Responsabilidades |
 | :--- | :--- | :--- |
-| `ChurchPlatform.Domain` | [backend/src/ChurchPlatform.Domain](../../backend/src/ChurchPlatform.Domain) | Entidades (`Identity`, `Communications`, `Broadcasting`: `LiveBroadcast`, `BroadcastPlatformLink`, `BroadcastMetricSnapshot`, `BroadcastEngagementEvent`, `BroadcastPrayerRequest`), Value Objects (`TimeRange`, `AudioAlignmentOptions`, `BroadcastUrl`), enums, constantes de permisos (`Permissions`), `Result<T>`, `Error`, `DomainException`. |
-| `ChurchPlatform.Application` | [backend/src/ChurchPlatform.Application](../../backend/src/ChurchPlatform.Application) | Puertos/Interfaces de repositorios y servicios de infraestructura (`IUnitOfWork`, `ILiveBroadcastRepository`, `IBroadcastAnalyticsRepository`, `IBroadcastPrayerRepository`, `ILivePlatformMetadataProvider`, `IYouTubeMetricsClient`, `IFileStorageService`, `IMediaJobQueue`), DTOs y servicios de casos de uso (`AuthService`, `PasskeyService`, `Media*Service`, `CoordinationTaskService`, `LiveBroadcastService`, `BroadcastAnalyticsService`, `BroadcastPrayerService`). |
-| `ChurchPlatform.Infrastructure` | [backend/src/ChurchPlatform.Infrastructure](../../backend/src/ChurchPlatform.Infrastructure) | `ApplicationDbContext` (EF Core 10 + Npgsql), configuraciones `IEntityTypeConfiguration<T>`, repositorios con `.AsNoTracking()`, `DbInitializer` idempotente, JWT + PBKDF2-SHA512 + WebAuthn/FIDO2, autorización RBAC con caché corto (`PermissionAuthorizationHandler`), `LocalEphemeralFileStorageService`, `MediaJobBackgroundService` (con recuperación al arranque) y `BroadcastMetricsSyncBackgroundService` (YouTube Data API v3 + oEmbed). |
-| `ChurchPlatform.Api` | [backend/src/ChurchPlatform.Api](../../backend/src/ChurchPlatform.Api) | Controladores HTTP ultradelgados (`ApiControllerBase`), `GlobalExceptionHandler` (`application/problem+json` vía `IProblemDetailsService`), `AddRateLimiter` nativo para endpoints públicos, carga de `/etc/church_platform/appsettings.Production.json`, HealthChecks (`/health`) y composición DI en `Program.cs`. |
-| `ChurchPlatform.Domain.UnitTests` | [backend/tests/ChurchPlatform.Domain.UnitTests](../../backend/tests/ChurchPlatform.Domain.UnitTests) | Pruebas unitarias xUnit sobre invariantes de dominio y transiciones de estado. |
+| `ChurchPlatform.Domain` | [backend/src/ChurchPlatform.Domain](../../backend/src/ChurchPlatform.Domain) | Entidades agrupadas por dominio: `Identity` (`User`, `Ministry`, `Role`, `Permission`, `RolePermission`, `UserMinistryRole`, `UserPasskey`), `Communications` (`MediaProject`, `MediaAsset`, `MediaJob`, `CoordinationTask`), `Broadcasting` (`LiveBroadcast`, `BroadcastPlatformLink`, `BroadcastMetricSnapshot`, `BroadcastEngagementEvent`, `BroadcastPrayerRequest`) y `Sermons` (`SermonSeries`, `Sermon`). Value Objects (`TimeRange`, `AudioAlignmentOptions`, `BroadcastUrl`, `SermonMediaUrl`), enums, constantes de permisos (`Permissions`), `Result<T>`, `Error`, `DomainException`, `BaseEntity`, `AuditableEntity`, `IDomainEvent`. |
+| `ChurchPlatform.Application` | [backend/src/ChurchPlatform.Application](../../backend/src/ChurchPlatform.Application) | Puertos/Interfaces de repositorios y servicios (`IUnitOfWork`, `IUserRepository`, `IMinistryRepository`, `IPasskeyRepository`, `IMedia*Repository`, `ILiveBroadcastRepository`, `IBroadcastAnalyticsRepository`, `IBroadcastPrayerRepository`, `ISermonRepository`, `ISermonSeriesRepository`, `IFileStorageService`, `IPublicImageStorageService`, `IMediaJobQueue`, `IWebAuthnProvider`, `IAnalyticsSaltProvider`, `ILivePlatformMetadataProvider`, `IYouTubeMetricsClient`, `ISermonVideoMetadataProvider`), DTOs y servicios de casos de uso (`AuthService`, `PasskeyService`, `MediaProjectService`, `MediaAssetService`, `MediaJobService`, `CoordinationTaskService`, `LiveBroadcastService`, `BroadcastAnalyticsService`, `BroadcastPrayerService`, `SermonService`, `SermonSeriesService`). |
+| `ChurchPlatform.Infrastructure` | [backend/src/ChurchPlatform.Infrastructure](../../backend/src/ChurchPlatform.Infrastructure) | `ApplicationDbContext` (EF Core 10 + Npgsql), configuraciones `IEntityTypeConfiguration<T>`, repositorios con `.AsNoTracking()`, `DbInitializer` idempotente, `DevelopmentCorpusSeeder`, JWT + PBKDF2-SHA512 + WebAuthn/FIDO2 (`WebAuthnServices`), autorización RBAC con caché de 30s (`PermissionAuthorizationHandler`), `LocalEphemeralFileStorageService` + `EphemeralStorageCleanupService`, `PublicWebpImageStorageService`, `InProcessMediaJobQueue` + `MediaJobBackgroundService` + `MediaJobProcessor` (FFmpeg), `BroadcastMetricsSyncBackgroundService` (YouTube Data API v3), `PlatformMetadataProvider` y `SermonVideoMetadataProvider` (oEmbed). |
+| `ChurchPlatform.Api` | [backend/src/ChurchPlatform.Api](../../backend/src/ChurchPlatform.Api) | Controladores HTTP ultradelgados (`ApiControllerBase`), `GlobalExceptionHandler` (`application/problem+json` vía `IProblemDetailsService`), mensajes de model binding en español, `AddRateLimiter` nativo para endpoints públicos, política CORS `FrontendPolicy`, carga de `/etc/church_platform/appsettings.{Environment}.json`, HealthChecks (`/health`) y composición DI en `Program.cs`. |
+| `ChurchPlatform.Domain.UnitTests` | [backend/tests/ChurchPlatform.Domain.UnitTests](../../backend/tests/ChurchPlatform.Domain.UnitTests) | Pruebas unitarias xUnit sobre invariantes de dominio y transiciones de estado (`UserPasskeyTests`, `CommunicationsDomainTests`, `BroadcastingDomainTests`, `SermonsDomainTests`). |
 
-## 3. Patrones Aplicados
+## 3. Patrones Aplicados y Mapeo RFC 7807
 
-1. **Patrón `Result<T>` y `Error` tipado:** Los errores esperados de negocio (validación, recurso no encontrado, conflicto, credenciales inválidas) retornan `Result.Failure(Error)` sin lanzar excepciones para control de flujo. `ApiControllerBase` traduce cada `ErrorType` al código HTTP correspondiente en formato RFC 7807.
-2. **Manejo Global de Excepciones:** `GlobalExceptionHandler` (`IExceptionHandler`) captura `DomainException` (HTTP `422 Unprocessable Entity`) y fallos no controlados (HTTP `500 Internal Server Error`) adjuntando `traceId` y registro estructurado.
-3. **Auditoría Automática:** Toda entidad que hereda de `AuditableEntity` recibe automáticamente `CreatedAtUtc`, `CreatedBy`, `UpdatedAtUtc` y `UpdatedBy` dentro de `ApplicationDbContext.SaveChangesAsync`.
-4. **Escalabilidad a Nuevos Ministerios:** Para añadir un nuevo ministerio (por ejemplo `Members`), se crea una carpeta `Members/` dentro de cada una de las 4 capas siguiendo exactamente la misma convención que `Communications/`.
+1. **Patrón `Result<T>` y `Error` tipado:** Los errores esperados de negocio retornan `Result.Failure(Error)` sin lanzar excepciones para control de flujo. [ApiControllerBase.cs](../../backend/src/ChurchPlatform.Api/Common/ApiControllerBase.cs) y [GlobalExceptionHandler.cs](../../backend/src/ChurchPlatform.Api/Middleware/GlobalExceptionHandler.cs) traducen cada origen al estándar **RFC 7807 (`application/problem+json`)**:
+
+| Origen / `ErrorType` | Código HTTP | Campo `title` |
+| :--- | :--- | :--- |
+| `ErrorType.Validation` / ModelState inválido | `400 Bad Request` | `error.Code` o `Validation.Failed` |
+| `ErrorType.Unauthorized` | `401 Unauthorized` | `error.Code` |
+| `ErrorType.Forbidden` | `403 Forbidden` | `error.Code` |
+| `ErrorType.NotFound` | `404 Not Found` | `error.Code` |
+| `ErrorType.Conflict` | `409 Conflict` | `error.Code` |
+| `DomainException` (regla de dominio violada) | `422 Unprocessable Entity` | `domainEx.Code` |
+| Política `RateLimitingPolicies` excedida | `429 Too Many Requests` | `RateLimit.Exceeded` |
+| `ErrorType.Failure` / excepción no controlada | `500 Internal Server Error` | `error.Code` o `Internal.ServerError` |
+
+2. **Auditoría Automática:** Toda entidad que hereda de `AuditableEntity` recibe automáticamente `CreatedAtUtc`, `CreatedBy`, `UpdatedAtUtc` y `UpdatedBy` dentro de `ApplicationDbContext.SaveChangesAsync` usando `IDateTimeProvider` e `ICurrentUserService`.
+3. **Disciplina de Compilación y Paquetes:** [Directory.Build.props](../../backend/Directory.Build.props) habilita `<Nullable>enable</Nullable>`, `<ImplicitUsings>enable</ImplicitUsings>`, `<AnalysisLevel>latest</AnalysisLevel>` y `<EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>` en toda la solución. `ChurchPlatform.Infrastructure` limita sus dependencias externas a `Fido2`, `Microsoft.AspNetCore.Authentication.JwtBearer`, `Microsoft.EntityFrameworkCore` y `Npgsql.EntityFrameworkCore.PostgreSQL`.
+4. **Escalabilidad a Nuevos Ministerios:** Para añadir un nuevo ministerio (por ejemplo `Members`), se crea una carpeta `Members/` dentro de cada una de las 4 capas siguiendo la misma convención que `Communications/`, `Broadcasting/` y `Sermons/`, junto con su schema dedicado en PostgreSQL y sus constantes de permisos en `Permissions.cs`.
