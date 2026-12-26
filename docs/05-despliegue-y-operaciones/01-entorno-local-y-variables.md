@@ -5,7 +5,7 @@
 El proyecto opera de forma nativa tanto en desarrollo local como en producción:
 
 - **PostgreSQL 17:** servicio nativo local (puerto configurable en `ConnectionStrings:DefaultConnection`, por ejemplo `5432` o `5433`) con schemas `identity`, `communications`, `broadcasting`, `sermons` y `schedules`.
-- **Almacenamiento público de imágenes WebP:** las portadas cargadas desde el panel administrativo se convierten con FFmpeg (`<= 10 MiB`, lectura por streaming acotada y directorio temporal `PublicMedia:RootPath/.tmp` en el mismo filesystem para movimiento atómico) y se almacenan de forma persistente en `PublicMedia:RootPath` (en local apunta a `frontend/public/images/uploads`; en producción a `/var/lib/church_platform/uploads`).
+- **Almacenamiento público de imágenes WebP:** las portadas cargadas desde el panel administrativo se convierten con `cwebp` (paquete `webp`, `<= 10 MiB`, lectura por streaming acotada y directorio temporal `PublicMedia:RootPath/.tmp` en el mismo filesystem para movimiento atómico) y se almacenan de forma persistente en `PublicMedia:RootPath` (en local apunta a `frontend/public/images/uploads`; en producción a `/var/lib/church_platform/uploads`).
 - **Frontend (Angular 21):** no almacena secretos; usa [environment.ts](../../frontend/src/environments/environment.ts) en desarrollo (`http://localhost:5000/api`) y [environment.prod.ts](../../frontend/src/environments/environment.prod.ts) en producción (`/api`).
 
 ## 2. Arquitectura de Configuración y Secretos (.NET 10 Nativo)
@@ -43,7 +43,7 @@ Toda la configuración del backend sigue el estándar nativo JSON de ASP.NET Cor
 | `PublicMedia:MaxUploadBytes` | `long` | `10485760` | No | Tamaño máximo de carga de imagen en bytes (10 MiB por defecto). |
 | `PublicMedia:MaxWidthPx` | `int` | `1600` | No | Ancho máximo en píxeles al redimensionar y convertir a WebP (acotado internamente entre `320` y `3840`). |
 | `PublicMedia:WebpQuality` | `int` | `82` | No | Calidad de compresión WebP (acotada entre 50 y 95 en servicio). |
-| `PublicMedia:FfmpegPath` | `string` | `ffmpeg` | Sí | Ruta o binario de FFmpeg para conversión de portadas públicas a WebP. |
+| `PublicMedia:CwebpPath` | `string` | `cwebp` | Sí | Ruta o binario `cwebp` (paquete `webp`) para conversión de portadas públicas a WebP. |
 | `Database:AutoMigrateOnStartup` | `bool` | `false` | No | Ejecuta `MigrateAsync()` al iniciar y habilita el bloque de seeding en entornos no `Development`. En `Development`, si es `false`, no corre `MigrateAsync()` pero sí corren los seeders. |
 | `Database:SeedInitialCorpus` | `bool` | `true` | No | Ejecuta `DevelopmentCorpusSeeder.SeedAsync()` de forma idempotente para poblar sermones y transmisiones iniciales; en producción requiere `Database:AutoMigrateOnStartup = true` para ejecutarse. Puede establecerse en `false` cuando todo el contenido se gestione desde el panel admin. |
 | `BootstrapAdmins` | `object[]` | `[]` | No | Lista de cuentas superadministradoras iniciales (`Email`, `Password`, `FullName`, `Username`). Reemplaza al formato legado `BootstrapAdmin`. |

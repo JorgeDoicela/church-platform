@@ -7,7 +7,7 @@ La plataforma cubre:
 - **Identidad y Seguridad (`Identity`):** autenticación JWT (HMAC-SHA256), Passkeys / WebAuthn (FIDO2) sin contraseña, recuperación de contraseña por correo y RBAC por permisos atómicos acotados por `ministryId`.
 - **Ministerio de Comunicación (`Communications`):** proyectos de coordinación y tablero Kanban de tareas del equipo.
 - **Transmisiones en Vivo (`Broadcasting` y `/envivo`):** gestión de cultos multiplataforma (YouTube, Facebook, TikTok, Instagram, Vimeo), visor público con cuenta regresiva y recordatorios `.ics`, analíticas híbridas (YouTube Data API v3 + telemetría anónima + cierres manuales) y bandeja pastoral de peticiones de oración.
-- **Catálogo de Sermones (`Sermons`, `/sermones` y `/sermons`):** biblioteca pública filtrable por serie bíblica, predicador, libro bíblico y texto, reproductor embebido con notas estructuradas, consola administrativa y carga de portadas con conversión automática a WebP vía FFmpeg.
+- **Catálogo de Sermones (`Sermons`, `/sermones` y `/sermons`):** biblioteca pública filtrable por serie bíblica, predicador, libro bíblico y texto, reproductor embebido con notas estructuradas, consola administrativa y carga de portadas con conversión automática a WebP vía `cwebp` (`webp`).
 - **Portada Institucional y Visítanos (`/` y `/visitanos`):** portada pública conectada a sermones destacados y transmisiones activas, y guía de primera visita con horarios dinámicos, exportación `.ics` y mapa dual (Google Maps y mapa 3D con `maplibre-gl` + `pmtiles`).
 
 ## Requisitos Previos
@@ -15,7 +15,7 @@ La plataforma cubre:
 - **.NET SDK:** >= 10.0
 - **Node.js:** >= 22.0 y **npm** >= 10.0
 - **PostgreSQL:** >= 17 instalado nativamente en el equipo local
-- **FFmpeg:** disponible en el `PATH` del sistema (o ruta configurada en `PublicMedia:FfmpegPath`) para la conversión automática de portadas e imágenes públicas a WebP
+- **`cwebp` (paquete `webp`):** disponible en el `PATH` del sistema (o ruta configurada en `PublicMedia:CwebpPath`) para la conversión automática de portadas e imágenes públicas a WebP
 
 ## Inicio Rápido
 

@@ -48,7 +48,7 @@ Implementados en [SermonsController.cs](../../backend/src/ChurchPlatform.Api/Con
 | `POST` | `.../sermons/{sermonId}/archive` | `sermons:catalog:manage` | Archiva un sermón y remueve `IsFeatured`. | `200`, `404`, `401`, `403` |
 | `POST` | `.../sermons/{sermonId}/feature?featured=true` | `sermons:catalog:manage` | Activa o desactiva el destacado en portada (`featured=true\|false`). | `200`, `404`, `422`, `401`, `403` |
 | `POST` | `.../sermons/resolve-video-url` | `sermons:catalog:manage` | Valida una URL de video y devuelve plataforma, URL de embed, título/autor (`oEmbed`) y miniatura sugerida. | `200`, `422`, `401`, `403` |
-| `POST` | `.../sermons/upload-image` | `sermons:catalog:manage` | Recibe `multipart/form-data` (`file`, `category = sermons\|series`, `slugHint?`, máx. `10 MiB`), valida magic bytes (PNG/JPG/WebP/GIF), redimensiona a máx. `PublicMedia:MaxWidthPx` (`1600px`) y convierte a WebP vía FFmpeg (`libwebp`, timeout 30s) bajo `PublicMedia:RootPath/{category}/{yyyy}/{MM}/`. | `201`, `400`, `401`, `403` |
+| `POST` | `.../sermons/upload-image` | `sermons:catalog:manage` | Recibe `multipart/form-data` (`file`, `category = sermons\|series`, `slugHint?`, máx. `10 MiB`), valida magic bytes (PNG/JPG/WebP), redimensiona solo si supera `PublicMedia:MaxWidthPx` (`1600px`) y convierte a WebP vía `cwebp` (`libwebp`, timeout 30s) bajo `PublicMedia:RootPath/{category}/{yyyy}/{MM}/`. | `201`, `400`, `401`, `403` |
 | `DELETE` | `.../sermons/{sermonId}` | `sermons:catalog:delete` | Elimina definitivamente un sermón. | `204`, `404`, `401`, `403` |
 
 ### 3.2 Series Bíblicas (`/api/ministries/{ministryId}/sermon-series`)
@@ -67,6 +67,6 @@ Implementados en [SermonSeriesController.cs](../../backend/src/ChurchPlatform.Ap
 Implementado en [PublicWebpImageStorageService.cs](../../backend/src/ChurchPlatform.Infrastructure/Storage/PublicWebpImageStorageService.cs):
 
 1. Valida categoría permitida (`sermons`, `series`, `events`, `ministries`) y tamaño máximo (`PublicMedia:MaxUploadBytes`, 10 MiB por defecto).
-2. Verifica firma binaria (magic bytes) de PNG, JPEG, WebP o GIF; rechaza cualquier otro archivo independientemente de su extensión.
-3. Normaliza `slugHint` (o nombre de archivo) eliminando acentos y caracteres no ASCII, añade un sufijo hexadecimal de 8 caracteres y ejecuta FFmpeg (`-vf scale='min(1600,iw)':-2 -c:v libwebp -quality 82 -compression_level 6`).
+2. Verifica firma binaria (magic bytes) de PNG, JPEG o WebP; rechaza cualquier otro archivo independientemente de su extensión.
+3. Lee el ancho original desde el encabezado binario en C# puro (sin decodificar la imagen en RAM), normaliza `slugHint` eliminando acentos y caracteres no ASCII, añade un sufijo hexadecimal de 8 caracteres y ejecuta `cwebp -q 82 -m 6 -mt -quiet` (añadiendo `-resize 1600 0` únicamente si el ancho supera `MaxWidthPx`, evitando *upscaling*).
 4. Procesa en el directorio temporal `{PublicMedia:RootPath}/.tmp` (mismo filesystem para `File.Move` atómico), mueve el resultado a `{PublicMedia:RootPath}/{category}/{yyyy}/{MM}/{slug}-{shortId}.webp` y retorna `{ relativeUrl, fileName, sizeBytes, contentType: "image/webp" }`.

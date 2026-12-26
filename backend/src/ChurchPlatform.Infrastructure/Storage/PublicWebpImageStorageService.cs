@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
@@ -18,7 +19,7 @@ public sealed class PublicMediaOptions
     public long MaxUploadBytes { get; init; } = 10 * 1024 * 1024;
     public int MaxWidthPx { get; init; } = 1600;
     public int WebpQuality { get; init; } = 82;
-    public string FfmpegPath { get; init; } = "ffmpeg";
+    public string CwebpPath { get; init; } = "cwebp";
 }
 
 public sealed partial class PublicWebpImageStorageService(
@@ -111,7 +112,7 @@ public sealed partial class PublicWebpImageStorageService(
             {
                 return Error.Validation(
                     "PublicImage.UnsupportedFormat",
-                    "Solo se admiten imágenes válidas en formato PNG, JPG, WebP o GIF.");
+                    "Solo se admiten imágenes válidas en formato PNG, JPG o WebP.");
             }
 
             var tempInputPath = Path.ChangeExtension(tempRawPath, detectedExt);
@@ -135,10 +136,11 @@ public sealed partial class PublicWebpImageStorageService(
 
             var finalPath = Path.Combine(targetDir, finalFileName);
 
-            var ffmpegError = await ConvertToWebpWithFfmpegAsync(tempInputPath, tempOutputPath, cancellationToken);
-            if (ffmpegError is not null)
+            var sourceWidth = TryReadImageWidth(tempInputPath, detectedExt);
+            var convertError = await ConvertToWebpWithCwebpAsync(tempInputPath, tempOutputPath, sourceWidth, cancellationToken);
+            if (convertError is not null)
             {
-                return ffmpegError;
+                return convertError;
             }
 
             if (!File.Exists(tempOutputPath))
@@ -167,9 +169,10 @@ public sealed partial class PublicWebpImageStorageService(
         }
     }
 
-    private async Task<Error?> ConvertToWebpWithFfmpegAsync(
+    private async Task<Error?> ConvertToWebpWithCwebpAsync(
         string inputPath,
         string outputPath,
+        int? sourceWidth,
         CancellationToken cancellationToken)
     {
         var maxWidth = Math.Clamp(_options.MaxWidthPx, 320, 3840);
@@ -179,7 +182,7 @@ public sealed partial class PublicWebpImageStorageService(
         {
             StartInfo = new ProcessStartInfo
             {
-                FileName = _options.FfmpegPath,
+                FileName = _options.CwebpPath,
                 RedirectStandardOutput = false,
                 RedirectStandardError = true,
                 UseShellExecute = false,
@@ -187,32 +190,35 @@ public sealed partial class PublicWebpImageStorageService(
             }
         };
 
-        process.StartInfo.ArgumentList.Add("-y");
-        process.StartInfo.ArgumentList.Add("-i");
-        process.StartInfo.ArgumentList.Add(inputPath);
-        process.StartInfo.ArgumentList.Add("-frames:v");
-        process.StartInfo.ArgumentList.Add("1");
-        process.StartInfo.ArgumentList.Add("-vf");
-        process.StartInfo.ArgumentList.Add($"scale='min({maxWidth},iw)':-2");
-        process.StartInfo.ArgumentList.Add("-c:v");
-        process.StartInfo.ArgumentList.Add("libwebp");
-        process.StartInfo.ArgumentList.Add("-quality");
+        process.StartInfo.ArgumentList.Add("-q");
         process.StartInfo.ArgumentList.Add(quality.ToString(CultureInfo.InvariantCulture));
-        process.StartInfo.ArgumentList.Add("-compression_level");
+        process.StartInfo.ArgumentList.Add("-m");
         process.StartInfo.ArgumentList.Add("6");
+        process.StartInfo.ArgumentList.Add("-mt");
+        process.StartInfo.ArgumentList.Add("-quiet");
+
+        if (sourceWidth.HasValue && sourceWidth.Value > maxWidth)
+        {
+            process.StartInfo.ArgumentList.Add("-resize");
+            process.StartInfo.ArgumentList.Add(maxWidth.ToString(CultureInfo.InvariantCulture));
+            process.StartInfo.ArgumentList.Add("0");
+        }
+
+        process.StartInfo.ArgumentList.Add(inputPath);
+        process.StartInfo.ArgumentList.Add("-o");
         process.StartInfo.ArgumentList.Add(outputPath);
 
         try
         {
             if (!process.Start())
             {
-                return Error.Failure("PublicImage.FfmpegStartFailed", "No se pudo iniciar FFmpeg para convertir la imagen.");
+                return Error.Failure("PublicImage.EncoderStartFailed", "No se pudo iniciar cwebp para convertir la imagen.");
             }
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Failed to start FFmpeg at '{FfmpegPath}'.", _options.FfmpegPath);
-            return Error.Failure("PublicImage.FfmpegUnavailable", "FFmpeg no está disponible en el servidor para convertir imágenes a WebP.");
+            logger.LogError(ex, "Failed to start cwebp at '{CwebpPath}'.", _options.CwebpPath);
+            return Error.Failure("PublicImage.EncoderUnavailable", "cwebp no está disponible en el servidor para convertir imágenes a WebP.");
         }
 
         using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -241,7 +247,7 @@ public sealed partial class PublicWebpImageStorageService(
 
         if (process.ExitCode != 0)
         {
-            logger.LogWarning("FFmpeg WebP conversion exited with code {ExitCode}: {Stderr}", process.ExitCode, stderr);
+            logger.LogWarning("cwebp conversion exited with code {ExitCode}: {Stderr}", process.ExitCode, stderr);
             return Error.Validation("PublicImage.InvalidImageData", "El archivo no pudo procesarse como una imagen válida.");
         }
 
@@ -274,10 +280,128 @@ public sealed partial class PublicWebpImageStorageService(
             return ".webp";
         }
 
-        // GIF: GIF87a / GIF89a
-        if (bytes[0] == 0x47 && bytes[1] == 0x49 && bytes[2] == 0x46 && bytes[3] == 0x38)
+        return null;
+    }
+
+    private static int? TryReadImageWidth(string path, string extension)
+    {
+        try
         {
-            return ".gif";
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            return extension switch
+            {
+                ".png" => TryReadPngWidth(stream),
+                ".webp" => TryReadWebpWidth(stream),
+                ".jpg" => TryReadJpegWidth(stream),
+                _ => null
+            };
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static int? TryReadPngWidth(Stream stream)
+    {
+        Span<byte> header = stackalloc byte[24];
+        if (stream.Read(header) < 24)
+        {
+            return null;
+        }
+
+        var width = BinaryPrimitives.ReadUInt32BigEndian(header[16..20]);
+        return width is > 0 and <= 65535 ? (int)width : null;
+    }
+
+    private static int? TryReadWebpWidth(Stream stream)
+    {
+        Span<byte> header = stackalloc byte[30];
+        var read = stream.Read(header);
+        if (read < 30)
+        {
+            return null;
+        }
+
+        var chunk = header[12..16];
+        if (chunk.SequenceEqual("VP8 "u8))
+        {
+            var width = BinaryPrimitives.ReadUInt16LittleEndian(header[26..28]) & 0x3FFF;
+            return width > 0 ? width : null;
+        }
+
+        if (chunk.SequenceEqual("VP8L"u8) && header[20] == 0x2F)
+        {
+            var bits = BinaryPrimitives.ReadUInt32LittleEndian(header[21..25]);
+            var width = (int)((bits & 0x3FFF) + 1);
+            return width > 0 ? width : null;
+        }
+
+        if (chunk.SequenceEqual("VP8X"u8))
+        {
+            var width = (header[24] | (header[25] << 8) | (header[26] << 16)) + 1;
+            return width > 0 ? width : null;
+        }
+
+        return null;
+    }
+
+    private static int? TryReadJpegWidth(Stream stream)
+    {
+        if (stream.ReadByte() != 0xFF || stream.ReadByte() != 0xD8)
+        {
+            return null;
+        }
+
+        Span<byte> buf = stackalloc byte[8];
+        while (stream.Position < stream.Length)
+        {
+            int b = stream.ReadByte();
+            if (b != 0xFF)
+            {
+                continue;
+            }
+
+            int marker;
+            do
+            {
+                marker = stream.ReadByte();
+            } while (marker == 0xFF);
+
+            if (marker == -1 || marker == 0xD9 || marker == 0xDA)
+            {
+                break;
+            }
+
+            if (marker is 0x01 or (>= 0xD0 and <= 0xD7))
+            {
+                continue;
+            }
+
+            if (stream.Read(buf[..2]) < 2)
+            {
+                break;
+            }
+
+            var segmentLength = BinaryPrimitives.ReadUInt16BigEndian(buf[..2]);
+            if (segmentLength < 2)
+            {
+                break;
+            }
+
+            var isSof = marker is (>= 0xC0 and <= 0xC3) or (>= 0xC5 and <= 0xC7) or (>= 0xC9 and <= 0xCB) or (>= 0xCD and <= 0xCF);
+            if (isSof)
+            {
+                if (stream.Read(buf[..5]) < 5)
+                {
+                    break;
+                }
+
+                var width = BinaryPrimitives.ReadUInt16BigEndian(buf[3..5]);
+                return width > 0 ? width : null;
+            }
+
+            stream.Seek(segmentLength - 2, SeekOrigin.Current);
         }
 
         return null;

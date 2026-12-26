@@ -41,11 +41,11 @@ Instala únicamente las dependencias nativas (sin Docker):
 
 - **ASP.NET Core Runtime 10.0 (`aspnetcore-runtime-10.0`)** desde el repositorio oficial de Microsoft para Debian/Ubuntu.
 - **PostgreSQL 17** (`postgresql-17`) — puede compartirse con otros proyectos usando un usuario y base de datos dedicados.
-- **Nginx**, **FFmpeg** (para conversión de portadas públicas a WebP <= 10 MiB) y **rsync**:
+- **Nginx**, **`webp` (`cwebp`)** (para conversión de portadas públicas a WebP <= 10 MiB, sin necesidad de `ffmpeg`) y **rsync**:
 
 ```bash
 sudo apt-get update
-sudo apt-get install -y nginx ffmpeg rsync postgresql-17 aspnetcore-runtime-10.0
+sudo apt-get install -y nginx webp rsync postgresql-17 aspnetcore-runtime-10.0
 ```
 
 ### 2.2 Usuario de sistema, directorios y permisos
