@@ -3,7 +3,6 @@ using ChurchPlatform.Application.Common.Interfaces;
 using ChurchPlatform.Infrastructure.Auth;
 using ChurchPlatform.Infrastructure.Broadcasting;
 using ChurchPlatform.Infrastructure.Email;
-using ChurchPlatform.Infrastructure.Media;
 using ChurchPlatform.Infrastructure.Persistence;
 using ChurchPlatform.Infrastructure.Persistence.Repositories;
 using ChurchPlatform.Infrastructure.Sermons;
@@ -48,8 +47,6 @@ public static class DependencyInjection
         services.AddScoped<IPasswordResetTokenRepository, PasswordResetTokenRepository>();
         services.AddScoped<IMinistryRepository, MinistryRepository>();
         services.AddScoped<IMediaProjectRepository, MediaProjectRepository>();
-        services.AddScoped<IMediaAssetRepository, MediaAssetRepository>();
-        services.AddScoped<IMediaJobRepository, MediaJobRepository>();
         services.AddScoped<ICoordinationTaskRepository, CoordinationTaskRepository>();
         services.AddScoped<ILiveBroadcastRepository, LiveBroadcastRepository>();
         services.AddScoped<IBroadcastAnalyticsRepository, BroadcastAnalyticsRepository>();
@@ -73,9 +70,7 @@ public static class DependencyInjection
         services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
         services.Configure<EmailOptions>(configuration.GetSection(EmailOptions.SectionName));
         services.Configure<WebAuthnOptions>(configuration.GetSection(WebAuthnOptions.SectionName));
-        services.Configure<StorageOptions>(configuration.GetSection(StorageOptions.SectionName));
         services.Configure<PublicMediaOptions>(configuration.GetSection(PublicMediaOptions.SectionName));
-        services.Configure<MediaProcessingOptions>(configuration.GetSection(MediaProcessingOptions.SectionName));
         services.Configure<YouTubeApiOptions>(configuration.GetSection(YouTubeApiOptions.SectionName));
         services.Configure<BroadcastingAnalyticsOptions>(configuration.GetSection(BroadcastingAnalyticsOptions.SectionName));
 
@@ -93,20 +88,9 @@ public static class DependencyInjection
         services.AddSingleton<IWebAuthnChallengeStore, InMemoryWebAuthnChallengeStore>();
         services.AddScoped<IWebAuthnProvider, Fido2WebAuthnProvider>();
 
-        services.AddSingleton<IFileStorageService, LocalEphemeralFileStorageService>();
         services.AddSingleton<IPublicImageStorageService, PublicWebpImageStorageService>();
-        services.AddSingleton<InProcessMediaJobQueue>();
-        services.AddSingleton<IMediaJobQueue>(sp => sp.GetRequiredService<InProcessMediaJobQueue>());
-        services.AddScoped<MediaJobProcessor>();
 
-        services.AddHostedService<MediaJobBackgroundService>();
-        services.AddHostedService<EphemeralStorageCleanupService>();
         services.AddHostedService<BroadcastMetricsSyncBackgroundService>();
-
-        services.AddHttpClient("ExternalMediaDownload", client =>
-        {
-            client.Timeout = TimeSpan.FromMinutes(15);
-        });
 
         services.AddHttpClient("BroadcastOEmbed", client =>
         {

@@ -1,7 +1,3 @@
-export type MediaAssetType = 'Video' | 'Audio' | 'Image' | 'Document';
-export type MediaAssetStatus = 'PendingUpload' | 'Ready' | 'Archived' | 'Failed';
-export type MediaJobType = 'VideoCut' | 'AudioAlign' | 'AudioNormalize' | 'ExternalDownload' | 'ProxyGeneration';
-export type MediaJobStatus = 'Queued' | 'Processing' | 'Completed' | 'Failed' | 'Cancelled';
 export type CoordinationTaskStatus = 'Backlog' | 'InProgress' | 'InReview' | 'Done';
 export type TaskPriority = 'Low' | 'Medium' | 'High' | 'Urgent';
 
@@ -19,78 +15,6 @@ export interface CreateMediaProjectRequest {
   name: string;
   description: string;
   eventDateUtc: string | null;
-}
-
-export interface MediaAsset {
-  id: string;
-  ministryId: string;
-  mediaProjectId: string | null;
-  fileName: string;
-  contentType: string;
-  sizeBytes: number;
-  durationSeconds: number | null;
-  assetType: MediaAssetType;
-  status: MediaAssetStatus;
-  tags: string[];
-  createdAtUtc: string;
-}
-
-export interface EnqueueVideoCutRequest {
-  mediaProjectId: string | null;
-  sourceAssetId: string;
-  startSeconds: number;
-  endSeconds: number;
-  losslessCopy: boolean;
-  outputFileName: string;
-}
-
-export interface EnqueueAudioAlignRequest {
-  mediaProjectId: string | null;
-  videoAssetId: string;
-  audioAssetId: string;
-  offsetMilliseconds: number;
-  normalizeLoudness: boolean;
-  targetLufs: number;
-  outputFileName: string;
-}
-
-export interface EnqueueExternalDownloadRequest {
-  mediaProjectId: string | null;
-  sourceUrl: string;
-  outputFileName: string;
-}
-
-export interface EnqueueBatchAudioNormalizeRequest {
-  mediaProjectId: string | null;
-  sourceAssetIds: readonly string[];
-  targetLufs: number;
-  truePeakDb: number;
-  loudnessRange: number;
-  audioBitrateKbps: number;
-  outputSuffix: string;
-}
-
-export interface BatchMediaJobsResponse {
-  batchId: string;
-  totalQueued: number;
-  jobs: MediaJob[];
-}
-
-export interface MediaJob {
-  id: string;
-  ministryId: string;
-  mediaProjectId: string | null;
-  jobType: MediaJobType;
-  status: MediaJobStatus;
-  progressPercentage: number;
-  sourceAssetId: string | null;
-  secondaryAssetId: string | null;
-  outputAssetId: string | null;
-  parametersJson: string;
-  errorMessage: string | null;
-  createdAtUtc: string;
-  startedAtUtc: string | null;
-  completedAtUtc: string | null;
 }
 
 export interface CoordinationTask {

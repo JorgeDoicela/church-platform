@@ -71,7 +71,7 @@ sequenceDiagram
     end
 ```
 
-## 3. Catálogo de Permisos Implementados (28 Permisos)
+## 3. Catálogo de Permisos Implementados (21 Permisos)
 
 Definidos en [Permissions.cs](../../backend/src/ChurchPlatform.Domain/Identity/Permissions.cs) y sembrados de forma idempotente por [DbInitializer.cs](../../backend/src/ChurchPlatform.Infrastructure/Persistence/DbInitializer.cs):
 
@@ -81,15 +81,8 @@ Definidos en [Permissions.cs](../../backend/src/ChurchPlatform.Domain/Identity/P
 | `identity:users:manage` | Identity | Crear, editar y desactivar usuarios |
 | `identity:roles:manage` | Identity | Administrar roles y asignación de permisos |
 | `identity:ministries:manage` | Identity | Crear y configurar ministerios |
-| `communications:projects:read` | Communications | Listar proyectos/carpetas de media |
+| `communications:projects:read` | Communications | Listar proyectos/carpetas del ministerio |
 | `communications:projects:manage` | Communications | Crear, editar y archivar proyectos |
-| `communications:assets:read` | Communications | Consultar biblioteca de archivos multimedia |
-| `communications:assets:upload` | Communications | Subir activos multimedia al almacenamiento temporal |
-| `communications:assets:download` | Communications | Descargar activos y resultados procesados |
-| `communications:assets:delete` | Communications | Eliminar activos multimedia |
-| `communications:media:cut` | Communications | Encolar trabajos de corte de video/audio |
-| `communications:media:align_audio` | Communications | Encolar trabajos de alineación y normalización de audio |
-| `communications:media:download_external` | Communications | Encolar descargas de recursos externos hacia la biblioteca |
 | `communications:tasks:read` | Communications | Ver tablero de coordinación de tareas |
 | `communications:tasks:manage` | Communications | Crear y actualizar estado de tareas |
 | `broadcasting:lives:read` | Broadcasting | Consultar transmisiones en vivo y archivo |
@@ -111,7 +104,7 @@ Definidos en [Permissions.cs](../../backend/src/ChurchPlatform.Domain/Identity/P
 Sembrados de forma idempotente por [DbInitializer.cs](../../backend/src/ChurchPlatform.Infrastructure/Persistence/DbInitializer.cs) junto con el ministerio `communications`:
 
 - **Communications Leader:** Todos los permisos de los módulos `Communications`, `Broadcasting`, `Sermons` y `Schedules`.
-- **Communications Volunteer:** `communications:projects:read`, `communications:assets:read`, `communications:assets:upload`, `communications:assets:download`, `communications:tasks:read`, `communications:tasks:manage`, `broadcasting:lives:read`, `broadcasting:analytics:read`, `sermons:catalog:read`, `schedules:catalog:read`.
+- **Communications Volunteer:** `communications:projects:read`, `communications:tasks:read`, `communications:tasks:manage`, `broadcasting:lives:read`, `broadcasting:analytics:read`, `sermons:catalog:read`, `schedules:catalog:read`.
 - **Bootstrap Super Administrator:** Si `BootstrapAdmin:Email` y `BootstrapAdmin:Password` están definidos y la cuenta no existe, se crea un usuario con `IsSuperAdmin = true` asignado al rol `Communications Leader` en el ministerio `communications`.
 
 ## 5. Rate Limiting y CORS
@@ -120,8 +113,9 @@ Configurados en [Program.cs](../../backend/src/ChurchPlatform.Api/Program.cs) y 
 
 | Política | Algoritmo | Límite | Partición | Respuesta al exceder |
 | :--- | :--- | :--- | :--- | :--- |
-| `public-telemetry` | `SlidingWindow` (4 segmentos) | 60 req / 1 min | IP cliente (`X-Forwarded-For` o `RemoteIpAddress`) | `429 Too Many Requests` (`application/problem+json`, `RateLimit.Exceeded`) |
-| `public-prayers` | `FixedWindow` | 5 req / 10 min | IP cliente (`X-Forwarded-For` o `RemoteIpAddress`) | `429 Too Many Requests` (`application/problem+json`, `RateLimit.Exceeded`) |
-| `auth-password-reset` | `FixedWindow` | 5 req / 10 min | IP cliente (`X-Forwarded-For` o `RemoteIpAddress`) | `429 Too Many Requests` (`application/problem+json`, `RateLimit.Exceeded`) |
+| `public-telemetry` | `SlidingWindow` (4 segmentos) | 60 req / 1 min | IP cliente (`RemoteIpAddress` tras `UseForwardedHeaders`) | `429 Too Many Requests` (`application/problem+json`, `RateLimit.Exceeded`) |
+| `public-prayers` | `FixedWindow` | 5 req / 10 min | IP cliente (`RemoteIpAddress` tras `UseForwardedHeaders`) | `429 Too Many Requests` (`application/problem+json`, `RateLimit.Exceeded`) |
+| `auth-login` | `SlidingWindow` (2 segmentos) | 10 req / 1 min | IP cliente (`RemoteIpAddress` tras `UseForwardedHeaders`) | `429 Too Many Requests` (`application/problem+json`, `RateLimit.Exceeded`) |
+| `auth-password-reset` | `FixedWindow` | 5 req / 10 min | IP cliente (`RemoteIpAddress` tras `UseForwardedHeaders`) | `429 Too Many Requests` (`application/problem+json`, `RateLimit.Exceeded`) |
 
 - **CORS (`FrontendPolicy`):** permite únicamente los orígenes configurados en `Cors:AllowedOrigins` (por defecto `["http://localhost:4200"]`), con credenciales habilitadas y cualquier método/cabecera.

@@ -53,3 +53,6 @@ jobs:
 
       - name: Build production bundle
         run: npm run build
+
+      - name: Run frontend unit tests
+        run: npx ng test --watch=false

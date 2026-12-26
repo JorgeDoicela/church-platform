@@ -3,6 +3,7 @@ using ChurchPlatform.Application.Broadcasting.DTOs;
 using ChurchPlatform.Application.Broadcasting.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.AspNetCore.RateLimiting;
 
 namespace ChurchPlatform.Api.Controllers.Broadcasting;
@@ -15,6 +16,7 @@ public sealed class PublicBroadcastsController(
     IBroadcastPrayerService prayerService) : ApiControllerBase
 {
     [HttpGet("active")]
+    [OutputCache(PolicyName = OutputCachePolicies.PublicBroadcasts)]
     [ProducesResponseType(typeof(PublicActiveBroadcastResponse), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetActive(CancellationToken cancellationToken = default)
     {
@@ -23,6 +25,7 @@ public sealed class PublicBroadcastsController(
     }
 
     [HttpGet("archive")]
+    [OutputCache(PolicyName = OutputCachePolicies.PublicBroadcasts)]
     [ProducesResponseType(typeof(PublicArchiveResponse), StatusCodes.Status200OK)]
     public async Task<IActionResult> ListArchive(
         [FromQuery] string? series = null,
@@ -37,6 +40,7 @@ public sealed class PublicBroadcastsController(
     }
 
     [HttpGet("{slug}")]
+    [OutputCache(PolicyName = OutputCachePolicies.PublicBroadcasts)]
     [ProducesResponseType(typeof(PublicBroadcastDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetBySlug(
@@ -76,18 +80,6 @@ public sealed class PublicBroadcastsController(
         return ToActionResult(result);
     }
 
-    private string ResolveClientIp()
-    {
-        var forwardedFor = Request.Headers["X-Forwarded-For"].FirstOrDefault();
-        if (!string.IsNullOrWhiteSpace(forwardedFor))
-        {
-            var first = forwardedFor.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault();
-            if (!string.IsNullOrWhiteSpace(first))
-            {
-                return first;
-            }
-        }
-
-        return HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
-    }
+    private string ResolveClientIp() =>
+        HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
 }

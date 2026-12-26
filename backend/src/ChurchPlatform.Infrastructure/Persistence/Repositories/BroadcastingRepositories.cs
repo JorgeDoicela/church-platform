@@ -13,6 +13,15 @@ public sealed class LiveBroadcastRepository(ApplicationDbContext dbContext) : IL
             .FirstOrDefaultAsync(b => b.Id == id, cancellationToken);
     }
 
+    public Task<BroadcastEngagementTarget?> GetEngagementTargetAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        return dbContext.LiveBroadcasts
+            .AsNoTracking()
+            .Where(b => b.Id == id)
+            .Select(b => new BroadcastEngagementTarget(b.Status, b.PrayerRequestsEnabled))
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
     public Task<LiveBroadcast?> GetBySlugAsync(string slug, CancellationToken cancellationToken = default)
     {
         return dbContext.LiveBroadcasts
@@ -42,6 +51,7 @@ public sealed class LiveBroadcastRepository(ApplicationDbContext dbContext) : IL
     {
         var query = dbContext.LiveBroadcasts
             .AsNoTracking()
+            .AsSplitQuery()
             .Include(b => b.PlatformLinks)
             .Where(b => b.MinistryId == ministryId);
 
@@ -53,6 +63,24 @@ public sealed class LiveBroadcastRepository(ApplicationDbContext dbContext) : IL
         return await query
             .OrderByDescending(b => b.Status == BroadcastStatus.Live)
             .ThenByDescending(b => b.ScheduledStartUtc ?? b.CreatedAtUtc)
+            .ToArrayAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<BroadcastOverviewItem>> ListOverviewScopedAsync(
+        Guid ministryId,
+        DateTimeOffset cutoffUtc,
+        CancellationToken cancellationToken = default)
+    {
+        return await dbContext.LiveBroadcasts
+            .AsNoTracking()
+            .Where(b => b.MinistryId == ministryId && (b.ActualStartUtc ?? b.ScheduledStartUtc ?? b.CreatedAtUtc) >= cutoffUtc)
+            .OrderByDescending(b => b.Status == BroadcastStatus.Live)
+            .ThenByDescending(b => b.ScheduledStartUtc ?? b.CreatedAtUtc)
+            .Select(b => new BroadcastOverviewItem(
+                b.Id,
+                b.Title,
+                b.Status,
+                b.ActualStartUtc ?? b.ScheduledStartUtc ?? b.CreatedAtUtc))
             .ToArrayAsync(cancellationToken);
     }
 
@@ -71,6 +99,7 @@ public sealed class LiveBroadcastRepository(ApplicationDbContext dbContext) : IL
     {
         return await dbContext.LiveBroadcasts
             .AsNoTracking()
+            .AsSplitQuery()
             .Include(b => b.PlatformLinks)
             .Where(b => b.Status == BroadcastStatus.Live)
             .ToArrayAsync(cancellationToken);
@@ -107,6 +136,7 @@ public sealed class LiveBroadcastRepository(ApplicationDbContext dbContext) : IL
     {
         var query = dbContext.LiveBroadcasts
             .AsNoTracking()
+            .AsSplitQuery()
             .Include(b => b.PlatformLinks)
             .Where(b => b.Status == BroadcastStatus.Ended || b.Status == BroadcastStatus.Archived);
 
@@ -174,48 +204,148 @@ public sealed class BroadcastAnalyticsRepository(ApplicationDbContext dbContext)
             .AsNoTracking()
             .Where(s => s.BroadcastId == broadcastId)
             .OrderBy(s => s.CapturedAtUtc)
+            .Take(2000)
             .ToArrayAsync(cancellationToken);
     }
 
-    public async Task<IReadOnlyList<BroadcastEngagementEvent>> ListEventsByBroadcastAsync(
+    public async Task<IReadOnlyList<PlatformSnapshotAggregate>> GetPlatformSnapshotAggregatesAsync(
         Guid broadcastId,
         CancellationToken cancellationToken = default)
     {
-        return await dbContext.BroadcastEngagementEvents
-            .AsNoTracking()
-            .Where(e => e.BroadcastId == broadcastId)
-            .OrderBy(e => e.OccurredAtUtc)
-            .ToArrayAsync(cancellationToken);
-    }
-
-    public async Task<IReadOnlyList<BroadcastMetricSnapshot>> ListSnapshotsByBroadcastIdsAsync(
-        IReadOnlyCollection<Guid> broadcastIds,
-        CancellationToken cancellationToken = default)
-    {
-        if (broadcastIds.Count == 0)
-        {
-            return [];
-        }
-
         return await dbContext.BroadcastMetricSnapshots
             .AsNoTracking()
-            .Where(s => broadcastIds.Contains(s.BroadcastId))
+            .Where(s => s.BroadcastId == broadcastId)
+            .GroupBy(s => s.Platform)
+            .Select(g => new PlatformSnapshotAggregate(
+                g.Key,
+                g.Max(s => s.ConcurrentViewers),
+                g.Max(s => s.TotalViews),
+                g.Max(s => s.LikesCount)))
             .ToArrayAsync(cancellationToken);
     }
 
-    public async Task<IReadOnlyList<BroadcastEngagementEvent>> ListEventsByBroadcastIdsAsync(
+    public async Task<BroadcastEventAggregates> GetEventAggregatesAsync(
+        Guid broadcastId,
+        DateTimeOffset? activeWindowCutoffUtc,
+        CancellationToken cancellationToken = default)
+    {
+        var baseQuery = dbContext.BroadcastEngagementEvents
+            .AsNoTracking()
+            .Where(e => e.BroadcastId == broadcastId);
+
+        var uniqueSessions = await baseQuery
+            .Select(e => e.SessionHash)
+            .Distinct()
+            .CountAsync(cancellationToken);
+
+        var activeWebNow = activeWindowCutoffUtc.HasValue
+            ? await baseQuery
+                .Where(e => e.OccurredAtUtc >= activeWindowCutoffUtc.Value &&
+                            (e.EventType == EngagementEventType.PageView ||
+                             e.EventType == EngagementEventType.Play ||
+                             e.EventType == EngagementEventType.Heartbeat))
+                .Select(e => e.SessionHash)
+                .Distinct()
+                .CountAsync(cancellationToken)
+            : 0;
+
+        var heartbeatAvgNullable = await baseQuery
+            .Where(e => e.EventType == EngagementEventType.Heartbeat)
+            .GroupBy(e => e.SessionHash)
+            .Select(g => (double?)g.Count())
+            .AverageAsync(cancellationToken);
+
+        var averageWatchMinutes = heartbeatAvgNullable.HasValue
+            ? Math.Round(heartbeatAvgNullable.Value, 1)
+            : 0.0;
+
+        var countsByType = await baseQuery
+            .Where(e => e.EventType == EngagementEventType.ExternalClick ||
+                        e.EventType == EngagementEventType.Share ||
+                        e.EventType == EngagementEventType.CalendarAdd ||
+                        e.EventType == EngagementEventType.CtaClick)
+            .GroupBy(e => e.EventType)
+            .Select(g => new { EventType = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.EventType, x => x.Count, cancellationToken);
+
+        var platformActions = await baseQuery
+            .Where(e => e.Platform != null &&
+                        (e.EventType == EngagementEventType.ExternalClick ||
+                         e.EventType == EngagementEventType.PlatformSwitch))
+            .GroupBy(e => e.Platform!.Value)
+            .Select(g => new PlatformEventActionAggregate(
+                g.Key,
+                g.Count(e => e.EventType == EngagementEventType.ExternalClick),
+                g.Count(e => e.EventType == EngagementEventType.PlatformSwitch)))
+            .ToArrayAsync(cancellationToken);
+
+        var trafficSources = await baseQuery
+            .GroupBy(e => e.UtmSource != null && e.UtmSource != ""
+                ? e.UtmSource
+                : e.ReferrerHost != null && e.ReferrerHost != ""
+                    ? e.ReferrerHost
+                    : "Directo")
+            .Select(g => new TrafficSourceAggregate(
+                g.Key,
+                g.Select(x => x.SessionHash).Distinct().Count(),
+                g.Count()))
+            .OrderByDescending(x => x.UniqueSessions)
+            .Take(10)
+            .ToArrayAsync(cancellationToken);
+
+        var deviceBreakdown = await baseQuery
+            .GroupBy(e => e.DeviceType)
+            .Select(g => new DeviceBreakdownAggregate(
+                g.Key,
+                g.Select(x => x.SessionHash).Distinct().Count()))
+            .OrderByDescending(x => x.UniqueSessions)
+            .ToArrayAsync(cancellationToken);
+
+        return new BroadcastEventAggregates(
+            UniqueSessions: uniqueSessions,
+            ActiveWebNow: activeWebNow,
+            AverageWatchMinutes: averageWatchMinutes,
+            TotalExternalClicks: countsByType.GetValueOrDefault(EngagementEventType.ExternalClick),
+            TotalShares: countsByType.GetValueOrDefault(EngagementEventType.Share),
+            TotalCalendarAdds: countsByType.GetValueOrDefault(EngagementEventType.CalendarAdd),
+            TotalCtaClicks: countsByType.GetValueOrDefault(EngagementEventType.CtaClick),
+            PlatformActions: platformActions,
+            TrafficSources: trafficSources,
+            DeviceBreakdown: deviceBreakdown);
+    }
+
+    public async Task<MinistryOverviewAggregates> GetOverviewAggregatesAsync(
         IReadOnlyCollection<Guid> broadcastIds,
         CancellationToken cancellationToken = default)
     {
         if (broadcastIds.Count == 0)
         {
-            return [];
+            return new MinistryOverviewAggregates([], []);
         }
 
-        return await dbContext.BroadcastEngagementEvents
+        var platformSnapshots = await dbContext.BroadcastMetricSnapshots
+            .AsNoTracking()
+            .Where(s => broadcastIds.Contains(s.BroadcastId))
+            .GroupBy(s => new { s.BroadcastId, s.Platform })
+            .Select(g => new BroadcastPlatformSnapshotAggregate(
+                g.Key.BroadcastId,
+                g.Key.Platform,
+                g.Max(s => s.ConcurrentViewers),
+                g.Max(s => s.TotalViews),
+                g.Max(s => s.LikesCount)))
+            .ToArrayAsync(cancellationToken);
+
+        var eventTotals = await dbContext.BroadcastEngagementEvents
             .AsNoTracking()
             .Where(e => broadcastIds.Contains(e.BroadcastId))
+            .GroupBy(e => e.BroadcastId)
+            .Select(g => new BroadcastOverviewEventAggregate(
+                g.Key,
+                g.Select(e => e.SessionHash).Distinct().Count(),
+                g.Count(e => e.EventType == EngagementEventType.ExternalClick)))
             .ToArrayAsync(cancellationToken);
+
+        return new MinistryOverviewAggregates(platformSnapshots, eventTotals);
     }
 }
 

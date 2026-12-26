@@ -1,4 +1,4 @@
-import { isPlatformBrowser } from '@angular/common';
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
@@ -117,6 +117,7 @@ export class VisitMap3dComponent implements AfterViewInit, OnDestroy {
   protected readonly loading = signal(true);
   protected readonly loadError = signal<string | null>(null);
   protected readonly is3D = signal(true);
+  private readonly document = inject(DOCUMENT);
   protected readonly selectedLandmark = signal<MapLandmark | null>(null);
   protected readonly drawerOpen = signal(false);
 
@@ -152,7 +153,8 @@ export class VisitMap3dComponent implements AfterViewInit, OnDestroy {
     try {
       const [maplibregl, pmtiles] = await Promise.all([
         import('maplibre-gl'),
-        import('pmtiles')
+        import('pmtiles'),
+        this.ensureMapLibreStylesheet()
       ]);
       if (this.destroyed) {
         return;
@@ -303,6 +305,30 @@ export class VisitMap3dComponent implements AfterViewInit, OnDestroy {
 
   protected toggleDrawer(): void {
     this.drawerOpen.update((open) => !open);
+  }
+
+  private ensureMapLibreStylesheet(): Promise<void> {
+    const id = 'maplibre-gl-stylesheet';
+    const existing = this.document.getElementById(id) as HTMLLinkElement | null;
+    if (existing) {
+      if (existing.sheet) {
+        return Promise.resolve();
+      }
+      return new Promise<void>((resolve) => {
+        existing.addEventListener('load', () => resolve(), { once: true });
+        existing.addEventListener('error', () => resolve(), { once: true });
+      });
+    }
+
+    return new Promise<void>((resolve) => {
+      const link = this.document.createElement('link');
+      link.id = id;
+      link.rel = 'stylesheet';
+      link.href = '/assets/maplibre/maplibre-gl.css';
+      link.addEventListener('load', () => resolve(), { once: true });
+      link.addEventListener('error', () => resolve(), { once: true });
+      this.document.head.appendChild(link);
+    });
   }
 
   private mountMarkers(maplibregl: typeof import('maplibre-gl'), map: MapLibreMap): void {

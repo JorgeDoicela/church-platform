@@ -1,6 +1,8 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
+import { Subject, catchError, debounceTime, distinctUntilChanged, map, of, startWith, switchMap } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ThemeService } from '../../../core/services/theme.service';
 import { ErrorBannerComponent } from '../../../shared/components/error-banner.component';
@@ -288,6 +290,9 @@ export class LiveWatchPageComponent implements OnInit, OnDestroy {
     this.authService.isAuthenticated() ? toNavbarUser(this.authService.user()) : null
   );
 
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly archiveSearch$ = new Subject<string>();
+
   protected readonly userMenuItems = PUBLIC_USER_MENU_ITEMS;
 
   protected onUserMenuSelected(item: NavbarUserMenuItem): void {
@@ -297,16 +302,75 @@ export class LiveWatchPageComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    this.route.paramMap.subscribe((params) => {
-      const slug = params.get('slug');
-      if (slug) {
-        this.loadBySlug(slug);
-      } else {
-        this.loadActive();
-      }
-    });
+    this.route.paramMap
+      .pipe(
+        switchMap((params) => {
+          const slug = params.get('slug');
+          this.loading.set(true);
+          this.error.set(null);
+          this.seekSeconds.set(null);
 
-    this.loadArchive();
+          if (slug) {
+            return this.api.getBySlug(slug).pipe(
+              catchError(() => {
+                this.error.set('No encontramos la transmisión solicitada.');
+                this.selectedBroadcast.set(null);
+                this.loading.set(false);
+                return of(null);
+              })
+            );
+          }
+
+          this.selectedBroadcast.set(null);
+          return this.api.getActive().pipe(
+            catchError(() => {
+              this.error.set('No se pudo cargar la transmisión activa en este momento.');
+              this.activeLive.set(null);
+              this.nextScheduled.set(null);
+              this.latestReplay.set(null);
+              this.loading.set(false);
+              return of(null);
+            })
+          );
+        }),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe((result) => {
+        if (!result) {
+          return;
+        }
+
+        if ('activeLive' in result) {
+          this.activeLive.set(result.activeLive);
+          this.nextScheduled.set(result.nextScheduled);
+          this.latestReplay.set(result.latestReplay);
+          this.loading.set(false);
+
+          const target = result.activeLive ?? result.latestReplay ?? result.nextScheduled;
+          if (target) {
+            this.initTelemetryFor(target);
+          }
+        } else {
+          this.selectedBroadcast.set(result);
+          this.loading.set(false);
+          this.initTelemetryFor(result);
+        }
+      });
+
+    this.archiveSearch$
+      .pipe(
+        map((term) => term.trim()),
+        debounceTime(250),
+        startWith(''),
+        distinctUntilChanged(),
+        switchMap((term) =>
+          this.api.listArchive({ search: term || undefined, page: 1, pageSize: 12 }).pipe(
+            catchError(() => of({ items: [] as PublicBroadcast[] }))
+          )
+        ),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe((res) => this.archiveItems.set(res.items));
   }
 
   ngOnDestroy(): void {
@@ -315,7 +379,7 @@ export class LiveWatchPageComponent implements OnInit, OnDestroy {
 
   protected onSearchArchive(term: string): void {
     this.searchTerm.set(term);
-    this.loadArchive(term);
+    this.archiveSearch$.next(term);
   }
 
   protected onPlatformChanged(broadcastId: string, platform: LivePlatform): void {
@@ -335,64 +399,15 @@ export class LiveWatchPageComponent implements OnInit, OnDestroy {
     this.telemetry.trackEvent(broadcastId, 'CtaClick');
   }
 
-  private loadActive(): void {
-    this.loading.set(true);
-    this.error.set(null);
-    this.selectedBroadcast.set(null);
-
-    this.api.getActive().subscribe({
-      next: (res) => {
-        this.activeLive.set(res.activeLive);
-        this.nextScheduled.set(res.nextScheduled);
-        this.latestReplay.set(res.latestReplay);
-        this.loading.set(false);
-
-        const target = res.activeLive ?? res.latestReplay ?? res.nextScheduled;
-        if (target) {
-          this.initTelemetryFor(target);
-        }
-      },
-      error: () => {
-        this.error.set('No se pudo cargar la transmisión activa en este momento.');
-        this.loading.set(false);
-      }
-    });
-  }
-
-  private loadBySlug(slug: string): void {
-    this.loading.set(true);
-    this.error.set(null);
-
-    this.api.getBySlug(slug).subscribe({
-      next: (broadcast) => {
-        this.selectedBroadcast.set(broadcast);
-        this.loading.set(false);
-        this.initTelemetryFor(broadcast);
-      },
-      error: () => {
-        this.error.set('No encontramos la transmisión solicitada.');
-        this.selectedBroadcast.set(null);
-        this.loading.set(false);
-      }
-    });
-  }
-
   private initTelemetryFor(broadcast: PublicBroadcast): void {
     const primaryPlatform = broadcast.platformLinks.find((l) => l.isPrimary)?.platform
       ?? broadcast.platformLinks[0]?.platform
       ?? null;
     this.telemetry.trackEvent(broadcast.id, 'PageView', primaryPlatform);
-    if (broadcast.status === 'Live' || broadcast.platformLinks.length > 0) {
+    if (broadcast.status === 'Live') {
       this.telemetry.startHeartbeat(broadcast.id, primaryPlatform);
     } else {
       this.telemetry.stopHeartbeat();
     }
-  }
-
-  private loadArchive(search?: string): void {
-    this.api.listArchive({ search: search?.trim() || undefined, page: 1, pageSize: 12 }).subscribe({
-      next: (res) => this.archiveItems.set(res.items),
-      error: () => this.archiveItems.set([])
-    });
   }
 }

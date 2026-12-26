@@ -3,6 +3,7 @@ namespace ChurchPlatform.Application.Common.Interfaces;
 public interface IUnitOfWork
 {
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
+    Task ExecuteInTransactionAsync(Func<CancellationToken, Task> operation, CancellationToken cancellationToken = default);
 }
 
 public interface IDateTimeProvider
@@ -29,21 +30,6 @@ public sealed record AccessTokenResult(string AccessToken, DateTimeOffset Expire
 public interface IJwtTokenGenerator
 {
     AccessTokenResult GenerateAccessToken(Domain.Identity.User user, IReadOnlyCollection<string> permissions);
-}
-
-public interface IFileStorageService
-{
-    Task SaveStreamAsync(Stream content, string storageKey, CancellationToken cancellationToken = default);
-    Task<Stream?> OpenReadStreamAsync(string storageKey, CancellationToken cancellationToken = default);
-    Task DownloadToFileAsync(string storageKey, string destinationPath, CancellationToken cancellationToken = default);
-    Task UploadFromFileAsync(string sourcePath, string storageKey, string contentType, CancellationToken cancellationToken = default);
-    Task DeleteAsync(string storageKey, CancellationToken cancellationToken = default);
-    Task<int> DeleteExpiredFilesAsync(TimeSpan maxAge, CancellationToken cancellationToken = default);
-}
-
-public interface IMediaJobQueue
-{
-    ValueTask EnqueueAsync(Guid mediaJobId, CancellationToken cancellationToken = default);
 }
 
 public sealed record PasswordResetEmailMessage(

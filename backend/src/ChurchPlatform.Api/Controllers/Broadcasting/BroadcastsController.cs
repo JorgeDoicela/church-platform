@@ -5,11 +5,14 @@ using ChurchPlatform.Domain.Broadcasting;
 using ChurchPlatform.Domain.Identity;
 using ChurchPlatform.Infrastructure.Auth;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OutputCaching;
 
 namespace ChurchPlatform.Api.Controllers.Broadcasting;
 
 [Route("api/ministries/{ministryId:guid}/broadcasts")]
-public sealed class BroadcastsController(ILiveBroadcastService broadcastService) : ApiControllerBase
+public sealed class BroadcastsController(
+    ILiveBroadcastService broadcastService,
+    IOutputCacheStore outputCacheStore) : ApiControllerBase
 {
     [HttpGet]
     [HasPermission(Permissions.Broadcasting.LivesRead)]
@@ -47,9 +50,13 @@ public sealed class BroadcastsController(ILiveBroadcastService broadcastService)
         CancellationToken cancellationToken = default)
     {
         var result = await broadcastService.CreateAsync(ministryId, request, cancellationToken);
-        return result.IsSuccess
-            ? CreatedAtAction(nameof(GetById), new { ministryId, broadcastId = result.Value.Id }, result.Value)
-            : HandleFailure(result.Error);
+        if (result.IsSuccess)
+        {
+            await outputCacheStore.EvictByTagAsync(OutputCachePolicies.PublicBroadcasts, cancellationToken);
+            return CreatedAtAction(nameof(GetById), new { ministryId, broadcastId = result.Value.Id }, result.Value);
+        }
+
+        return HandleFailure(result.Error);
     }
 
     [HttpPut("{broadcastId:guid}")]
@@ -64,6 +71,11 @@ public sealed class BroadcastsController(ILiveBroadcastService broadcastService)
         CancellationToken cancellationToken = default)
     {
         var result = await broadcastService.UpdateAsync(ministryId, broadcastId, request, cancellationToken);
+        if (result.IsSuccess)
+        {
+            await outputCacheStore.EvictByTagAsync(OutputCachePolicies.PublicBroadcasts, cancellationToken);
+        }
+
         return ToActionResult(result);
     }
 
@@ -93,6 +105,11 @@ public sealed class BroadcastsController(ILiveBroadcastService broadcastService)
         CancellationToken cancellationToken = default)
     {
         var result = await broadcastService.UpsertPlatformLinkAsync(ministryId, broadcastId, request, cancellationToken);
+        if (result.IsSuccess)
+        {
+            await outputCacheStore.EvictByTagAsync(OutputCachePolicies.PublicBroadcasts, cancellationToken);
+        }
+
         return ToActionResult(result);
     }
 
@@ -107,6 +124,11 @@ public sealed class BroadcastsController(ILiveBroadcastService broadcastService)
         CancellationToken cancellationToken = default)
     {
         var result = await broadcastService.RemovePlatformLinkAsync(ministryId, broadcastId, platform, cancellationToken);
+        if (result.IsSuccess)
+        {
+            await outputCacheStore.EvictByTagAsync(OutputCachePolicies.PublicBroadcasts, cancellationToken);
+        }
+
         return ToActionResult(result);
     }
 
@@ -122,6 +144,11 @@ public sealed class BroadcastsController(ILiveBroadcastService broadcastService)
         CancellationToken cancellationToken = default)
     {
         var result = await broadcastService.ScheduleAsync(ministryId, broadcastId, request, cancellationToken);
+        if (result.IsSuccess)
+        {
+            await outputCacheStore.EvictByTagAsync(OutputCachePolicies.PublicBroadcasts, cancellationToken);
+        }
+
         return ToActionResult(result);
     }
 
@@ -136,6 +163,11 @@ public sealed class BroadcastsController(ILiveBroadcastService broadcastService)
         CancellationToken cancellationToken = default)
     {
         var result = await broadcastService.GoLiveAsync(ministryId, broadcastId, cancellationToken);
+        if (result.IsSuccess)
+        {
+            await outputCacheStore.EvictByTagAsync(OutputCachePolicies.PublicBroadcasts, cancellationToken);
+        }
+
         return ToActionResult(result);
     }
 
@@ -150,6 +182,11 @@ public sealed class BroadcastsController(ILiveBroadcastService broadcastService)
         CancellationToken cancellationToken = default)
     {
         var result = await broadcastService.EndAsync(ministryId, broadcastId, cancellationToken);
+        if (result.IsSuccess)
+        {
+            await outputCacheStore.EvictByTagAsync(OutputCachePolicies.PublicBroadcasts, cancellationToken);
+        }
+
         return ToActionResult(result);
     }
 
@@ -164,6 +201,11 @@ public sealed class BroadcastsController(ILiveBroadcastService broadcastService)
         CancellationToken cancellationToken = default)
     {
         var result = await broadcastService.ArchiveAsync(ministryId, broadcastId, cancellationToken);
+        if (result.IsSuccess)
+        {
+            await outputCacheStore.EvictByTagAsync(OutputCachePolicies.PublicBroadcasts, cancellationToken);
+        }
+
         return ToActionResult(result);
     }
 
@@ -178,6 +220,11 @@ public sealed class BroadcastsController(ILiveBroadcastService broadcastService)
         CancellationToken cancellationToken = default)
     {
         var result = await broadcastService.DeleteAsync(ministryId, broadcastId, cancellationToken);
+        if (result.IsSuccess)
+        {
+            await outputCacheStore.EvictByTagAsync(OutputCachePolicies.PublicBroadcasts, cancellationToken);
+        }
+
         return ToActionResult(result);
     }
 }

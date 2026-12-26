@@ -6,7 +6,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="quote-banner" aria-label="Cita destacada">
-      <img class="quote-bg" [src]="backgroundUrl()" alt="" aria-hidden="true" />
+      <img class="quote-bg" [src]="backgroundUrl()" alt="" aria-hidden="true" loading="lazy" decoding="async" />
       <div class="quote-scrim" aria-hidden="true"></div>
 
       <div class="quote-inner">

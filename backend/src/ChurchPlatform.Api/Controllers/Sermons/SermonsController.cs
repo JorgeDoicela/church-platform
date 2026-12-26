@@ -6,13 +6,15 @@ using ChurchPlatform.Domain.Identity;
 using ChurchPlatform.Domain.Sermons;
 using ChurchPlatform.Infrastructure.Auth;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OutputCaching;
 
 namespace ChurchPlatform.Api.Controllers.Sermons;
 
 [Route("api/ministries/{ministryId:guid}/sermons")]
 public sealed class SermonsController(
     ISermonService sermonService,
-    IPublicImageStorageService imageStorageService) : ApiControllerBase
+    IPublicImageStorageService imageStorageService,
+    IOutputCacheStore outputCacheStore) : ApiControllerBase
 {
     [HttpGet]
     [HasPermission(Permissions.Sermons.CatalogRead)]
@@ -52,9 +54,13 @@ public sealed class SermonsController(
         CancellationToken cancellationToken = default)
     {
         var result = await sermonService.CreateAsync(ministryId, request, cancellationToken);
-        return result.IsSuccess
-            ? CreatedAtAction(nameof(GetById), new { ministryId, sermonId = result.Value.Id }, result.Value)
-            : HandleFailure(result.Error);
+        if (result.IsSuccess)
+        {
+            await outputCacheStore.EvictByTagAsync(OutputCachePolicies.PublicSermons, cancellationToken);
+            return CreatedAtAction(nameof(GetById), new { ministryId, sermonId = result.Value.Id }, result.Value);
+        }
+
+        return HandleFailure(result.Error);
     }
 
     [HttpPut("{sermonId:guid}")]
@@ -69,6 +75,11 @@ public sealed class SermonsController(
         CancellationToken cancellationToken = default)
     {
         var result = await sermonService.UpdateAsync(ministryId, sermonId, request, cancellationToken);
+        if (result.IsSuccess)
+        {
+            await outputCacheStore.EvictByTagAsync(OutputCachePolicies.PublicSermons, cancellationToken);
+        }
+
         return ToActionResult(result);
     }
 
@@ -82,6 +93,11 @@ public sealed class SermonsController(
         CancellationToken cancellationToken = default)
     {
         var result = await sermonService.PublishAsync(ministryId, sermonId, cancellationToken);
+        if (result.IsSuccess)
+        {
+            await outputCacheStore.EvictByTagAsync(OutputCachePolicies.PublicSermons, cancellationToken);
+        }
+
         return ToActionResult(result);
     }
 
@@ -95,6 +111,11 @@ public sealed class SermonsController(
         CancellationToken cancellationToken = default)
     {
         var result = await sermonService.UnpublishAsync(ministryId, sermonId, cancellationToken);
+        if (result.IsSuccess)
+        {
+            await outputCacheStore.EvictByTagAsync(OutputCachePolicies.PublicSermons, cancellationToken);
+        }
+
         return ToActionResult(result);
     }
 
@@ -108,6 +129,11 @@ public sealed class SermonsController(
         CancellationToken cancellationToken = default)
     {
         var result = await sermonService.ArchiveAsync(ministryId, sermonId, cancellationToken);
+        if (result.IsSuccess)
+        {
+            await outputCacheStore.EvictByTagAsync(OutputCachePolicies.PublicSermons, cancellationToken);
+        }
+
         return ToActionResult(result);
     }
 
@@ -123,6 +149,11 @@ public sealed class SermonsController(
         CancellationToken cancellationToken = default)
     {
         var result = await sermonService.SetFeaturedAsync(ministryId, sermonId, featured, cancellationToken);
+        if (result.IsSuccess)
+        {
+            await outputCacheStore.EvictByTagAsync(OutputCachePolicies.PublicSermons, cancellationToken);
+        }
+
         return ToActionResult(result);
     }
 
@@ -190,6 +221,11 @@ public sealed class SermonsController(
         CancellationToken cancellationToken = default)
     {
         var result = await sermonService.DeleteAsync(ministryId, sermonId, cancellationToken);
+        if (result.IsSuccess)
+        {
+            await outputCacheStore.EvictByTagAsync(OutputCachePolicies.PublicSermons, cancellationToken);
+        }
+
         return ToActionResult(result);
     }
 }

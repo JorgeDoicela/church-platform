@@ -71,6 +71,8 @@ namespace ChurchPlatform.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BroadcastId", "OccurredAtUtc");
+
                     b.HasIndex("BroadcastId", "SessionHash");
 
                     b.HasIndex("BroadcastId", "EventType", "OccurredAtUtc");
@@ -116,6 +118,8 @@ namespace ChurchPlatform.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("BroadcastId", "CapturedAtUtc");
 
                     b.HasIndex("BroadcastId", "Platform", "CapturedAtUtc");
 
@@ -325,6 +329,8 @@ namespace ChurchPlatform.Infrastructure.Persistence.Migrations
                     b.HasIndex("Slug")
                         .IsUnique();
 
+                    b.HasIndex("Status", "EndedAtUtc");
+
                     b.HasIndex("Status", "ScheduledStartUtc");
 
                     b.HasIndex("MinistryId", "Status", "CreatedAtUtc");
@@ -391,152 +397,6 @@ namespace ChurchPlatform.Infrastructure.Persistence.Migrations
                     b.HasIndex("MinistryId", "Status");
 
                     b.ToTable("coordination_tasks", "communications");
-                });
-
-            modelBuilder.Entity("ChurchPlatform.Domain.Communications.MediaAsset", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("AssetType")
-                        .IsRequired()
-                        .HasMaxLength(32)
-                        .HasColumnType("character varying(32)");
-
-                    b.Property<string>("ContentType")
-                        .IsRequired()
-                        .HasMaxLength(120)
-                        .HasColumnType("character varying(120)");
-
-                    b.Property<DateTimeOffset>("CreatedAtUtc")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<Guid?>("CreatedBy")
-                        .HasColumnType("uuid");
-
-                    b.Property<double?>("DurationSeconds")
-                        .HasColumnType("double precision");
-
-                    b.Property<string>("FileName")
-                        .IsRequired()
-                        .HasMaxLength(255)
-                        .HasColumnType("character varying(255)");
-
-                    b.Property<Guid?>("MediaProjectId")
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid>("MinistryId")
-                        .HasColumnType("uuid");
-
-                    b.Property<long>("SizeBytes")
-                        .HasColumnType("bigint");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasMaxLength(32)
-                        .HasColumnType("character varying(32)");
-
-                    b.Property<string>("StorageKey")
-                        .IsRequired()
-                        .HasMaxLength(512)
-                        .HasColumnType("character varying(512)");
-
-                    b.PrimitiveCollection<string[]>("Tags")
-                        .IsRequired()
-                        .HasColumnType("text[]");
-
-                    b.Property<DateTimeOffset?>("UpdatedAtUtc")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<Guid?>("UpdatedBy")
-                        .HasColumnType("uuid");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("MediaProjectId");
-
-                    b.HasIndex("StorageKey")
-                        .IsUnique();
-
-                    b.HasIndex("MinistryId", "MediaProjectId", "AssetType");
-
-                    b.ToTable("media_assets", "communications");
-                });
-
-            modelBuilder.Entity("ChurchPlatform.Domain.Communications.MediaJob", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<DateTimeOffset?>("CompletedAtUtc")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<DateTimeOffset>("CreatedAtUtc")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<Guid?>("CreatedBy")
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("ErrorMessage")
-                        .HasMaxLength(2000)
-                        .HasColumnType("character varying(2000)");
-
-                    b.Property<string>("JobType")
-                        .IsRequired()
-                        .HasMaxLength(32)
-                        .HasColumnType("character varying(32)");
-
-                    b.Property<Guid?>("MediaProjectId")
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid>("MinistryId")
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid?>("OutputAssetId")
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("ParametersJson")
-                        .IsRequired()
-                        .HasColumnType("jsonb");
-
-                    b.Property<int>("ProgressPercentage")
-                        .HasColumnType("integer");
-
-                    b.Property<Guid?>("SecondaryAssetId")
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid?>("SourceAssetId")
-                        .HasColumnType("uuid");
-
-                    b.Property<DateTimeOffset?>("StartedAtUtc")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasMaxLength(32)
-                        .HasColumnType("character varying(32)");
-
-                    b.Property<DateTimeOffset?>("UpdatedAtUtc")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<Guid?>("UpdatedBy")
-                        .HasColumnType("uuid");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("OutputAssetId");
-
-                    b.HasIndex("SecondaryAssetId");
-
-                    b.HasIndex("SourceAssetId");
-
-                    b.HasIndex("MinistryId", "MediaProjectId");
-
-                    b.HasIndex("MinistryId", "Status", "CreatedAtUtc");
-
-                    b.ToTable("media_jobs", "communications");
                 });
 
             modelBuilder.Entity("ChurchPlatform.Domain.Communications.MediaProject", b =>
@@ -1129,6 +989,10 @@ namespace ChurchPlatform.Infrastructure.Persistence.Migrations
                     b.HasIndex("Slug")
                         .IsUnique();
 
+                    b.HasIndex("TagsJson");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("TagsJson"), "gin");
+
                     b.HasIndex("Status", "IsFeatured");
 
                     b.HasIndex("Status", "PreachedOn");
@@ -1255,40 +1119,6 @@ namespace ChurchPlatform.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("MediaProject");
-                });
-
-            modelBuilder.Entity("ChurchPlatform.Domain.Communications.MediaAsset", b =>
-                {
-                    b.HasOne("ChurchPlatform.Domain.Communications.MediaProject", "MediaProject")
-                        .WithMany()
-                        .HasForeignKey("MediaProjectId")
-                        .OnDelete(DeleteBehavior.SetNull);
-
-                    b.Navigation("MediaProject");
-                });
-
-            modelBuilder.Entity("ChurchPlatform.Domain.Communications.MediaJob", b =>
-                {
-                    b.HasOne("ChurchPlatform.Domain.Communications.MediaAsset", "OutputAsset")
-                        .WithMany()
-                        .HasForeignKey("OutputAssetId")
-                        .OnDelete(DeleteBehavior.SetNull);
-
-                    b.HasOne("ChurchPlatform.Domain.Communications.MediaAsset", "SecondaryAsset")
-                        .WithMany()
-                        .HasForeignKey("SecondaryAssetId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("ChurchPlatform.Domain.Communications.MediaAsset", "SourceAsset")
-                        .WithMany()
-                        .HasForeignKey("SourceAssetId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.Navigation("OutputAsset");
-
-                    b.Navigation("SecondaryAsset");
-
-                    b.Navigation("SourceAsset");
                 });
 
             modelBuilder.Entity("ChurchPlatform.Domain.Identity.PasswordResetToken", b =>

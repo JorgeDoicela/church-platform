@@ -36,6 +36,8 @@ import { HeroSlide } from '../models/landing.models';
             [class.is-visible]="idx === currentIndex()"
             [src]="item.imageUrl"
             [style.object-position]="item.imagePosition ?? 'center 30%'"
+            [attr.fetchpriority]="idx === 0 ? 'high' : 'low'"
+            [attr.loading]="idx === 0 ? 'eager' : 'lazy'"
             alt=""
             aria-hidden="true"
             draggable="false"

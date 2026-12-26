@@ -1,8 +1,10 @@
 import { isPlatformBrowser } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { catchError, filter, map, of, switchMap } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ThemeService } from '../../../core/services/theme.service';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
@@ -355,12 +357,43 @@ export class SermonDetailPageComponent implements OnInit {
   protected readonly initials = getSpeakerInitials;
 
   ngOnInit(): void {
-    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
-      const slug = params.get('slug');
-      if (slug) {
-        this.loadSermon(slug);
-      }
-    });
+    this.route.paramMap
+      .pipe(
+        map((params) => params.get('slug')),
+        filter((slug): slug is string => Boolean(slug)),
+        switchMap((slug) => {
+          this.loading.set(true);
+          this.error.set(null);
+          return this.api.getBySlug(slug).pipe(
+            catchError((err: unknown) => {
+              this.sermon.set(null);
+              this.loading.set(false);
+              const status = err instanceof HttpErrorResponse ? err.status : (err as { status?: number } | null)?.status;
+              if (status !== 404) {
+                this.error.set('No se pudo cargar este sermón. Intenta nuevamente.');
+              }
+              return of(null);
+            })
+          );
+        }),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe((detail) => {
+        if (!detail) {
+          return;
+        }
+        this.sermon.set(detail);
+        this.titleService.setTitle(`${detail.title} · IBSS`);
+        this.loading.set(false);
+        this.api
+          .recordView(detail.id)
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe({
+            error: () => {
+              // View counter is best-effort telemetry
+            }
+          });
+      });
   }
 
   protected copyShareLink(): void {
@@ -377,30 +410,5 @@ export class SermonDetailPageComponent implements OnInit {
     if (item.id === 'logout') {
       this.authService.logout();
     }
-  }
-
-  private loadSermon(slug: string): void {
-    this.loading.set(true);
-    this.error.set(null);
-
-    this.api.getBySlug(slug).subscribe({
-      next: (detail) => {
-        this.sermon.set(detail);
-        this.titleService.setTitle(`${detail.title} · IBSS`);
-        this.loading.set(false);
-        this.api.recordView(detail.id).subscribe({
-          error: () => {
-            // View counter is best-effort telemetry
-          }
-        });
-      },
-      error: (err: { status?: number }) => {
-        this.sermon.set(null);
-        this.loading.set(false);
-        if (err.status !== 404) {
-          this.error.set('No se pudo cargar este sermón. Intenta nuevamente.');
-        }
-      }
-    });
   }
 }

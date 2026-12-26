@@ -122,8 +122,16 @@ public sealed class SermonService(
             sermon.Publish(dateTimeProvider.UtcNow);
             if (request.IsFeatured)
             {
-                await sermonRepository.ClearFeaturedInMinistryAsync(ministryId, null, cancellationToken);
-                sermon.SetFeatured(true);
+                await unitOfWork.ExecuteInTransactionAsync(async ct =>
+                {
+                    await sermonRepository.ClearFeaturedInMinistryAsync(ministryId, null, ct);
+                    sermon.SetFeatured(true);
+                    await sermonRepository.AddAsync(sermon, ct);
+                    await unitOfWork.SaveChangesAsync(ct);
+                }, cancellationToken);
+
+                var createdFeatured = await sermonRepository.GetByIdAsync(sermon.Id, cancellationToken) ?? sermon;
+                return MapToAdminDto(createdFeatured);
             }
         }
 
@@ -178,15 +186,22 @@ public sealed class SermonService(
 
         if (request.IsFeatured && sermon.Status == SermonStatus.Published)
         {
-            await sermonRepository.ClearFeaturedInMinistryAsync(ministryId, sermon.Id, cancellationToken);
-            sermon.SetFeatured(true);
+            await unitOfWork.ExecuteInTransactionAsync(async ct =>
+            {
+                await sermonRepository.ClearFeaturedInMinistryAsync(ministryId, sermon.Id, ct);
+                sermon.SetFeatured(true);
+                await unitOfWork.SaveChangesAsync(ct);
+            }, cancellationToken);
         }
-        else if (!request.IsFeatured && sermon.IsFeatured)
+        else
         {
-            sermon.SetFeatured(false);
-        }
+            if (!request.IsFeatured && sermon.IsFeatured)
+            {
+                sermon.SetFeatured(false);
+            }
 
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+        }
 
         var loaded = await sermonRepository.GetByIdAsync(sermon.Id, cancellationToken) ?? sermon;
         return MapToAdminDto(loaded);
@@ -247,10 +262,17 @@ public sealed class SermonService(
 
         if (isFeatured)
         {
-            await sermonRepository.ClearFeaturedInMinistryAsync(ministryId, sermon.Id, cancellationToken);
+            await unitOfWork.ExecuteInTransactionAsync(async ct =>
+            {
+                await sermonRepository.ClearFeaturedInMinistryAsync(ministryId, sermon.Id, ct);
+                await unitOfWork.SaveChangesAsync(ct);
+            }, cancellationToken);
+        }
+        else
+        {
+            await unitOfWork.SaveChangesAsync(cancellationToken);
         }
 
-        await unitOfWork.SaveChangesAsync(cancellationToken);
         return MapToAdminDto(sermon);
     }
 

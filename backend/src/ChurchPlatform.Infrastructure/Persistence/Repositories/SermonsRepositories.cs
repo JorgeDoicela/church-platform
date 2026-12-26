@@ -148,29 +148,15 @@ public sealed class SermonRepository(ApplicationDbContext dbContext) : ISermonRe
         return new PublicSermonFacets(speakers, bibleBooks);
     }
 
-    public async Task<Sermon?> GetPublicFeaturedAsync(CancellationToken cancellationToken = default)
-    {
-        var featured = await dbContext.Sermons
-            .AsNoTracking()
-            .Include(x => x.Series)
-            .Where(x => x.Status == SermonStatus.Published && x.IsFeatured)
-            .OrderByDescending(x => x.PreachedOn)
-            .ThenByDescending(x => x.PublishedAtUtc)
-            .FirstOrDefaultAsync(cancellationToken);
-
-        if (featured is not null)
-        {
-            return featured;
-        }
-
-        return await dbContext.Sermons
+    public Task<Sermon?> GetPublicFeaturedAsync(CancellationToken cancellationToken = default) =>
+        dbContext.Sermons
             .AsNoTracking()
             .Include(x => x.Series)
             .Where(x => x.Status == SermonStatus.Published)
-            .OrderByDescending(x => x.PreachedOn)
+            .OrderByDescending(x => x.IsFeatured)
+            .ThenByDescending(x => x.PreachedOn)
             .ThenByDescending(x => x.PublishedAtUtc)
             .FirstOrDefaultAsync(cancellationToken);
-    }
 
     public async Task<IReadOnlyList<Sermon>> ListPublicRecentAsync(
         Guid? excludeSermonId,

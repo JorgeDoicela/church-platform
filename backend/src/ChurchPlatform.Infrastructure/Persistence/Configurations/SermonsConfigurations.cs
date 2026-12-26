@@ -55,6 +55,7 @@ public sealed class SermonConfiguration : IEntityTypeConfiguration<Sermon>
         builder.HasIndex(x => new { x.MinistryId, x.Status, x.PreachedOn });
         builder.HasIndex(x => new { x.SeriesId, x.Status, x.PreachedOn });
         builder.HasIndex(x => new { x.Status, x.IsFeatured });
+        builder.HasIndex(x => x.TagsJson).HasMethod("gin");
 
         builder.HasOne(x => x.Series)
             .WithMany()

@@ -26,10 +26,12 @@ describe('TopNavbarComponent', () => {
     fixture.detectChanges();
 
     const header = fixture.nativeElement.querySelector('header.navbar') as HTMLElement;
+    const logoImg = fixture.nativeElement.querySelector('img.brand-logo') as HTMLImageElement | null;
     expect(header).toBeTruthy();
     expect(header.classList.contains('is-compact')).toBe(false);
     expect(header.classList.contains('size-md')).toBe(true);
-    expect(fixture.nativeElement.textContent).toContain('IBSS');
+    expect(fixture.nativeElement.textContent).toContain('Iglesia Bautista Soberano Señor');
+    expect(logoImg?.getAttribute('alt')).toContain('IBSS');
   });
 
   it('abre y cierra un grupo dropdown y emite itemSelected al elegir un subítem', () => {

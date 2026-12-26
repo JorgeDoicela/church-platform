@@ -1,6 +1,8 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Subject, catchError, of, switchMap } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ThemeService } from '../../../core/services/theme.service';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
@@ -286,6 +288,9 @@ export class SermonsCatalogPageComponent implements OnInit {
   protected readonly selectedTag = signal<string | null>(null);
   protected readonly searchTerm = signal('');
 
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly catalogTrigger$ = new Subject<void>();
+
   protected readonly totalPages = computed(() => Math.max(1, Math.ceil(this.totalCount() / this.pageSize)));
   protected readonly hasActiveFilters = computed(
     () =>
@@ -297,6 +302,43 @@ export class SermonsCatalogPageComponent implements OnInit {
   );
 
   ngOnInit(): void {
+    this.catalogTrigger$
+      .pipe(
+        switchMap(() => {
+          this.loading.set(true);
+          this.error.set(null);
+          return this.api
+            .listCatalog({
+              series: this.selectedSeries(),
+              speaker: this.selectedSpeaker() || null,
+              bibleBook: this.selectedBibleBook() || null,
+              tag: this.selectedTag(),
+              search: this.searchTerm().trim() || null,
+              page: this.page(),
+              pageSize: this.pageSize
+            })
+            .pipe(
+              catchError(() => {
+                this.error.set('No se pudo cargar la biblioteca de sermones. Intenta nuevamente.');
+                this.loading.set(false);
+                return of(null);
+              })
+            );
+        }),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe((res) => {
+        if (!res) {
+          return;
+        }
+        this.sermons.set(res.items);
+        this.totalCount.set(res.totalCount);
+        this.seriesList.set(res.series);
+        this.speakers.set(res.speakers);
+        this.bibleBooks.set(res.bibleBooks);
+        this.loading.set(false);
+      });
+
     this.titleService.setTitle('Sermones · IBSS');
     const qp = this.route.snapshot.queryParamMap;
     this.selectedSeries.set(qp.get('series'));
@@ -408,32 +450,6 @@ export class SermonsCatalogPageComponent implements OnInit {
   }
 
   private loadCatalog(): void {
-    this.loading.set(true);
-    this.error.set(null);
-
-    this.api
-      .listCatalog({
-        series: this.selectedSeries(),
-        speaker: this.selectedSpeaker() || null,
-        bibleBook: this.selectedBibleBook() || null,
-        tag: this.selectedTag(),
-        search: this.searchTerm().trim() || null,
-        page: this.page(),
-        pageSize: this.pageSize
-      })
-      .subscribe({
-        next: (res) => {
-          this.sermons.set(res.items);
-          this.totalCount.set(res.totalCount);
-          this.seriesList.set(res.series);
-          this.speakers.set(res.speakers);
-          this.bibleBooks.set(res.bibleBooks);
-          this.loading.set(false);
-        },
-        error: () => {
-          this.error.set('No se pudo cargar la biblioteca de sermones. Intenta nuevamente.');
-          this.loading.set(false);
-        }
-      });
+    this.catalogTrigger$.next();
   }
 }

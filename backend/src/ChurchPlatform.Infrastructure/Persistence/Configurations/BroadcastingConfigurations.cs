@@ -25,6 +25,7 @@ public sealed class LiveBroadcastConfiguration : IEntityTypeConfiguration<LiveBr
 
         builder.HasIndex(x => x.Slug).IsUnique();
         builder.HasIndex(x => new { x.Status, x.ScheduledStartUtc });
+        builder.HasIndex(x => new { x.Status, x.EndedAtUtc });
         builder.HasIndex(x => new { x.MinistryId, x.Status, x.CreatedAtUtc });
 
         builder.HasMany(x => x.PlatformLinks)
@@ -62,6 +63,7 @@ public sealed class BroadcastMetricSnapshotConfiguration : IEntityTypeConfigurat
         builder.Property(x => x.Source).HasConversion<string>().HasMaxLength(32).IsRequired();
 
         builder.HasIndex(x => new { x.BroadcastId, x.Platform, x.CapturedAtUtc });
+        builder.HasIndex(x => new { x.BroadcastId, x.CapturedAtUtc });
 
         builder.HasOne(x => x.Broadcast)
             .WithMany()
@@ -87,6 +89,7 @@ public sealed class BroadcastEngagementEventConfiguration : IEntityTypeConfigura
         builder.Property(x => x.MetadataJson).HasColumnType("jsonb").IsRequired();
 
         builder.HasIndex(x => new { x.BroadcastId, x.EventType, x.OccurredAtUtc });
+        builder.HasIndex(x => new { x.BroadcastId, x.OccurredAtUtc });
         builder.HasIndex(x => new { x.BroadcastId, x.SessionHash });
 
         builder.HasOne(x => x.Broadcast)

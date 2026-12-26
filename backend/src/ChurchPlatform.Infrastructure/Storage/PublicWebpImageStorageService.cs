@@ -4,7 +4,6 @@ using System.Text;
 using System.Text.RegularExpressions;
 using ChurchPlatform.Application.Common.Interfaces;
 using ChurchPlatform.Domain.Common;
-using ChurchPlatform.Infrastructure.Media;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -19,11 +18,11 @@ public sealed class PublicMediaOptions
     public long MaxUploadBytes { get; init; } = 10 * 1024 * 1024;
     public int MaxWidthPx { get; init; } = 1600;
     public int WebpQuality { get; init; } = 82;
+    public string FfmpegPath { get; init; } = "ffmpeg";
 }
 
 public sealed partial class PublicWebpImageStorageService(
     IOptions<PublicMediaOptions> publicMediaOptions,
-    IOptions<MediaProcessingOptions> mediaProcessingOptions,
     IDateTimeProvider dateTimeProvider,
     ILogger<PublicWebpImageStorageService> logger) : IPublicImageStorageService
 {
@@ -36,7 +35,6 @@ public sealed partial class PublicWebpImageStorageService(
     };
 
     private readonly PublicMediaOptions _options = publicMediaOptions.Value;
-    private readonly MediaProcessingOptions _mediaOptions = mediaProcessingOptions.Value;
 
     public async Task<Result<StoredPublicImage>> SaveAsWebpAsync(
         Stream sourceStream,
@@ -58,56 +56,84 @@ public sealed partial class PublicWebpImageStorageService(
             return Error.Validation("PublicImage.EmptyFile", "Debes adjuntar un archivo de imagen.");
         }
 
-        using var buffer = new MemoryStream();
-        await sourceStream.CopyToAsync(buffer, cancellationToken);
-
-        if (buffer.Length == 0)
-        {
-            return Error.Validation("PublicImage.EmptyFile", "El archivo de imagen está vacío.");
-        }
-
-        if (buffer.Length > _options.MaxUploadBytes)
-        {
-            var maxMb = Math.Round(_options.MaxUploadBytes / (1024.0 * 1024.0), 1);
-            return Error.Validation(
-                "PublicImage.FileTooLarge",
-                $"La imagen supera el tamaño máximo permitido de {maxMb} MB.");
-        }
-
-        var detectedExt = DetectImageExtension(buffer.ToArray());
-        if (detectedExt is null)
-        {
-            return Error.Validation(
-                "PublicImage.UnsupportedFormat",
-                "Solo se admiten imágenes válidas en formato PNG, JPG, WebP o GIF.");
-        }
-
-        var now = dateTimeProvider.UtcNow;
-        var year = now.ToString("yyyy", CultureInfo.InvariantCulture);
-        var month = now.ToString("MM", CultureInfo.InvariantCulture);
-
-        var slugBase = BuildSafeSlug(
-            !string.IsNullOrWhiteSpace(preferredSlug)
-                ? preferredSlug
-                : Path.GetFileNameWithoutExtension(originalFileName));
-
-        var shortId = Guid.NewGuid().ToString("N")[..8];
-        var finalFileName = $"{slugBase}-{shortId}.webp";
-
         var rootDir = Path.GetFullPath(_options.RootPath);
-        var targetDir = Path.Combine(rootDir, normalizedCategory, year, month);
-        Directory.CreateDirectory(targetDir);
-
-        var finalPath = Path.Combine(targetDir, finalFileName);
-        var workDir = Path.GetFullPath(_mediaOptions.TempDirectory);
+        var workDir = Path.Combine(rootDir, ".tmp");
         Directory.CreateDirectory(workDir);
 
-        var tempInputPath = Path.Combine(workDir, $"img-in-{Guid.NewGuid():N}{detectedExt}");
+        var tempRawPath = Path.Combine(workDir, $"img-in-{Guid.NewGuid():N}.bin");
         var tempOutputPath = Path.Combine(workDir, $"img-out-{Guid.NewGuid():N}.webp");
+
+        long totalBytesRead = 0;
+        var headerBytes = new byte[16];
+        var headerFilled = 0;
 
         try
         {
-            await File.WriteAllBytesAsync(tempInputPath, buffer.ToArray(), cancellationToken);
+            await using (var tempFileStream = new FileStream(
+                tempRawPath,
+                FileMode.CreateNew,
+                FileAccess.Write,
+                FileShare.None,
+                bufferSize: 81920,
+                useAsync: true))
+            {
+                var copyBuffer = new byte[81920];
+                int bytesRead;
+                while ((bytesRead = await sourceStream.ReadAsync(copyBuffer.AsMemory(0, copyBuffer.Length), cancellationToken)) > 0)
+                {
+                    totalBytesRead += bytesRead;
+                    if (totalBytesRead > _options.MaxUploadBytes)
+                    {
+                        var maxMb = Math.Round(_options.MaxUploadBytes / (1024.0 * 1024.0), 1);
+                        return Error.Validation(
+                            "PublicImage.FileTooLarge",
+                            $"La imagen supera el tamaño máximo permitido de {maxMb} MB.");
+                    }
+
+                    if (headerFilled < headerBytes.Length)
+                    {
+                        var toCopy = Math.Min(bytesRead, headerBytes.Length - headerFilled);
+                        Buffer.BlockCopy(copyBuffer, 0, headerBytes, headerFilled, toCopy);
+                        headerFilled += toCopy;
+                    }
+
+                    await tempFileStream.WriteAsync(copyBuffer.AsMemory(0, bytesRead), cancellationToken);
+                }
+            }
+
+            if (totalBytesRead == 0)
+            {
+                return Error.Validation("PublicImage.EmptyFile", "El archivo de imagen está vacío.");
+            }
+
+            var detectedExt = DetectImageExtension(headerBytes.AsSpan(0, headerFilled));
+            if (detectedExt is null)
+            {
+                return Error.Validation(
+                    "PublicImage.UnsupportedFormat",
+                    "Solo se admiten imágenes válidas en formato PNG, JPG, WebP o GIF.");
+            }
+
+            var tempInputPath = Path.ChangeExtension(tempRawPath, detectedExt);
+            File.Move(tempRawPath, tempInputPath, overwrite: true);
+            tempRawPath = tempInputPath;
+
+            var now = dateTimeProvider.UtcNow;
+            var year = now.ToString("yyyy", CultureInfo.InvariantCulture);
+            var month = now.ToString("MM", CultureInfo.InvariantCulture);
+
+            var slugBase = BuildSafeSlug(
+                !string.IsNullOrWhiteSpace(preferredSlug)
+                    ? preferredSlug
+                    : Path.GetFileNameWithoutExtension(originalFileName));
+
+            var shortId = Guid.NewGuid().ToString("N")[..8];
+            var finalFileName = $"{slugBase}-{shortId}.webp";
+
+            var targetDir = Path.Combine(rootDir, normalizedCategory, year, month);
+            Directory.CreateDirectory(targetDir);
+
+            var finalPath = Path.Combine(targetDir, finalFileName);
 
             var ffmpegError = await ConvertToWebpWithFfmpegAsync(tempInputPath, tempOutputPath, cancellationToken);
             if (ffmpegError is not null)
@@ -129,14 +155,14 @@ public sealed partial class PublicWebpImageStorageService(
             logger.LogInformation(
                 "Public image converted to WebP: {RelativeUrl} ({OriginalBytes} B -> {WebpBytes} B)",
                 relativeUrl,
-                buffer.Length,
+                totalBytesRead,
                 outputInfo.Length);
 
             return new StoredPublicImage(relativeUrl, finalFileName, outputInfo.Length, "image/webp");
         }
         finally
         {
-            TryDeleteFile(tempInputPath);
+            TryDeleteFile(tempRawPath);
             TryDeleteFile(tempOutputPath);
         }
     }
@@ -153,8 +179,8 @@ public sealed partial class PublicWebpImageStorageService(
         {
             StartInfo = new ProcessStartInfo
             {
-                FileName = _mediaOptions.FfmpegPath,
-                RedirectStandardOutput = true,
+                FileName = _options.FfmpegPath,
+                RedirectStandardOutput = false,
                 RedirectStandardError = true,
                 UseShellExecute = false,
                 CreateNoWindow = true
@@ -185,7 +211,7 @@ public sealed partial class PublicWebpImageStorageService(
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Failed to start FFmpeg at '{FfmpegPath}'.", _mediaOptions.FfmpegPath);
+            logger.LogError(ex, "Failed to start FFmpeg at '{FfmpegPath}'.", _options.FfmpegPath);
             return Error.Failure("PublicImage.FfmpegUnavailable", "FFmpeg no está disponible en el servidor para convertir imágenes a WebP.");
         }
 
@@ -193,18 +219,26 @@ public sealed partial class PublicWebpImageStorageService(
         timeoutCts.CancelAfter(TimeSpan.FromSeconds(30));
 
         var stderrTask = process.StandardError.ReadToEndAsync(timeoutCts.Token);
+        string stderr;
 
         try
         {
             await process.WaitForExitAsync(timeoutCts.Token);
+            stderr = await stderrTask;
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
             TryKill(process);
+            await ObserveSilentlyAsync(stderrTask);
             return Error.Failure("PublicImage.ConversionTimeout", "La conversión de imagen a WebP superó el tiempo máximo permitido.");
         }
+        catch (OperationCanceledException)
+        {
+            TryKill(process);
+            await ObserveSilentlyAsync(stderrTask);
+            throw;
+        }
 
-        var stderr = await stderrTask;
         if (process.ExitCode != 0)
         {
             logger.LogWarning("FFmpeg WebP conversion exited with code {ExitCode}: {Stderr}", process.ExitCode, stderr);
@@ -280,7 +314,7 @@ public sealed partial class PublicWebpImageStorageService(
         return collapsed.Length > 72 ? collapsed[..72].TrimEnd('-') : collapsed;
     }
 
-    private static void TryDeleteFile(string path)
+    private void TryDeleteFile(string path)
     {
         try
         {
@@ -289,9 +323,21 @@ public sealed partial class PublicWebpImageStorageService(
                 File.Delete(path);
             }
         }
+        catch (Exception ex)
+        {
+            logger.LogDebug(ex, "Failed to delete temporary image file {TempPath}.", path);
+        }
+    }
+
+    private static async Task ObserveSilentlyAsync(Task task)
+    {
+        try
+        {
+            await task;
+        }
         catch
         {
-            // Best-effort temp cleanup
+            // Expected cancellation/IO error after terminating FFmpeg
         }
     }
 

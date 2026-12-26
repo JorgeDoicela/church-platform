@@ -53,7 +53,7 @@ public sealed class BroadcastAnalyticsService(
         string? userAgent,
         CancellationToken cancellationToken = default)
     {
-        var broadcast = await broadcastRepository.GetByIdAsync(broadcastId, cancellationToken);
+        var broadcast = await broadcastRepository.GetEngagementTargetAsync(broadcastId, cancellationToken);
         if (broadcast is null || broadcast.Status == BroadcastStatus.Draft)
         {
             return Result.Failure(Error.NotFound("Broadcasting.NotFound", "No se encontró la transmisión."));
@@ -127,37 +127,24 @@ public sealed class BroadcastAnalyticsService(
             return Error.NotFound("Broadcasting.NotFound", "No se encontró la transmisión en vivo.");
         }
 
-        var snapshots = await analyticsRepository.ListSnapshotsByBroadcastAsync(broadcastId, cancellationToken);
-        var events = await analyticsRepository.ListEventsByBroadcastAsync(broadcastId, cancellationToken);
         var now = dateTimeProvider.UtcNow;
+        var activeWindowCutoff = broadcast.Status == BroadcastStatus.Live ? now.AddMinutes(-2) : (DateTimeOffset?)null;
 
-        var uniqueSessions = events.Select(e => e.SessionHash).Distinct().Count();
-        var activeWebNow = broadcast.Status == BroadcastStatus.Live
-            ? events
-                .Where(e => e.OccurredAtUtc >= now.AddMinutes(-2) &&
-                            e.EventType is EngagementEventType.PageView or EngagementEventType.Play or EngagementEventType.Heartbeat)
-                .Select(e => e.SessionHash)
-                .Distinct()
-                .Count()
-            : 0;
+        var snapshots = await analyticsRepository.ListSnapshotsByBroadcastAsync(broadcastId, cancellationToken);
+        var platformSnapshots = await analyticsRepository.GetPlatformSnapshotAggregatesAsync(broadcastId, cancellationToken);
+        var eventAggregates = await analyticsRepository.GetEventAggregatesAsync(broadcastId, activeWindowCutoff, cancellationToken);
 
-        var heartbeatsBySession = events
-            .Where(e => e.EventType == EngagementEventType.Heartbeat)
-            .GroupBy(e => e.SessionHash)
-            .Select(g => g.Count())
-            .ToArray();
+        var platformBreakdown = BuildPlatformBreakdown(
+            platformSnapshots,
+            eventAggregates.PlatformActions,
+            eventAggregates.UniqueSessions,
+            eventAggregates.ActiveWebNow);
 
-        var averageWatchMinutes = heartbeatsBySession.Length > 0
-            ? Math.Round(heartbeatsBySession.Average(), 1)
-            : 0.0;
-
-        var platformBreakdown = BuildPlatformBreakdown(snapshots, events, uniqueSessions, activeWebNow);
         var peakTotalConcurrent = platformBreakdown.Sum(p => p.PeakConcurrentViewers);
         var combinedTotalViews = platformBreakdown.Sum(p => p.TotalViews);
         var totalLikes = platformBreakdown.Sum(p => p.LikesCount);
 
         var timeline = snapshots
-            .OrderBy(s => s.CapturedAtUtc)
             .Select(s => new MetricTimelinePointDto(
                 s.CapturedAtUtc,
                 s.Platform.ToString(),
@@ -167,42 +154,28 @@ public sealed class BroadcastAnalyticsService(
                 s.LikesCount))
             .ToArray();
 
-        var trafficSources = events
-            .GroupBy(e => !string.IsNullOrWhiteSpace(e.UtmSource)
-                ? e.UtmSource!
-                : !string.IsNullOrWhiteSpace(e.ReferrerHost)
-                    ? e.ReferrerHost!
-                    : "Directo")
-            .Select(g => new TrafficSourceDto(
-                g.Key,
-                g.Select(x => x.SessionHash).Distinct().Count(),
-                g.Count()))
-            .OrderByDescending(x => x.UniqueSessions)
-            .Take(10)
+        var trafficSources = eventAggregates.TrafficSources
+            .Select(t => new TrafficSourceDto(t.Source, t.UniqueSessions, t.TotalEvents))
             .ToArray();
 
-        var deviceBreakdown = events
-            .GroupBy(e => e.DeviceType)
-            .Select(g => new DeviceBreakdownDto(
-                g.Key,
-                g.Select(x => x.SessionHash).Distinct().Count()))
-            .OrderByDescending(x => x.UniqueSessions)
+        var deviceBreakdown = eventAggregates.DeviceBreakdown
+            .Select(d => new DeviceBreakdownDto(d.DeviceType, d.UniqueSessions))
             .ToArray();
 
         return new BroadcastAnalyticsSummaryDto(
             broadcast.Id,
             broadcast.Title,
             broadcast.Status.ToString(),
-            WebUniqueViewers: uniqueSessions,
-            WebActiveConcurrentNow: activeWebNow,
-            AverageWebWatchMinutes: averageWatchMinutes,
+            WebUniqueViewers: eventAggregates.UniqueSessions,
+            WebActiveConcurrentNow: eventAggregates.ActiveWebNow,
+            AverageWebWatchMinutes: eventAggregates.AverageWatchMinutes,
             PeakTotalConcurrentViewers: peakTotalConcurrent,
             CombinedTotalViews: combinedTotalViews,
             TotalLikes: totalLikes,
-            TotalExternalClicks: events.Count(e => e.EventType == EngagementEventType.ExternalClick),
-            TotalShares: events.Count(e => e.EventType == EngagementEventType.Share),
-            TotalCalendarAdds: events.Count(e => e.EventType == EngagementEventType.CalendarAdd),
-            TotalCtaClicks: events.Count(e => e.EventType == EngagementEventType.CtaClick),
+            TotalExternalClicks: eventAggregates.TotalExternalClicks,
+            TotalShares: eventAggregates.TotalShares,
+            TotalCalendarAdds: eventAggregates.TotalCalendarAdds,
+            TotalCtaClicks: eventAggregates.TotalCtaClicks,
             Timeline: timeline,
             PlatformBreakdown: platformBreakdown,
             TrafficSources: trafficSources,
@@ -217,40 +190,43 @@ public sealed class BroadcastAnalyticsService(
         var normalizedDays = Math.Clamp(days, 7, 365);
         var cutoff = dateTimeProvider.UtcNow.AddDays(-normalizedDays);
 
-        var allBroadcasts = await broadcastRepository.ListByMinistryAsync(ministryId, null, cancellationToken);
-        var scoped = allBroadcasts
-            .Where(b => (b.ActualStartUtc ?? b.ScheduledStartUtc ?? b.CreatedAtUtc) >= cutoff)
-            .ToArray();
-
-        if (scoped.Length == 0)
+        var scoped = await broadcastRepository.ListOverviewScopedAsync(ministryId, cutoff, cancellationToken);
+        if (scoped.Count == 0)
         {
             return new MinistryAnalyticsOverviewDto(normalizedDays, 0, 0, 0, 0, 0, []);
         }
 
         var ids = scoped.Select(b => b.Id).ToArray();
-        var snapshots = await analyticsRepository.ListSnapshotsByBroadcastIdsAsync(ids, cancellationToken);
-        var events = await analyticsRepository.ListEventsByBroadcastIdsAsync(ids, cancellationToken);
+        var aggregates = await analyticsRepository.GetOverviewAggregatesAsync(ids, cancellationToken);
 
-        var snapshotsByBroadcast = snapshots.GroupBy(s => s.BroadcastId).ToDictionary(g => g.Key, g => g.ToArray());
-        var eventsByBroadcast = events.GroupBy(e => e.BroadcastId).ToDictionary(g => g.Key, g => g.ToArray());
+        var snapshotsByBroadcast = aggregates.PlatformSnapshots
+            .GroupBy(s => s.BroadcastId)
+            .ToDictionary(
+                g => g.Key,
+                g => (IReadOnlyList<PlatformSnapshotAggregate>)g
+                    .Select(s => new PlatformSnapshotAggregate(s.Platform, s.PeakConcurrentViewers, s.TotalViews, s.LikesCount))
+                    .ToArray());
 
-        var rows = new List<OverviewBroadcastRowDto>(scoped.Length);
+        var eventsByBroadcast = aggregates.EventTotals
+            .ToDictionary(e => e.BroadcastId);
+
+        var rows = new List<OverviewBroadcastRowDto>(scoped.Count);
         foreach (var b in scoped)
         {
             var bSnaps = snapshotsByBroadcast.GetValueOrDefault(b.Id) ?? [];
-            var bEvents = eventsByBroadcast.GetValueOrDefault(b.Id) ?? [];
+            var bEvent = eventsByBroadcast.GetValueOrDefault(b.Id);
+            var webUnique = bEvent?.UniqueSessions ?? 0;
+            var externalClicks = bEvent?.ExternalClicks ?? 0;
 
-            var webUnique = bEvents.Select(e => e.SessionHash).Distinct().Count();
-            var breakdown = BuildPlatformBreakdown(bSnaps, bEvents, webUnique, 0);
+            var breakdown = BuildPlatformBreakdown(bSnaps, [], webUnique, 0);
             var peak = breakdown.Sum(p => p.PeakConcurrentViewers);
             var views = breakdown.Sum(p => p.TotalViews);
-            var externalClicks = bEvents.Count(e => e.EventType == EngagementEventType.ExternalClick);
 
             rows.Add(new OverviewBroadcastRowDto(
                 b.Id,
                 b.Title,
                 b.Status.ToString(),
-                b.ActualStartUtc ?? b.ScheduledStartUtc ?? b.CreatedAtUtc,
+                b.EffectiveDateUtc,
                 webUnique,
                 peak,
                 views,
@@ -315,31 +291,32 @@ public sealed class BroadcastAnalyticsService(
     }
 
     private static IReadOnlyList<PlatformBreakdownDto> BuildPlatformBreakdown(
-        IReadOnlyList<BroadcastMetricSnapshot> snapshots,
-        IReadOnlyList<BroadcastEngagementEvent> events,
+        IReadOnlyList<PlatformSnapshotAggregate> snapshots,
+        IReadOnlyList<PlatformEventActionAggregate> platformActions,
         int webUniqueSessions,
         int webActiveNow)
     {
-        var platforms = snapshots.Select(s => s.Platform.ToString())
-            .Concat(events.Where(e => e.Platform.HasValue).Select(e => e.Platform!.Value.ToString()))
+        var snapByPlatform = snapshots.ToDictionary(s => s.Platform.ToString(), StringComparer.Ordinal);
+        var actionsByPlatform = platformActions.ToDictionary(a => a.Platform.ToString(), StringComparer.Ordinal);
+
+        var platforms = snapByPlatform.Keys
+            .Concat(actionsByPlatform.Keys)
             .Append(MetricPlatform.Web.ToString())
-            .Distinct()
+            .Distinct(StringComparer.Ordinal)
             .ToArray();
 
         var result = new List<PlatformBreakdownDto>(platforms.Length);
         foreach (var platform in platforms)
         {
-            var platformSnaps = snapshots.Where(s => s.Platform.ToString() == platform).ToArray();
-            var externalClicks = events.Count(e => e.EventType == EngagementEventType.ExternalClick && e.Platform?.ToString() == platform);
-            var switches = events.Count(e => e.EventType == EngagementEventType.PlatformSwitch && e.Platform?.ToString() == platform);
+            snapByPlatform.TryGetValue(platform, out var snap);
+            actionsByPlatform.TryGetValue(platform, out var actions);
 
             if (platform == MetricPlatform.Web.ToString())
             {
-                var snapPeak = platformSnaps.Length > 0 ? platformSnaps.Max(s => s.ConcurrentViewers) : 0;
                 result.Add(new PlatformBreakdownDto(
                     platform,
-                    Math.Max(snapPeak, webActiveNow),
-                    Math.Max(webUniqueSessions, platformSnaps.Length > 0 ? platformSnaps.Max(s => s.TotalViews) : 0),
+                    Math.Max(snap?.PeakConcurrentViewers ?? 0, webActiveNow),
+                    Math.Max(webUniqueSessions, snap?.TotalViews ?? 0),
                     0,
                     0,
                     0));
@@ -348,11 +325,11 @@ public sealed class BroadcastAnalyticsService(
             {
                 result.Add(new PlatformBreakdownDto(
                     platform,
-                    platformSnaps.Length > 0 ? platformSnaps.Max(s => s.ConcurrentViewers) : 0,
-                    platformSnaps.Length > 0 ? platformSnaps.Max(s => s.TotalViews) : 0,
-                    platformSnaps.Length > 0 ? platformSnaps.Max(s => s.LikesCount) : 0,
-                    externalClicks,
-                    switches));
+                    snap?.PeakConcurrentViewers ?? 0,
+                    snap?.TotalViews ?? 0,
+                    snap?.LikesCount ?? 0,
+                    actions?.ExternalClicks ?? 0,
+                    actions?.PlatformSwitches ?? 0));
             }
         }
 

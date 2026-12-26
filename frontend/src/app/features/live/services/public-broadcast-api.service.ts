@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
+import { PublicBroadcastActiveService } from '../../../shared/broadcasts/public-broadcast-active.service';
 import {
   PublicActiveBroadcastResponse,
   PublicArchiveResponse,
@@ -11,10 +12,11 @@ import {
 @Injectable({ providedIn: 'root' })
 export class PublicBroadcastApiService {
   private readonly http = inject(HttpClient);
+  private readonly activeCache = inject(PublicBroadcastActiveService);
   private readonly baseUrl = `${environment.apiBaseUrl}/public/broadcasts`;
 
   getActive(): Observable<PublicActiveBroadcastResponse> {
-    return this.http.get<PublicActiveBroadcastResponse>(`${this.baseUrl}/active`);
+    return this.activeCache.getActive<PublicActiveBroadcastResponse>();
   }
 
   getBySlug(slug: string): Observable<PublicBroadcast> {

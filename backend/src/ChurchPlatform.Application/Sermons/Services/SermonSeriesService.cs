@@ -91,9 +91,12 @@ public sealed class SermonSeriesService(
             return Result.Failure(Error.NotFound("SermonSeries.NotFound", "No se encontró la serie solicitada."));
         }
 
-        await seriesRepository.DetachSermonsFromSeriesAsync(seriesId, cancellationToken);
-        seriesRepository.Remove(series);
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        await unitOfWork.ExecuteInTransactionAsync(async ct =>
+        {
+            await seriesRepository.DetachSermonsFromSeriesAsync(seriesId, ct);
+            seriesRepository.Remove(series);
+            await unitOfWork.SaveChangesAsync(ct);
+        }, cancellationToken);
         return Result.Success();
     }
 

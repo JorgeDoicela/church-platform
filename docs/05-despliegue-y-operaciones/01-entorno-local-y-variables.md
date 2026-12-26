@@ -4,9 +4,8 @@
 
 El proyecto opera de forma nativa tanto en desarrollo local como en producción:
 
-- **PostgreSQL 17:** servicio nativo local (puerto configurable en `ConnectionStrings:DefaultConnection`, por ejemplo `5432` o `5433`) con schemas `identity`, `communications`, `broadcasting` y `sermons`.
-- **Almacenamiento efímero local:** los archivos de video y audio utilizados para transformación se almacenan en disco (`Storage:RootPath`) y son purgados automáticamente cada hora por el `BackgroundService` `EphemeralStorageCleanupService` cuando superan `Storage:RetentionHours`.
-- **Almacenamiento público de imágenes WebP:** las portadas cargadas desde el panel administrativo se convierten con FFmpeg y se almacenan de forma persistente en `PublicMedia:RootPath` (en local apunta a `frontend/public/images/uploads`; en producción a `/var/lib/church_platform/uploads`).
+- **PostgreSQL 17:** servicio nativo local (puerto configurable en `ConnectionStrings:DefaultConnection`, por ejemplo `5432` o `5433`) con schemas `identity`, `communications`, `broadcasting`, `sermons` y `schedules`.
+- **Almacenamiento público de imágenes WebP:** las portadas cargadas desde el panel administrativo se convierten con FFmpeg (`<= 10 MiB`, lectura por streaming acotada) y se almacenan de forma persistente en `PublicMedia:RootPath` (en local apunta a `frontend/public/images/uploads`; en producción a `/var/lib/church_platform/uploads`).
 - **Frontend (Angular 21):** no almacena secretos; usa [environment.ts](../../frontend/src/environments/environment.ts) en desarrollo (`http://localhost:5000/api`) y [environment.prod.ts](../../frontend/src/environments/environment.prod.ts) en producción (`/api`).
 
 ## 2. Arquitectura de Configuración y Secretos (.NET 10 Nativo)
@@ -26,23 +25,29 @@ Toda la configuración del backend sigue el estándar nativo JSON de ASP.NET Cor
 | `Jwt:Audience` | `string` | `ChurchPlatform.Web` | Sí | Audiencia válida para tokens JWT. |
 | `Jwt:SecretKey` | `string` | — | Sí | Llave simétrica mínima de 32 caracteres para firma HMAC-SHA256. |
 | `Jwt:AccessTokenMinutes` | `int` | `60` | No | Vigencia en minutos del Access Token. |
+| `Email:PublicAppBaseUrl` | `string` | `http://localhost:4200` | Sí (prod) | URL pública base usada para construir los enlaces de restablecimiento de contraseña. |
+| `Email:TokenExpirationMinutes` | `int` | `30` | No | Vigencia en minutos de los tokens de restablecimiento de contraseña. |
+| `Email:FromAddress` | `string` | `no-reply@iglesiasoberanosenor.org` | Sí (prod) | Dirección remitente para correos transaccionales SMTP. |
+| `Email:FromName` | `string` | `Iglesia Bautista Soberano Señor` | No | Nombre visible del remitente SMTP. |
+| `Email:SmtpHost` | `string` | `""` | Sí (prod) | Servidor SMTP para envío de correos de recuperación. |
+| `Email:SmtpPort` | `int` | `587` | No | Puerto SMTP. |
+| `Email:EnableSsl` | `bool` | `true` | No | Habilita STARTTLS/SSL en la conexión SMTP. |
+| `Email:Username` | `string` | `""` | Sí (prod) | Usuario de autenticación SMTP. |
+| `Email:Password` | `string` | `""` | Sí (prod) | Contraseña de autenticación SMTP. |
 | `WebAuthn:RpId` | `string` | `localhost` | Sí | Dominio Relying Party de WebAuthn (en producción usar el dominio HTTPS, ej. `ibss-ec.com`). |
 | `WebAuthn:RpName` | `string` | `Iglesia Bautista Soberano Señor` | No | Nombre legible mostrado en el prompt biométrico del navegador. |
 | `WebAuthn:Origins` | `string[]` | `["http://localhost:4200"]` | Sí | Orígenes exactos permitidos para registro y login WebAuthn (en producción `https://...`). |
 | `WebAuthn:TimestampDriftTolerance` | `int` | `300000` | No | Tolerancia de deriva temporal en milisegundos para verificaciones FIDO2. |
-| `Storage:RootPath` | `string` | `./media-temp/storage` | Sí | Carpeta raíz del almacenamiento efímero local para entradas y salidas de transformación. |
-| `Storage:RetentionHours` | `int` | `24` | No | Horas de retención antes de que el job horario elimine archivos temporales. |
 | `PublicMedia:RootPath` | `string` | `../../../frontend/public/images/uploads` | Sí | Carpeta raíz persistente donde se guardan las imágenes WebP públicas (en producción `/var/lib/church_platform/uploads`). |
 | `PublicMedia:BaseUrlPath` | `string` | `/images/uploads` | Sí | Prefijo URL público con el que Nginx/Frontend sirve las imágenes subidas. |
 | `PublicMedia:MaxUploadBytes` | `long` | `10485760` | No | Tamaño máximo de carga de imagen en bytes (10 MiB por defecto). |
 | `PublicMedia:MaxWidthPx` | `int` | `1600` | No | Ancho máximo en píxeles al redimensionar y convertir a WebP (acotado internamente entre `320` y `3840`). |
 | `PublicMedia:WebpQuality` | `int` | `82` | No | Calidad de compresión WebP (acotada entre 50 y 95 en servicio). |
-| `MediaProcessing:FfmpegPath` | `string` | `ffmpeg` | Sí | Ruta o binario de FFmpeg para procesamiento de video, audio e imágenes WebP. |
-| `MediaProcessing:TempDirectory` | `string` | `./media-temp/work` | Sí | Carpeta temporal de trabajo por job (se limpia automáticamente al finalizar). |
-| `MediaProcessing:MaxConcurrentJobs` | `int` | `2` | No | Máximo de trabajos FFmpeg simultáneos (acotado entre `1` y `4`). |
+| `PublicMedia:FfmpegPath` | `string` | `ffmpeg` | Sí | Ruta o binario de FFmpeg para conversión de portadas públicas a WebP. |
 | `Database:AutoMigrateOnStartup` | `bool` | `false` | No | Ejecuta `MigrateAsync()` al iniciar y habilita el bloque de seeding en entornos no `Development`. En `Development`, si es `false`, no corre `MigrateAsync()` pero sí corren los seeders. |
 | `Database:SeedInitialCorpus` | `bool` | `true` | No | Ejecuta `DevelopmentCorpusSeeder.SeedAsync()` de forma idempotente para poblar sermones y transmisiones iniciales; en producción requiere `Database:AutoMigrateOnStartup = true` para ejecutarse. Puede establecerse en `false` cuando todo el contenido se gestione desde el panel admin. |
-| `BootstrapAdmin:Email` | `string` | — | No | Correo del administrador inicial creado durante el bootstrap si no existe. |
+| `BootstrapAdmins` | `object[]` | `[]` | No | Lista de cuentas superadministradoras iniciales (`Email`, `Password`, `FullName`, `Username`). Reemplaza al formato legado `BootstrapAdmin`. |
+| `BootstrapAdmin:Email` | `string` | — | No | Formato legado: correo del administrador inicial creado durante el bootstrap si no existe. |
 | `BootstrapAdmin:Password` | `string` | — | No | Contraseña del administrador inicial; si está vacía no se crea cuenta bootstrap. |
 | `YouTubeApi:ApiKey` | `string` | `""` | No | Clave de YouTube Data API v3 para polling automático de espectadores concurrentes durante transmisiones en estado `Live`. |
 | `YouTubeApi:PollingIntervalSeconds` | `int` | `180` | No | Intervalo en segundos del worker `BroadcastMetricsSyncBackgroundService` (acotado entre `60` y `900`). |
@@ -94,12 +99,13 @@ node scripts/convert-to-webp.mjs --dir frontend/public/images --quality 82 --dry
   - Sincroniza artefactos vía `rsync` con verificación de host SSH (`StrictHostKeyChecking=yes`).
   - Copia imágenes semilla de `/images/uploads/` hacia `/var/lib/church_platform/uploads/` con `--ignore-existing` (sin `--delete`) para preservar las subidas existentes de producción.
   - Reinicia `church_platform_api`, valida `nginx -t`, recarga `nginx` y verifica `GET /health`, `/api/public/sermons/featured?recentCount=3` y `/api/public/broadcasts/active`.
-- **Servicio systemd ([church_platform_api.service](../../deploy/lightsail/church_platform_api.service)):** Ejecuta `/opt/church_platform/backend/ChurchPlatform.Api.dll` bajo el usuario `churchapp` con `ASPNETCORE_ENVIRONMENT=Production`, `ASPNETCORE_URLS=http://127.0.0.1:5000`, dependencia sobre `postgresql.service`, hardening (`NoNewPrivileges=true`, `PrivateTmp=true`, `ProtectSystem=strict`), lectura de configuración desde `/etc/church_platform/appsettings.Production.json` y escritura restringida a `/var/lib/church_platform/media-temp` y `/var/lib/church_platform/uploads`.
+- **Servicio systemd ([church_platform_api.service](../../deploy/lightsail/church_platform_api.service)):** Ejecuta `/opt/church_platform/backend/ChurchPlatform.Api.dll` bajo el usuario `churchapp` con `ASPNETCORE_ENVIRONMENT=Production`, `ASPNETCORE_URLS=http://127.0.0.1:5000`, dependencia sobre `postgresql.service`, cuotas de recursos (`CPUQuota=75%`, `MemoryHigh=512M`, `MemoryMax=768M`, `TimeoutStopSec=60`, `LimitNOFILE=65536`), hardening (`NoNewPrivileges=true`, `PrivateTmp=true`, `ProtectSystem=strict`, `ProtectHome=true`, `ProtectKernelTunables=true`, `ProtectControlGroups=true`, `RestrictSUIDSGID=true`, `LockPersonality=true`), lectura de configuración desde `/etc/church_platform/appsettings.Production.json` y escritura restringida a `/var/lib/church_platform/uploads`.
 - **Reverse Proxy Nginx ([nginx-church_platform.conf](../../deploy/lightsail/nginx-church_platform.conf)):**
-  - Redirige HTTP (`80`) a HTTPS (`443`, `http2 on`, TLS 1.2/1.3).
-  - Sirve el frontend estático desde `/var/www/church_platform` con fallback SPA (`/index.html`) y MIME `text/javascript` para `.mjs`.
-  - Sirve `/images/uploads/` directamente desde `/var/lib/church_platform/uploads/` mediante `location ^~ /images/uploads/` con caché inmutable de 30 días.
-  - Permite subidas de hasta `2G` (`client_max_body_size 2G`) y reenvía `/api/` y `/health` a `http://127.0.0.1:5000` sin buffering de peticiones (`proxy_request_buffering off`, timeouts de `600s`).
+  - Redirige HTTP (`80`) a HTTPS (`443`, `http2 on`, TLS 1.2/1.3, `server_tokens off`, `ssl_session_cache shared:SSL:10m`).
+  - Habilita compresión `gzip` (`comp_level 5`) para JSON, JS, CSS, SVG y WOFF2.
+  - Sirve el frontend estático desde `/var/www/church_platform` con caché `no-cache` para `index.html`, caché `public, immutable` de 1 año para bundles y assets con hash, fallback SPA (`/index.html`) y MIME `text/javascript` para `.mjs`.
+  - Sirve `/images/uploads/` directamente desde `/var/lib/church_platform/uploads/` mediante `location ^~ /images/uploads/` con caché inmutable de 30 días preservando las cabeceras de seguridad.
+  - Limita el cuerpo de peticiones a `15m` (`client_max_body_size 15m`) y reenvía `/api/` y `/health` a `http://127.0.0.1:5000` (timeouts de `60s`).
   - Aplica cabeceras de seguridad: `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` y `Content-Security-Policy` con allowlist explícita de hosts de imágenes e iframes (Google Maps, YouTube, Facebook, TikTok y Vimeo).
 
 > [!WARNING]

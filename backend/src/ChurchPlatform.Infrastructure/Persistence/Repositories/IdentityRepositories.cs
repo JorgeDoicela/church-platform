@@ -9,6 +9,7 @@ public sealed class UserRepository(ApplicationDbContext dbContext) : IUserReposi
     public Task<User?> GetByIdWithRolesAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         return dbContext.Users
+            .AsSplitQuery()
             .Include(u => u.MinistryRoles)
                 .ThenInclude(mr => mr.Role)
             .Include(u => u.MinistryRoles)
@@ -19,6 +20,7 @@ public sealed class UserRepository(ApplicationDbContext dbContext) : IUserReposi
     public Task<User?> GetByEmailWithRolesAsync(string email, CancellationToken cancellationToken = default)
     {
         return dbContext.Users
+            .AsSplitQuery()
             .Include(u => u.MinistryRoles)
                 .ThenInclude(mr => mr.Role)
             .Include(u => u.MinistryRoles)
@@ -30,6 +32,7 @@ public sealed class UserRepository(ApplicationDbContext dbContext) : IUserReposi
     {
         var normalized = identifier.Trim().ToLowerInvariant();
         var query = dbContext.Users
+            .AsSplitQuery()
             .Include(u => u.MinistryRoles)
                 .ThenInclude(mr => mr.Role)
             .Include(u => u.MinistryRoles)

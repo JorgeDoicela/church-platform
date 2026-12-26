@@ -267,7 +267,6 @@ export class MainShellComponent implements OnInit {
       route: '/communications',
       requiredPermissions: [
         PERMISSIONS.communications.projectsRead,
-        PERMISSIONS.communications.assetsRead,
         PERMISSIONS.communications.tasksRead
       ]
     },

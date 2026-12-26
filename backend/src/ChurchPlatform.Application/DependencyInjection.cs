@@ -15,8 +15,6 @@ public static class DependencyInjection
         services.AddScoped<IPasswordResetService, PasswordResetService>();
         services.AddScoped<IPasskeyService, PasskeyService>();
         services.AddScoped<IMediaProjectService, MediaProjectService>();
-        services.AddScoped<IMediaAssetService, MediaAssetService>();
-        services.AddScoped<IMediaJobService, MediaJobService>();
         services.AddScoped<ICoordinationTaskService, CoordinationTaskService>();
         services.AddScoped<ILiveBroadcastService, LiveBroadcastService>();
         services.AddScoped<IBroadcastAnalyticsService, BroadcastAnalyticsService>();

@@ -12,6 +12,7 @@ import { NextServiceOccurrence } from '../utils/visit-schedule.util';
         class="hero-bg"
         [src]="content().heroImageUrl"
         [alt]="content().heroImageAlt"
+        fetchpriority="high"
         decoding="async" />
       <div class="hero-scrim" aria-hidden="true"></div>
 

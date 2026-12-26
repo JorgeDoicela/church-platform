@@ -14,13 +14,6 @@ public static class Permissions
     {
         public const string ProjectsRead = "communications:projects:read";
         public const string ProjectsManage = "communications:projects:manage";
-        public const string AssetsRead = "communications:assets:read";
-        public const string AssetsUpload = "communications:assets:upload";
-        public const string AssetsDownload = "communications:assets:download";
-        public const string AssetsDelete = "communications:assets:delete";
-        public const string MediaCut = "communications:media:cut";
-        public const string MediaAlignAudio = "communications:media:align_audio";
-        public const string MediaDownloadExternal = "communications:media:download_external";
         public const string TasksRead = "communications:tasks:read";
         public const string TasksManage = "communications:tasks:manage";
     }
@@ -59,13 +52,6 @@ public static class Permissions
 
         (Communications.ProjectsRead, "Communications", "View media projects and folders"),
         (Communications.ProjectsManage, "Communications", "Create, edit and archive media projects"),
-        (Communications.AssetsRead, "Communications", "Browse media library assets"),
-        (Communications.AssetsUpload, "Communications", "Upload video, audio, image and document assets"),
-        (Communications.AssetsDownload, "Communications", "Download media assets and processed outputs"),
-        (Communications.AssetsDelete, "Communications", "Delete media assets from storage"),
-        (Communications.MediaCut, "Communications", "Enqueue video and audio cutting jobs"),
-        (Communications.MediaAlignAudio, "Communications", "Enqueue audio alignment and loudness normalization jobs"),
-        (Communications.MediaDownloadExternal, "Communications", "Enqueue external media downloads into the library"),
         (Communications.TasksRead, "Communications", "View communications coordination tasks"),
         (Communications.TasksManage, "Communications", "Create, assign and update coordination tasks"),
 

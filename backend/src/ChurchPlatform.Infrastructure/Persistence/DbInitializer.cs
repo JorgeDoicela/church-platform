@@ -54,7 +54,7 @@ public sealed class DbInitializer(
             commsMinistry = Ministry.Create(
                 "communications",
                 "Communications",
-                "Media production, video editing, audio alignment, asset library and team coordination.");
+                "Communications projects, broadcasting, sermons, schedules and team coordination.");
             await dbContext.Ministries.AddAsync(commsMinistry, cancellationToken);
         }
 
@@ -79,16 +79,13 @@ public sealed class DbInitializer(
 
         if (volunteerRole is null)
         {
-            volunteerRole = Role.Create("Communications Volunteer", "Read, upload, download and task coordination access.", isSystemRole: true);
+            volunteerRole = Role.Create("Communications Volunteer", "Read and task coordination access.", isSystemRole: true);
             await dbContext.Roles.AddAsync(volunteerRole, cancellationToken);
         }
 
         string[] volunteerPermCodes =
         [
             Permissions.Communications.ProjectsRead,
-            Permissions.Communications.AssetsRead,
-            Permissions.Communications.AssetsUpload,
-            Permissions.Communications.AssetsDownload,
             Permissions.Communications.TasksRead,
             Permissions.Communications.TasksManage,
             Permissions.Broadcasting.LivesRead,

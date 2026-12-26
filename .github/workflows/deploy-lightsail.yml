@@ -100,6 +100,7 @@ jobs:
             sudo chown -R www-data:www-data /var/www/church_platform
             sudo chown -R churchapp:www-data /var/lib/church_platform/uploads
             sudo chmod -R g+rX /var/lib/church_platform/uploads
+            sudo chmod g+s /var/lib/church_platform/uploads
             rm -rf /tmp/church-deploy
 
             sudo systemctl restart church_platform_api

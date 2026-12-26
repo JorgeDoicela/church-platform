@@ -1,5 +1,4 @@
 import { Routes } from '@angular/router';
-import { MainShellComponent } from './core/layout/main-shell.component';
 import { authGuard, permissionGuard } from './core/rbac/permission.guard';
 import { PERMISSIONS } from './core/rbac/permissions.constants';
 
@@ -31,7 +30,7 @@ export const routes: Routes = [
   },
   {
     path: '',
-    component: MainShellComponent,
+    loadComponent: () => import('./core/layout/main-shell.component').then((m) => m.MainShellComponent),
     canActivate: [authGuard],
     children: [
       {
@@ -39,7 +38,6 @@ export const routes: Routes = [
         canActivate: [
           permissionGuard([
             PERMISSIONS.communications.projectsRead,
-            PERMISSIONS.communications.assetsRead,
             PERMISSIONS.communications.tasksRead
           ])
         ],

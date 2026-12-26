@@ -30,7 +30,7 @@ public sealed class BroadcastPrayerService(
             return Result.Success();
         }
 
-        var broadcast = await broadcastRepository.GetByIdAsync(broadcastId, cancellationToken);
+        var broadcast = await broadcastRepository.GetEngagementTargetAsync(broadcastId, cancellationToken);
         if (broadcast is null || broadcast.Status == BroadcastStatus.Draft)
         {
             return Result.Failure(Error.NotFound("Broadcasting.NotFound", "No se encontró la transmisión."));

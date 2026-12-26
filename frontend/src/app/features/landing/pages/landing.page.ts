@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { environment } from '../../../../environments/environment';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ThemeService } from '../../../core/services/theme.service';
@@ -9,6 +10,7 @@ import {
   buildScheduleSummary
 } from '../../../shared/schedules/public-schedule.utils';
 import { PublicSchedulesService } from '../../../shared/schedules/public-schedules.service';
+import { PublicBroadcastActiveService } from '../../../shared/broadcasts/public-broadcast-active.service';
 import {
   IBSS_NAVBAR_BRAND,
   NavbarActionButton,
@@ -168,6 +170,8 @@ interface PublicArchivePayload {
 })
 export class LandingPageComponent implements OnInit {
   private readonly http = inject(HttpClient);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly publicBroadcastActive = inject(PublicBroadcastActiveService);
   private readonly publicSchedulesService = inject(PublicSchedulesService);
   protected readonly authService = inject(AuthService);
   protected readonly themeService = inject(ThemeService);
@@ -175,14 +179,18 @@ export class LandingPageComponent implements OnInit {
   protected readonly hasLiveNow = signal(false);
 
   ngOnInit(): void {
-    this.http
-      .get<{ hasLiveNow: boolean }>(`${environment.apiBaseUrl}/public/broadcasts/active`)
+    this.publicBroadcastActive
+      .getActive()
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (res) => this.hasLiveNow.set(Boolean(res.hasLiveNow)),
         error: () => this.hasLiveNow.set(false)
       });
 
-    this.publicSchedulesService.listPublic().subscribe({
+    this.publicSchedulesService
+      .listPublic()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
       next: (schedules) => {
         if (schedules.length === 0) {
           return;

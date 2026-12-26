@@ -2,6 +2,7 @@ using ChurchPlatform.Api.Common;
 using ChurchPlatform.Application.Identity;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace ChurchPlatform.Api.Controllers.Identity;
 
@@ -74,7 +75,9 @@ public sealed class PasskeysController(IPasskeyService passkeyService) : ApiCont
 
     [HttpPost("login/options")]
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitingPolicies.AuthLogin)]
     [ProducesResponseType(typeof(PasskeyChallengeResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
     public async Task<IActionResult> BeginLogin(
         [FromBody] PasskeyLoginOptionsRequest? request,
         CancellationToken cancellationToken)
@@ -85,9 +88,11 @@ public sealed class PasskeysController(IPasskeyService passkeyService) : ApiCont
 
     [HttpPost("login/verify")]
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitingPolicies.AuthLogin)]
     [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
     public async Task<IActionResult> CompleteLogin(
         [FromBody] PasskeyLoginVerifyRequest request,
         CancellationToken cancellationToken)

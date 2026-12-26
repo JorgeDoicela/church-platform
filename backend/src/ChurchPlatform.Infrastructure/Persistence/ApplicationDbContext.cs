@@ -24,8 +24,6 @@ public sealed class ApplicationDbContext(
     public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();
 
     public DbSet<MediaProject> MediaProjects => Set<MediaProject>();
-    public DbSet<MediaAsset> MediaAssets => Set<MediaAsset>();
-    public DbSet<MediaJob> MediaJobs => Set<MediaJob>();
     public DbSet<CoordinationTask> CoordinationTasks => Set<CoordinationTask>();
 
     public DbSet<LiveBroadcast> LiveBroadcasts => Set<LiveBroadcast>();
@@ -63,5 +61,22 @@ public sealed class ApplicationDbContext(
         }
 
         return base.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task ExecuteInTransactionAsync(Func<CancellationToken, Task> operation, CancellationToken cancellationToken = default)
+    {
+        if (Database.CurrentTransaction is not null)
+        {
+            await operation(cancellationToken);
+            return;
+        }
+
+        var strategy = Database.CreateExecutionStrategy();
+        await strategy.ExecuteAsync(async () =>
+        {
+            await using var transaction = await Database.BeginTransactionAsync(cancellationToken);
+            await operation(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        });
     }
 }

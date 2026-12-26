@@ -4,11 +4,14 @@ using ChurchPlatform.Application.Sermons.Services;
 using ChurchPlatform.Domain.Identity;
 using ChurchPlatform.Infrastructure.Auth;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OutputCaching;
 
 namespace ChurchPlatform.Api.Controllers.Sermons;
 
 [Route("api/ministries/{ministryId:guid}/sermon-series")]
-public sealed class SermonSeriesController(ISermonSeriesService seriesService) : ApiControllerBase
+public sealed class SermonSeriesController(
+    ISermonSeriesService seriesService,
+    IOutputCacheStore outputCacheStore) : ApiControllerBase
 {
     [HttpGet]
     [HasPermission(Permissions.Sermons.CatalogRead)]
@@ -31,9 +34,13 @@ public sealed class SermonSeriesController(ISermonSeriesService seriesService) :
         CancellationToken cancellationToken = default)
     {
         var result = await seriesService.CreateAsync(ministryId, request, cancellationToken);
-        return result.IsSuccess
-            ? StatusCode(StatusCodes.Status201Created, result.Value)
-            : HandleFailure(result.Error);
+        if (result.IsSuccess)
+        {
+            await outputCacheStore.EvictByTagAsync(OutputCachePolicies.PublicSermons, cancellationToken);
+            return StatusCode(StatusCodes.Status201Created, result.Value);
+        }
+
+        return HandleFailure(result.Error);
     }
 
     [HttpPut("{seriesId:guid}")]
@@ -48,6 +55,11 @@ public sealed class SermonSeriesController(ISermonSeriesService seriesService) :
         CancellationToken cancellationToken = default)
     {
         var result = await seriesService.UpdateAsync(ministryId, seriesId, request, cancellationToken);
+        if (result.IsSuccess)
+        {
+            await outputCacheStore.EvictByTagAsync(OutputCachePolicies.PublicSermons, cancellationToken);
+        }
+
         return ToActionResult(result);
     }
 
@@ -61,6 +73,11 @@ public sealed class SermonSeriesController(ISermonSeriesService seriesService) :
         CancellationToken cancellationToken = default)
     {
         var result = await seriesService.DeleteAsync(ministryId, seriesId, cancellationToken);
+        if (result.IsSuccess)
+        {
+            await outputCacheStore.EvictByTagAsync(OutputCachePolicies.PublicSermons, cancellationToken);
+        }
+
         return ToActionResult(result);
     }
 }

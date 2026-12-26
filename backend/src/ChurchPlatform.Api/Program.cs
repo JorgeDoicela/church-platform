@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using ChurchPlatform.Api.Common;
@@ -5,6 +6,7 @@ using ChurchPlatform.Api.Middleware;
 using ChurchPlatform.Application;
 using ChurchPlatform.Infrastructure;
 using ChurchPlatform.Infrastructure.Persistence;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
@@ -61,9 +63,42 @@ builder.Services.AddControllers(options =>
         };
     });
 
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.ForwardLimit = 1;
+    options.KnownProxies.Clear();
+    options.KnownProxies.Add(IPAddress.Loopback);
+    options.KnownProxies.Add(IPAddress.IPv6Loopback);
+});
+
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
-builder.Services.AddHealthChecks();
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+});
+builder.Services.AddOutputCache(options =>
+{
+    options.AddPolicy(OutputCachePolicies.PublicSchedules, policy =>
+        policy.Expire(TimeSpan.FromMinutes(5))
+            .SetVaryByHeader("Origin")
+            .Tag(OutputCachePolicies.PublicSchedules));
+
+    options.AddPolicy(OutputCachePolicies.PublicSermons, policy =>
+        policy.Expire(TimeSpan.FromMinutes(2))
+            .SetVaryByQuery("*")
+            .SetVaryByHeader("Origin")
+            .Tag(OutputCachePolicies.PublicSermons));
+
+    options.AddPolicy(OutputCachePolicies.PublicBroadcasts, policy =>
+        policy.Expire(TimeSpan.FromSeconds(30))
+            .SetVaryByQuery("*")
+            .SetVaryByHeader("Origin")
+            .Tag(OutputCachePolicies.PublicBroadcasts));
+});
+builder.Services.AddHealthChecks()
+    .AddCheck<DatabaseHealthCheck>("postgresql");
 
 builder.Services.AddRateLimiter(options =>
 {
@@ -110,6 +145,18 @@ builder.Services.AddRateLimiter(options =>
                 QueueLimit = 0
             }));
 
+    options.AddPolicy(RateLimitingPolicies.AuthLogin, httpContext =>
+        RateLimitPartition.GetSlidingWindowLimiter(
+            partitionKey: ResolveClientIp(httpContext),
+            factory: _ => new SlidingWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(1),
+                SegmentsPerWindow = 2,
+                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                QueueLimit = 0
+            }));
+
     options.AddPolicy(RateLimitingPolicies.AuthPasswordReset, httpContext =>
         RateLimitPartition.GetFixedWindowLimiter(
             partitionKey: ResolveClientIp(httpContext),
@@ -139,6 +186,7 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+app.UseForwardedHeaders();
 app.UseExceptionHandler();
 
 if (builder.Configuration.GetValue<bool>("Database:AutoMigrateOnStartup") || app.Environment.IsDevelopment())
@@ -171,8 +219,10 @@ if (builder.Configuration.GetValue<bool>("Database:AutoMigrateOnStartup") || app
     }
 }
 
+app.UseResponseCompression();
 app.UseCors("FrontendPolicy");
 app.UseRateLimiter();
+app.UseOutputCache();
 app.UseAuthentication();
 app.UseAuthorization();
 
@@ -181,17 +231,5 @@ app.MapHealthChecks("/health");
 
 app.Run();
 
-static string ResolveClientIp(HttpContext httpContext)
-{
-    var forwardedFor = httpContext.Request.Headers["X-Forwarded-For"].FirstOrDefault();
-    if (!string.IsNullOrWhiteSpace(forwardedFor))
-    {
-        var firstIp = forwardedFor.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault();
-        if (!string.IsNullOrWhiteSpace(firstIp))
-        {
-            return firstIp;
-        }
-    }
-
-    return httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
-}
+static string ResolveClientIp(HttpContext httpContext) =>
+    httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";

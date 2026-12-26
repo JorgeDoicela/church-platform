@@ -5,11 +5,14 @@ using ChurchPlatform.Domain.Identity;
 using ChurchPlatform.Domain.Schedules;
 using ChurchPlatform.Infrastructure.Auth;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OutputCaching;
 
 namespace ChurchPlatform.Api.Controllers.Schedules;
 
 [Route("api/ministries/{ministryId:guid}/schedules")]
-public sealed class SchedulesController(IServiceScheduleService scheduleService) : ApiControllerBase
+public sealed class SchedulesController(
+    IServiceScheduleService scheduleService,
+    IOutputCacheStore outputCacheStore) : ApiControllerBase
 {
     [HttpGet]
     [HasPermission(Permissions.Schedules.CatalogRead)]
@@ -56,9 +59,13 @@ public sealed class SchedulesController(IServiceScheduleService scheduleService)
         CancellationToken cancellationToken = default)
     {
         var result = await scheduleService.CreateAsync(ministryId, request, cancellationToken);
-        return result.IsSuccess
-            ? CreatedAtAction(nameof(GetById), new { ministryId, scheduleId = result.Value.Id }, result.Value)
-            : HandleFailure(result.Error);
+        if (result.IsSuccess)
+        {
+            await outputCacheStore.EvictByTagAsync(OutputCachePolicies.PublicSchedules, cancellationToken);
+            return CreatedAtAction(nameof(GetById), new { ministryId, scheduleId = result.Value.Id }, result.Value);
+        }
+
+        return HandleFailure(result.Error);
     }
 
     [HttpPut("{scheduleId:guid}")]
@@ -73,6 +80,11 @@ public sealed class SchedulesController(IServiceScheduleService scheduleService)
         CancellationToken cancellationToken = default)
     {
         var result = await scheduleService.UpdateAsync(ministryId, scheduleId, request, cancellationToken);
+        if (result.IsSuccess)
+        {
+            await outputCacheStore.EvictByTagAsync(OutputCachePolicies.PublicSchedules, cancellationToken);
+        }
+
         return ToActionResult(result);
     }
 
@@ -86,6 +98,11 @@ public sealed class SchedulesController(IServiceScheduleService scheduleService)
         CancellationToken cancellationToken = default)
     {
         var result = await scheduleService.SetActiveAsync(ministryId, scheduleId, true, cancellationToken);
+        if (result.IsSuccess)
+        {
+            await outputCacheStore.EvictByTagAsync(OutputCachePolicies.PublicSchedules, cancellationToken);
+        }
+
         return ToActionResult(result);
     }
 
@@ -99,6 +116,11 @@ public sealed class SchedulesController(IServiceScheduleService scheduleService)
         CancellationToken cancellationToken = default)
     {
         var result = await scheduleService.SetActiveAsync(ministryId, scheduleId, false, cancellationToken);
+        if (result.IsSuccess)
+        {
+            await outputCacheStore.EvictByTagAsync(OutputCachePolicies.PublicSchedules, cancellationToken);
+        }
+
         return ToActionResult(result);
     }
 
@@ -112,6 +134,11 @@ public sealed class SchedulesController(IServiceScheduleService scheduleService)
         CancellationToken cancellationToken = default)
     {
         var result = await scheduleService.ReorderAsync(ministryId, request, cancellationToken);
+        if (result.IsSuccess)
+        {
+            await outputCacheStore.EvictByTagAsync(OutputCachePolicies.PublicSchedules, cancellationToken);
+        }
+
         return ToActionResult(result);
     }
 
@@ -125,6 +152,11 @@ public sealed class SchedulesController(IServiceScheduleService scheduleService)
         CancellationToken cancellationToken = default)
     {
         var result = await scheduleService.DeleteAsync(ministryId, scheduleId, cancellationToken);
+        if (result.IsSuccess)
+        {
+            await outputCacheStore.EvictByTagAsync(OutputCachePolicies.PublicSchedules, cancellationToken);
+        }
+
         return ToActionResult(result);
     }
 }
