@@ -111,3 +111,30 @@
   font-weight: 300;
   line-height: 1.7;
 }
+
+@media (max-width: 640px) {
+  .public-section {
+    padding: 2.5rem 1rem;
+  }
+
+  .public-eyebrow {
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+  }
+
+  .public-heading {
+    font-size: clamp(1.38rem, 5.8vw, 1.65rem);
+    line-height: 1.2;
+  }
+
+  .public-subtitle {
+    font-size: 0.9rem;
+    line-height: 1.55;
+  }
+
+  .grid-2,
+  .grid-3,
+  .grid-4 {
+    gap: var(--space-4);
+  }
+}

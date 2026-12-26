@@ -135,6 +135,43 @@ import { NextServiceOccurrence } from '../utils/visit-schedule.util';
       min-height: 46px;
       padding-inline: 1.5rem;
     }
+
+    @media (max-width: 640px) {
+      .visit-hero {
+        min-height: 360px;
+        padding: 3rem 1rem 2.5rem;
+      }
+
+      .hero-copy {
+        gap: var(--space-3);
+      }
+
+      .hero-kicker {
+        font-size: 0.66rem;
+        letter-spacing: 0.1em;
+      }
+
+      .hero-title {
+        font-size: clamp(1.75rem, 7vw, 2.2rem);
+        line-height: 1.1;
+      }
+
+      .hero-subtitle {
+        font-size: 0.9rem;
+        line-height: 1.55;
+      }
+
+      .hero-actions {
+        margin-top: var(--space-1);
+        gap: var(--space-2);
+      }
+
+      .hero-btn {
+        min-height: 40px;
+        padding-inline: 1.15rem;
+        font-size: 0.84rem;
+      }
+    }
   `]
 })
 export class VisitHeroComponent {

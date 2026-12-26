@@ -141,6 +141,30 @@ import { ChurchEventItem } from '../models/landing.models';
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
+
+    @media (max-width: 640px) {
+      .events-grid {
+        gap: var(--space-4);
+      }
+
+      .event-body {
+        padding: var(--space-4);
+        gap: var(--space-2);
+      }
+
+      .event-title {
+        font-size: 1rem;
+      }
+
+      .event-meta li {
+        font-size: 0.8rem;
+      }
+
+      .event-description {
+        font-size: 0.84rem;
+        line-height: 1.55;
+      }
+    }
   `]
 })
 export class EventsGridComponent {

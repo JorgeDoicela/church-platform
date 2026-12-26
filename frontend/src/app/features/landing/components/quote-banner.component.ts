@@ -78,6 +78,26 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       color: var(--brand-gold);
       letter-spacing: 0.05em;
     }
+
+    @media (max-width: 640px) {
+      .quote-banner {
+        padding: 2.75rem var(--space-4);
+      }
+
+      .quote-icon {
+        width: 24px;
+        height: 18px;
+      }
+
+      .quote-text {
+        font-size: 1.05rem;
+        line-height: 1.5;
+      }
+
+      .quote-author {
+        font-size: 0.78rem;
+      }
+    }
   `]
 })
 export class QuoteBannerComponent {

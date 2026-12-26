@@ -167,8 +167,15 @@ const FALLBACK_LIVE_COVER = '/images/landing/community/03-auditorio-adoracion-am
     }
 
     @media (max-width: 640px) {
+      .premiere-billboard { min-height: 440px; }
+      .billboard-content { padding: 4.5rem 1rem 2.25rem; gap: var(--space-6); }
+      .billboard-main { gap: var(--space-3); }
+      .billboard-title { font-size: clamp(1.5rem, 6.8vw, 1.9rem); line-height: 1.15; }
+      .billboard-meta { font-size: .8rem; }
+      .billboard-summary { font-size: .88rem; line-height: 1.55; }
       .billboard-actions { width: 100%; }
-      .stream-play-btn, .stream-sec-btn { flex: 1 1 170px; }
+      .stream-play-btn, .stream-sec-btn { flex: 1 1 150px; padding: .65rem 1.15rem; font-size: .84rem; }
+      .timer-value { font-size: 1.35rem; }
     }
   `]
 })

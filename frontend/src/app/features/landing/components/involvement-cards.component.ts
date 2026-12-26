@@ -216,17 +216,45 @@ import { InvolvementCardItem } from '../models/landing.models';
     @media (max-width: 900px) {
       .involvement-accordion {
         flex-direction: column;
+        gap: var(--space-4);
       }
 
       .involvement-card,
       .involvement-card.is-expanded {
         flex: none;
-        min-height: 320px;
+        min-height: 260px;
+        border-radius: var(--radius-lg);
+      }
+
+      .card-content {
+        padding: var(--space-5);
+      }
+
+      .card-icon svg {
+        width: 22px;
+        height: 22px;
+      }
+
+      .card-bottom {
+        gap: var(--space-2);
+      }
+
+      .card-eyebrow {
+        font-size: 0.66rem;
+      }
+
+      .card-title {
+        font-size: 1.25rem;
       }
 
       .card-desc-collapse {
         grid-template-rows: 1fr;
         opacity: 1;
+      }
+
+      .card-desc {
+        font-size: 0.86rem;
+        line-height: 1.5;
       }
     }
   `]

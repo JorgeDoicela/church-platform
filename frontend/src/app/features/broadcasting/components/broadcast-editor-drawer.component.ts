@@ -163,7 +163,7 @@ interface DraftPlatformLink {
                 </div>
                 <div class="field">
                   <label for="bc-ctas">Botones CTA (Etiqueta | https://...)</label>
-                  <textarea id="bc-ctas" rows="3" class="input mono" formControlName="ctasText" placeholder="Soy nuevo | https://ibss.doicela.dev"></textarea>
+                  <textarea id="bc-ctas" rows="3" class="input mono" formControlName="ctasText" placeholder="Soy nuevo | https://ibss-ec.com"></textarea>
                 </div>
               </div>
             }

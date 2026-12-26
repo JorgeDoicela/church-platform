@@ -175,6 +175,10 @@ type MapViewMode = 'google' | '3d';
 
     .visit-cta {
       margin-top: var(--space-2);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-3);
     }
 
     .contact-list {
@@ -341,31 +345,65 @@ type MapViewMode = 'google' | '3d';
     }
 
     @media (max-width: 640px) {
+      .visit-layout,
+      .visit-header {
+        gap: var(--space-5);
+      }
+
+      .visit-title {
+        font-size: 1.55rem;
+      }
+
+      .visit-subtitle {
+        font-size: 0.9rem;
+      }
+
+      .contact-list {
+        gap: var(--space-4);
+      }
+
+      .contact-value {
+        font-size: 0.88rem;
+      }
+
       .map-panel {
-        min-height: 500px;
+        min-height: 0;
+        border-radius: var(--radius-lg);
+        display: flex;
+        flex-direction: column;
       }
 
       .map-frame,
       .map-3d-view,
       .map-3d-placeholder {
-        height: 500px;
+        height: 340px;
       }
 
       .map-mode-switch {
-        top: auto;
-        bottom: var(--space-3);
+        top: var(--space-3);
         left: var(--space-3);
         right: auto;
+        bottom: auto;
+      }
+
+      .map-mode-btn {
+        padding: 0.38rem 0.78rem;
+        font-size: 0.72rem;
       }
 
       .map-pin-card {
-        top: var(--space-3);
-        left: var(--space-3);
-        right: var(--space-3);
-        bottom: auto;
+        position: static;
         max-width: none;
+        border-radius: 0;
+        border: 0;
+        border-top: 1px solid var(--border-subtle);
+        box-shadow: none;
         padding: var(--space-3) var(--space-4);
-        gap: var(--space-2);
+        gap: var(--space-3);
+      }
+
+      .map-pin-address {
+        font-size: 0.82rem;
       }
     }
   `]

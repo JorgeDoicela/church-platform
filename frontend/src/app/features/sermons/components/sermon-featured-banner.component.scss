@@ -76,9 +76,14 @@
 }
 
 @media (max-width: 640px) {
-  .stream-billboard { min-height: 540px; }
-  .billboard-actions { width: 100%; }
-  .stream-play-btn, .stream-sec-btn { flex: 1 1 160px; }
+  .stream-billboard { min-height: 440px; }
+  .billboard-content { padding: 4.5rem 1rem 2.25rem; gap: var(--space-5); }
+  .billboard-main { gap: var(--space-3); }
+  .billboard-title { font-size: clamp(1.5rem, 6.8vw, 1.9rem); line-height: 1.15; }
+  .billboard-meta { font-size: .8rem; }
+  .billboard-summary { font-size: .88rem; line-height: 1.55; }
+  .billboard-actions { width: 100%; gap: var(--space-2); }
+  .stream-play-btn, .stream-sec-btn { flex: 1 1 140px; padding: .65rem 1.15rem; font-size: .84rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

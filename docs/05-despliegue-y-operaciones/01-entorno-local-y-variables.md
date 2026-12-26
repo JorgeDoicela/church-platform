@@ -26,7 +26,7 @@ Toda la configuración del backend sigue el estándar nativo JSON de ASP.NET Cor
 | `Jwt:Audience` | `string` | `ChurchPlatform.Web` | Sí | Audiencia válida para tokens JWT. |
 | `Jwt:SecretKey` | `string` | — | Sí | Llave simétrica mínima de 32 caracteres para firma HMAC-SHA256. |
 | `Jwt:AccessTokenMinutes` | `int` | `60` | No | Vigencia en minutos del Access Token. |
-| `WebAuthn:RpId` | `string` | `localhost` | Sí | Dominio Relying Party de WebAuthn (en producción usar el dominio HTTPS, ej. `ibss.doicela.dev`). |
+| `WebAuthn:RpId` | `string` | `localhost` | Sí | Dominio Relying Party de WebAuthn (en producción usar el dominio HTTPS, ej. `ibss-ec.com`). |
 | `WebAuthn:RpName` | `string` | `Iglesia Bautista Soberano Señor` | No | Nombre legible mostrado en el prompt biométrico del navegador. |
 | `WebAuthn:Origins` | `string[]` | `["http://localhost:4200"]` | Sí | Orígenes exactos permitidos para registro y login WebAuthn (en producción `https://...`). |
 | `WebAuthn:TimestampDriftTolerance` | `int` | `300000` | No | Tolerancia de deriva temporal en milisegundos para verificaciones FIDO2. |

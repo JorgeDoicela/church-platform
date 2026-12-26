@@ -130,6 +130,31 @@ import { SermonItem } from '../models/landing.models';
       color: var(--accent-primary);
       white-space: nowrap;
     }
+
+    @media (max-width: 640px) {
+      .sermon-body {
+        padding: var(--space-4);
+        gap: var(--space-2);
+      }
+
+      .sermon-title {
+        font-size: 0.98rem;
+      }
+
+      .sermon-excerpt {
+        font-size: 0.84rem;
+        line-height: 1.55;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+
+      .sermon-footer {
+        flex-wrap: wrap;
+        font-size: 0.75rem;
+      }
+    }
   `]
 })
 export class RecentSermonsGridComponent {

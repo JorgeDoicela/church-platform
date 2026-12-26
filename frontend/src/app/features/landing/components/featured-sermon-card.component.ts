@@ -277,15 +277,61 @@ const ALLOWED_EMBED_HOSTS = new Set<string>([
     @media (max-width: 768px) {
       .featured-cinema {
         aspect-ratio: auto;
-        min-height: 420px;
+        min-height: 360px;
+        border-radius: var(--radius-lg);
+      }
+
+      .cinema-scrim {
+        background: linear-gradient(
+          to top,
+          rgba(var(--scrim-rgb), 0.94) 0%,
+          rgba(var(--scrim-rgb), 0.62) 52%,
+          rgba(var(--scrim-rgb), 0.22) 100%
+        );
+      }
+
+      .cinema-overlay {
+        padding: var(--space-5);
+        justify-content: space-between;
+        gap: var(--space-5);
       }
 
       .cinema-play-btn {
-        top: 36%;
+        position: relative;
+        top: auto;
+        left: auto;
+        transform: none;
+        align-self: center;
+        margin: var(--space-5) 0 var(--space-2);
+      }
+
+      .play-ring {
+        width: 58px;
+        height: 58px;
+        box-shadow: 0 0 0 8px rgba(255, 255, 255, 0.14), var(--shadow-md);
+      }
+
+      .play-ring svg {
+        width: 24px;
+        height: 24px;
       }
 
       .cinema-bottom {
         align-items: flex-start;
+        gap: var(--space-3);
+      }
+
+      .cinema-eyebrow {
+        font-size: 0.66rem;
+      }
+
+      .cinema-title {
+        font-size: 1.28rem;
+        line-height: 1.2;
+      }
+
+      .cinema-meta {
+        font-size: 0.78rem;
       }
     }
   `]

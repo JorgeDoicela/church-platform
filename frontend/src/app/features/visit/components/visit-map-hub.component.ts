@@ -306,7 +306,18 @@ type MapViewMode = 'google' | '3d';
 
     @media (max-width: 640px) {
       .map-panel {
-        min-height: 420px;
+        min-height: 0;
+        border-radius: var(--radius-lg);
+        display: flex;
+        flex-direction: column;
+      }
+
+      .map-frame,
+      .map-3d-view,
+      .map-placeholder {
+        position: relative;
+        inset: auto;
+        height: 340px;
       }
 
       .map-mode-switch {
@@ -314,11 +325,33 @@ type MapViewMode = 'google' | '3d';
         left: var(--space-3);
       }
 
+      .map-mode-btn {
+        padding: 0.38rem 0.78rem;
+        font-size: 0.72rem;
+      }
+
       .map-pin-card {
-        left: var(--space-3);
-        right: var(--space-3);
-        bottom: var(--space-3);
+        position: static;
+        border-radius: 0;
+        border: 0;
+        border-top: 1px solid var(--border-subtle);
+        box-shadow: none;
         padding: var(--space-3) var(--space-4);
+        gap: var(--space-3);
+      }
+
+      .pin-address {
+        font-size: 0.82rem;
+      }
+
+      .guide-panel {
+        padding: var(--space-5);
+        border-radius: var(--radius-lg);
+        gap: var(--space-4);
+      }
+
+      .guide-heading {
+        font-size: 1.2rem;
       }
     }
   `]
