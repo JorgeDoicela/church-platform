@@ -44,4 +44,5 @@ Catálogo maestro de la documentación técnica de **Church Platform** bajo el e
 
 | Documento | Descripción técnica |
 | :--- | :--- |
-| [01 - Entorno Local, Variables y Despliegue](05-despliegue-y-operaciones/01-entorno-local-y-variables.md) | Configuración nativa de PostgreSQL 17, `appsettings.json` + `dotnet user-secrets` (local), `/etc/church_platform/appsettings.Production.json` (producción), CI/CD, Lightsail, Nginx, pruebas y scripts auxiliares. |
+| [01 - Entorno Local, Variables y Despliegue](05-despliegue-y-operaciones/01-entorno-local-y-variables.md) | Configuración nativa de PostgreSQL 17, `appsettings.json` + `dotnet user-secrets` (local), `/etc/church_platform/appsettings.Production.json` (producción), CI/CD, Lightsail, Nginx, perfil de bajo consumo, pruebas y scripts auxiliares. |
+| [02 - Migración a Servidor Compartido](05-despliegue-y-operaciones/02-migracion-servidor-compartido.md) | Guía paso a paso para respaldar, aprovisionar, migrar y convivir con otros proyectos en otro servidor Linux (puertos, vhosts Nginx sin `_`, PostgreSQL compartido, `sudoers` y GitHub Actions). |

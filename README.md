@@ -107,6 +107,7 @@ La documentación completa se mantiene bajo el estándar Docs-as-Code con taxono
 - [Módulo Sermones UI (Catálogo Público y Panel)](docs/04-frontend-web/04-modulo-sermones-ui.md)
 - [Módulo Visítanos UI (`/visitanos`)](docs/04-frontend-web/05-modulo-visitanos-ui.md)
 - [Entorno Local, Variables y Despliegue](docs/05-despliegue-y-operaciones/01-entorno-local-y-variables.md)
+- [Guía de Migración a Servidor Compartido](docs/05-despliegue-y-operaciones/02-migracion-servidor-compartido.md)
 
 ## Seguridad y Licencia
 
