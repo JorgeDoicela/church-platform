@@ -148,6 +148,15 @@ La unidad [church_platform_api.service](../../deploy/lightsail/church_platform_a
 - `DOTNET_gcServer=0`, `DOTNET_GCConserveMemory=9`, `DOTNET_GCHeapHardLimit=0x10000000` (heap máximo de 256 MiB)
 - `MemoryHigh=320M`, `MemoryMax=480M`, `CPUQuota=75%`
 
+### 4.5 Consideraciones para Servidores ARM64 / `aarch64` (ej. Oracle Cloud Always Free Ampere A1)
+
+Si el servidor destino utiliza arquitectura **ARM64 (`aarch64`)** (por ejemplo, una instancia Oracle Cloud Ampere A1 de 4 vCPU y 24 GB RAM):
+
+1. **Workflow de publicación ([deploy-lightsail.yml](../../.github/workflows/deploy-lightsail.yml)):** reemplaza `-r linux-x64` por `-r linux-arm64` (o elimina la bandera `-r` para publicar un binario framework-dependent portable entre `x64` y `arm64`).
+2. **Runtime `.NET 10`:** instala el paquete `aspnetcore-runtime-10.0` correspondiente a `arm64` desde los repositorios oficiales de Microsoft o mediante `dotnet-install.sh --runtime aspnetcore --channel 10.0 --architecture arm64`.
+3. **Firewall en Oracle Cloud (OCI):** abre los puertos TCP `80` y `443` tanto en la **Security List / Network Security Group (NSG)** de la consola de OCI como en el firewall interno del sistema operativo (`iptables`/`nftables`, ya que las imágenes Ubuntu/Debian de OCI bloquean tráfico entrante por defecto).
+4. **PostgreSQL en servidor compartido de 24 GB RAM:** ajusta los parámetros de PostgreSQL al tamaño del nuevo equipo (por ejemplo `shared_buffers = 1GB` o `2GB`, `effective_cache_size = 6GB`, `max_connections = 100`), manteniendo un rol y una base de datos independientes por proyecto y conservando las cuotas `systemd` de la API para aislar cada aplicación.
+
 Activa la unidad y Nginx en el nuevo servidor:
 
 ```bash
