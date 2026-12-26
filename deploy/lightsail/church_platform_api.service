@@ -12,6 +12,9 @@ UMask=0027
 WorkingDirectory=/opt/church_platform/backend
 Environment=ASPNETCORE_ENVIRONMENT=Production
 Environment=ASPNETCORE_URLS=http://127.0.0.1:5000
+Environment=DOTNET_gcServer=0
+Environment=DOTNET_GCConserveMemory=9
+Environment=DOTNET_GCHeapHardLimit=0x10000000
 ExecStart=/usr/bin/dotnet /opt/church_platform/backend/ChurchPlatform.Api.dll
 Restart=on-failure
 RestartSec=5
@@ -19,8 +22,8 @@ KillSignal=SIGINT
 TimeoutStopSec=60
 LimitNOFILE=65536
 CPUQuota=75%
-MemoryHigh=450M
-MemoryMax=640M
+MemoryHigh=320M
+MemoryMax=480M
 SyslogIdentifier=church_platform_api
 
 NoNewPrivileges=true

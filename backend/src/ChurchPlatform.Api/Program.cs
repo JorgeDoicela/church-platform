@@ -80,6 +80,9 @@ builder.Services.AddResponseCompression(options =>
 });
 builder.Services.AddOutputCache(options =>
 {
+    options.SizeLimit = 16 * 1024 * 1024;
+    options.MaximumBodySize = 512 * 1024;
+
     options.AddPolicy(OutputCachePolicies.PublicSchedules, policy =>
         policy.Expire(TimeSpan.FromMinutes(5))
             .SetVaryByHeader("Origin")

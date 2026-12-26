@@ -99,7 +99,8 @@ node scripts/convert-to-webp.mjs --dir frontend/public/images --quality 82 --dry
   - Sincroniza artefactos vía `rsync` con verificación de host SSH (`StrictHostKeyChecking=yes`).
   - Copia imágenes semilla de `/images/uploads/` hacia `/var/lib/church_platform/uploads/` con `--ignore-existing` (sin `--delete`) para preservar las subidas existentes de producción, y aplica `chown -R churchapp:www-data`, `chmod -R g+rX` y `chmod g+s` para heredar permisos de lectura para Nginx.
   - Reinicia `church_platform_api`, valida `nginx -t`, recarga `nginx` y verifica `GET /health`, `/api/public/sermons/featured?recentCount=3` y `/api/public/broadcasts/active`.
-- **Servicio systemd ([church_platform_api.service](../../deploy/lightsail/church_platform_api.service)):** Ejecuta `/opt/church_platform/backend/ChurchPlatform.Api.dll` bajo el usuario `churchapp` (`SupplementaryGroups=www-data`, `UMask=0027`) con `ASPNETCORE_ENVIRONMENT=Production`, `ASPNETCORE_URLS=http://127.0.0.1:5000`, dependencia sobre `postgresql.service`, cuotas de recursos (`CPUQuota=75%`, `MemoryHigh=450M`, `MemoryMax=640M`, `TimeoutStopSec=60`, `LimitNOFILE=65536`), hardening (`NoNewPrivileges=true`, `PrivateTmp=true`, `ProtectSystem=strict`, `ProtectHome=true`, `ProtectKernelTunables=true`, `ProtectControlGroups=true`, `RestrictSUIDSGID=true`, `LockPersonality=true`), lectura de configuración desde `/etc/church_platform/appsettings.Production.json` y escritura restringida a `/var/lib/church_platform/uploads`.
+- **Servicio systemd ([church_platform_api.service](../../deploy/lightsail/church_platform_api.service)):** Ejecuta `/opt/church_platform/backend/ChurchPlatform.Api.dll` bajo el usuario `churchapp` (`SupplementaryGroups=www-data`, `UMask=0027`) con `ASPNETCORE_ENVIRONMENT=Production`, `ASPNETCORE_URLS=http://127.0.0.1:5000`, perfil de GC de bajo consumo (`DOTNET_gcServer=0`, `DOTNET_GCConserveMemory=9`, `DOTNET_GCHeapHardLimit=0x10000000` = 256 MiB), dependencia sobre `postgresql.service`, cuotas de recursos (`CPUQuota=75%`, `MemoryHigh=320M`, `MemoryMax=480M`, `TimeoutStopSec=60`, `LimitNOFILE=65536`), hardening (`NoNewPrivileges=true`, `PrivateTmp=true`, `ProtectSystem=strict`, `ProtectHome=true`, `ProtectKernelTunables=true`, `ProtectControlGroups=true`, `RestrictSUIDSGID=true`, `LockPersonality=true`), lectura de configuración desde `/etc/church_platform/appsettings.Production.json` y escritura restringida a `/var/lib/church_platform/uploads`.
+- **Caché HTTP acotada en API:** `OutputCache` en [Program.cs](../../backend/src/ChurchPlatform.Api/Program.cs) opera con `SizeLimit = 16 MiB` y `MaximumBodySize = 512 KiB` para prevenir crecimiento no acotado de RAM en el VPS.
 - **Reverse Proxy Nginx ([nginx-church_platform.conf](../../deploy/lightsail/nginx-church_platform.conf)):**
   - Redirige HTTP (`80`) a HTTPS (`443`, `http2 on`, TLS 1.2/1.3, `server_tokens off`, `ssl_session_cache shared:SSL:10m`).
   - Habilita compresión `gzip` (`comp_level 5`) para JSON, JS (`text/javascript` y `application/javascript`), CSS y SVG.
@@ -115,3 +116,15 @@ node scripts/convert-to-webp.mjs --dir frontend/public/images --quality 82 --dry
 3. Asegurar que `/etc/systemd/system/church_platform_api.service` coincida con [church_platform_api.service](../../deploy/lightsail/church_platform_api.service) (incluyendo `/var/lib/church_platform/uploads` en `ReadWritePaths`).
 4. Recargar `systemd`, validar Nginx y reiniciar servicios: `sudo systemctl daemon-reload && sudo systemctl restart church_platform_api && sudo nginx -t && sudo systemctl reload nginx`.
 5. Verificar salud y endpoints públicos: `curl -fsS http://127.0.0.1:5000/health`, `/api/public/sermons/featured?recentCount=3` y `/api/public/broadcasts/active`.
+
+### 5.2 Perfil de Bajo Consumo en VPS Lightsail (1 GB RAM)
+
+Para permitir la convivencia prolongada con otros servicios en una instancia de 1 GB RAM sin escalar de plan, el servidor aplica los siguientes límites permanentes:
+
+| Servicio | Archivo en servidor | Configuración aplicada |
+| :--- | :--- | :--- |
+| API `.NET 10` | `/etc/systemd/system/church_platform_api.service` | `DOTNET_gcServer=0`, `DOTNET_GCConserveMemory=9`, `DOTNET_GCHeapHardLimit=0x10000000` (256 MiB), `MemoryHigh=320M`, `MemoryMax=480M`, `CPUQuota=75%`. |
+| PostgreSQL 17 | `/etc/postgresql/17/main/conf.d/99-lightsail-lowmem.conf` | `shared_buffers = 64MB`, `max_connections = 35`, `work_mem = 2MB`, `effective_cache_size = 256MB`. |
+| `systemd-journald` | `/etc/systemd/journald.conf.d/99-lowmem.conf` | `SystemMaxUse=50M`, `RuntimeMaxUse=16M`. |
+| Nginx | `/etc/nginx/nginx.conf` | `worker_processes 1;`. |
+| APT | `/var/cache/apt` | Limpieza periódica con `sudo apt-get clean`. |
