@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /auth
+Disallow: /communications
+Disallow: /broadcasting
+Disallow: /schedules
+Disallow: /security
+Disallow: /forbidden
+
+Sitemap: https://ibss-ec.com/sitemap.xml
