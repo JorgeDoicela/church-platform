@@ -17,7 +17,7 @@ Ubicación: [frontend/src/app/features/live](../../frontend/src/app/features/liv
 | [broadcast-archive-grid.component.ts](../../frontend/src/app/features/live/components/broadcast-archive-grid.component.ts) | Biblioteca filtrable de cultos y prédicas pasadas. |
 | [safe-embed-url.pipe.ts](../../frontend/src/app/features/live/pipes/safe-embed-url.pipe.ts) | Valida el origen HTTPS contra allowlist antes de invocar `DomSanitizer.bypassSecurityTrustResourceUrl`. |
 | [live-telemetry.service.ts](../../frontend/src/app/features/live/services/live-telemetry.service.ts) | Registra eventos de visualización y heartbeats cada 60s solo con pestaña visible. |
-| [public-broadcast-api.service.ts](../../frontend/src/app/features/live/services/public-broadcast-api.service.ts) | Cliente HTTP tipado hacia `/api/public/broadcasts/*`. |
+| [public-broadcast-api.service.ts](../../frontend/src/app/features/live/services/public-broadcast-api.service.ts) | Cliente HTTP tipado hacia `/api/public/broadcasts/*`; delega `GET /active` a la caché compartida [PublicBroadcastActiveService](../../frontend/src/app/shared/broadcasts/public-broadcast-active.service.ts) (TTL 30 s). |
 | [live-helpers.util.ts](../../frontend/src/app/features/live/utils/live-helpers.util.ts) | Utilidades de validación de URLs de embed y helpers puros (cubiertos por [live-helpers.util.spec.ts](../../frontend/src/app/features/live/utils/live-helpers.util.spec.ts)). |
 
 ## 2. Feature Administrativa `broadcasting` (`/broadcasting`)
@@ -26,7 +26,7 @@ Ubicación: [frontend/src/app/features/broadcasting](../../frontend/src/app/feat
 
 | Archivo | Responsabilidad |
 | :--- | :--- |
-| [broadcasting.routes.ts](../../frontend/src/app/features/broadcasting/broadcasting.routes.ts) | Ruta lazy-loaded dentro de `MainShellComponent` con `BroadcastingStateService` proveído a nivel de ruta. |
+| [broadcasting.routes.ts](../../frontend/src/app/features/broadcasting/broadcasting.routes.ts) | Ruta lazy-loaded dentro de `MainShellComponent` (lazy) con `BroadcastingStateService` proveído a nivel de ruta. |
 | [broadcasting-workspace.page.ts](../../frontend/src/app/features/broadcasting/pages/broadcasting-workspace.page.ts) | Orquesta pestañas `Transmisiones`, `Analíticas` y `Peticiones de Oración`. |
 | [broadcast-editor-drawer.component.ts](../../frontend/src/app/features/broadcasting/components/broadcast-editor-drawer.component.ts) | Drawer responsive con validación `resolve-url` (oEmbed auto-fill) y gestión de enlaces multiplataforma. |
 | [live-control-bar.component.ts](../../frontend/src/app/features/broadcasting/components/live-control-bar.component.ts) | Controles operativos (`Iniciar En Vivo`, `Finalizar`, `Archivar`, `Eliminar`, enlace público). |
@@ -39,5 +39,5 @@ Ubicación: [frontend/src/app/features/broadcasting](../../frontend/src/app/feat
 
 ## 3. Integración con la Portada Pública (`landing`)
 
-- El botón `En vivo` de [landing.page.ts](../../frontend/src/app/features/landing/pages/landing.page.ts) navega a `/envivo`, y la portada consulta `/api/public/broadcasts/active` para mostrar el banner superior automático cuando hay un culto en vivo.
+- El botón `En vivo` de [landing.page.ts](../../frontend/src/app/features/landing/pages/landing.page.ts) navega a `/envivo`, y la portada comparte la consulta de `/api/public/broadcasts/active` mediante [PublicBroadcastActiveService](../../frontend/src/app/shared/broadcasts/public-broadcast-active.service.ts) para mostrar el banner superior automático cuando hay un culto en vivo.
 - Para las secciones de prédicas en portada, `LandingPageComponent` prioriza `/api/public/sermons/featured?recentCount=3` y utiliza `/api/public/broadcasts/archive?page=1&pageSize=4` como respaldo automático antes de recurrir a `DEFAULT_LANDING_CONTENT`.

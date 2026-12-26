@@ -77,7 +77,7 @@ church_platform/
 │   └── src/app/
 │       ├── core/             # Auth, WebAuthn, RBAC, interceptores, tema, layout shell
 │       ├── shared/           # Componentes UI presentacionales reutilizables (TopNavbar, VisitMap3d, Loader, etc.)
-│       └── features/         # Módulos lazy-loaded (landing, live, sermons, visit, auth, security, forbidden, communications, broadcasting, sermons-admin)
+│       └── features/         # Módulos lazy-loaded (landing, live, sermons, visit, auth, security, forbidden, communications, broadcasting, sermons-admin, schedules-admin)
 └── docs/                     # Documentación técnica Docs-as-Code
     ├── 00-indice-general.md
     ├── 01-arquitectura/

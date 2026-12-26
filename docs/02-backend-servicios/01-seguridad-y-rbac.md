@@ -17,7 +17,7 @@ Implementados en [AuthController.cs](../../backend/src/ChurchPlatform.Api/Contro
 
 | Método | Ruta | Acceso | Descripción | Códigos HTTP |
 | :--- | :--- | :--- | :--- | :--- |
-| `POST` | `/api/auth/login` | Anónimo | Valida correo y contraseña, emite `AccessToken` JWT y devuelve perfil con ministerios y permisos. | `200`, `400`, `401` |
+| `POST` | `/api/auth/login` | Anónimo (`auth-login`) | Valida correo o nombre de usuario (`Username`) y contraseña, emite `AccessToken` JWT y devuelve perfil con ministerios y permisos. | `200`, `400`, `401`, `429` |
 | `POST` | `/api/auth/forgot-password` | Anónimo (`auth-password-reset`) | Valida existencia de cuenta activa, genera token temporal (hash SHA-256) y envía el enlace por correo electrónico. | `200`, `400`, `404`, `429` |
 | `POST` | `/api/auth/reset-password` | Anónimo (`auth-password-reset`) | Valida el token de un solo uso y la fortaleza de la nueva contraseña, actualiza el hash PBKDF2 y revoca tokens pendientes. | `200`, `400`, `429` |
 | `GET` | `/api/auth/me` | Autenticado | Devuelve el perfil actualizado del usuario autenticado (`UserProfileDto`), ministerios y permisos efectivos. | `200`, `401`, `404` |
@@ -33,8 +33,8 @@ Implementados en [PasskeysController.cs](../../backend/src/ChurchPlatform.Api/Co
 | `GET` | `/api/auth/passkeys` | Autenticado | Lista las llaves biométricas registradas del usuario actual. | `200`, `401` |
 | `PATCH` | `/api/auth/passkeys/{passkeyId}` | Autenticado | Renombra el dispositivo asociado a una llave registrada. | `200`, `400`, `401`, `404` |
 | `DELETE` | `/api/auth/passkeys/{passkeyId}` | Autenticado | Revoca y elimina una llave registrada del usuario actual. | `204`, `401`, `404` |
-| `POST` | `/api/auth/passkeys/login/options` | Anónimo | Genera opciones `PublicKeyCredentialRequestOptions` (con o sin filtro por correo). | `200` |
-| `POST` | `/api/auth/passkeys/login/verify` | Anónimo | Verifica la firma biométrica, actualiza `SignCount`/`LastUsedAtUtc` y emite JWT. | `200`, `400`, `401` |
+| `POST` | `/api/auth/passkeys/login/options` | Anónimo (`auth-login`) | Genera opciones `PublicKeyCredentialRequestOptions` (con o sin filtro por correo o nombre de usuario). | `200`, `429` |
+| `POST` | `/api/auth/passkeys/login/verify` | Anónimo (`auth-login`) | Verifica la firma biométrica, actualiza `SignCount`/`LastUsedAtUtc` y emite JWT. | `200`, `400`, `401`, `429` |
 
 ## 2. Modelo RBAC Basado en Permisos con Alcance por Ministerio
 
@@ -105,7 +105,7 @@ Sembrados de forma idempotente por [DbInitializer.cs](../../backend/src/ChurchPl
 
 - **Communications Leader:** Todos los permisos de los módulos `Communications`, `Broadcasting`, `Sermons` y `Schedules`.
 - **Communications Volunteer:** `communications:projects:read`, `communications:tasks:read`, `communications:tasks:manage`, `broadcasting:lives:read`, `broadcasting:analytics:read`, `sermons:catalog:read`, `schedules:catalog:read`.
-- **Bootstrap Super Administrator:** Si `BootstrapAdmin:Email` y `BootstrapAdmin:Password` están definidos y la cuenta no existe, se crea un usuario con `IsSuperAdmin = true` asignado al rol `Communications Leader` en el ministerio `communications`.
+- **Bootstrap Super Administrators:** Si `BootstrapAdmins` (array de objetos con `Email`, `Password`, `FullName`, `Username`; o el formato legado `BootstrapAdmin:Email` / `BootstrapAdmin:Password`) tiene cuentas definidas que no existen aún, se crean usuarios con `IsSuperAdmin = true` asignados al rol `Communications Leader` en el ministerio `communications`.
 
 ## 5. Rate Limiting y CORS
 

@@ -33,7 +33,7 @@ Ubicación: [frontend/src/app/features/sermons-admin](../../frontend/src/app/fea
 
 | Archivo | Responsabilidad |
 | :--- | :--- |
-| [sermons-admin.routes.ts](../../frontend/src/app/features/sermons-admin/sermons-admin.routes.ts) | Ruta lazy-loaded `/sermons` dentro de `MainShellComponent`. |
+| [sermons-admin.routes.ts](../../frontend/src/app/features/sermons-admin/sermons-admin.routes.ts) | Ruta lazy-loaded `/sermons` dentro de `MainShellComponent` (lazy). |
 | [sermons-workspace.page.ts](../../frontend/src/app/features/sermons-admin/pages/sermons-workspace.page.ts) | Pestañas **Sermones** (filtros por estado, búsqueda instantánea, publicar/borrador/archivar, destacar en portada, copiar enlace público y eliminar) y **Series**. |
 | [sermon-admin-row.component.ts](../../frontend/src/app/features/sermons-admin/components/sermon-admin-row.component.ts) | Fila operativa de cada sermón con acciones rápidas protegidas por permisos RBAC. |
 | [sermon-editor-drawer.component.ts](../../frontend/src/app/features/sermons-admin/components/sermon-editor-drawer.component.ts) | Panel lateral con resolución automática de video (`POST /resolve-video-url`), carga directa de portada con conversión a WebP (`POST /upload-image`, categoría `sermons`) y edición completa de metadatos y notas. |

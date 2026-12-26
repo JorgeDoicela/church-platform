@@ -43,11 +43,14 @@ Implementados en [PublicBroadcastsController.cs](../../backend/src/ChurchPlatfor
 
 | Método | Ruta | Protección | Descripción | Códigos HTTP |
 | :--- | :--- | :--- | :--- | :--- |
-| `GET` | `/api/public/broadcasts/active` | Anónimo | Devuelve `activeLive`, `nextScheduled` y `latestReplay`. | `200` |
-| `GET` | `/api/public/broadcasts/archive` | Anónimo | Listado paginado de transmisiones finalizadas/archivadas (`series`, `speaker`, `search`, `page`, `pageSize`). | `200` |
-| `GET` | `/api/public/broadcasts/{slug}` | Anónimo | Detalle público de una transmisión por slug (excluye `Draft`). | `200`, `404` |
+| `GET` | `/api/public/broadcasts/active` | Anónimo · `OutputCache` (`30 s`, `VaryByHeader("Origin")`) | Devuelve `activeLive`, `nextScheduled` y `latestReplay`. | `200` |
+| `GET` | `/api/public/broadcasts/archive` | Anónimo · `OutputCache` (`30 s`, `VaryByQuery("*")`, `VaryByHeader("Origin")`) | Listado paginado de transmisiones finalizadas/archivadas (`series`, `speaker`, `search`, `page`, `pageSize`). | `200` |
+| `GET` | `/api/public/broadcasts/{slug}` | Anónimo · `OutputCache` (`30 s`, `VaryByHeader("Origin")`) | Detalle público de una transmisión por slug (excluye `Draft`). | `200`, `404` |
 | `POST` | `/api/public/broadcasts/{broadcastId}/events` | Rate Limit `public-telemetry` (60/min) | Registra evento de telemetría anónima (`PageView`, `Play`, `Heartbeat`, `PlatformSwitch`, `ExternalClick`, `Share`, `CalendarAdd`, `CtaClick`). | `204`, `404`, `429` |
 | `POST` | `/api/public/broadcasts/{broadcastId}/prayers` | Rate Limit `public-prayers` (5/10min) + Honeypot | Registra una petición de oración asociada a la transmisión. | `204`, `400`, `404`, `429` |
+
+> [!NOTE]
+> Los endpoints públicos `GET` utilizan la política `OutputCachePolicies.PublicBroadcasts` (`public-broadcasts`), invalidada automáticamente mediante `IOutputCacheStore.EvictByTagAsync` en todas las mutaciones de `BroadcastsController`.
 
 ## 4. Endpoints Administrativos (`/api/ministries/{ministryId}/broadcasts`)
 

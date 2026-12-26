@@ -8,7 +8,7 @@ Implementados en [PublicSchedulesController.cs](../../backend/src/ChurchPlatform
 
 | Método | Ruta | Acceso | Descripción | Códigos HTTP |
 | :--- | :--- | :--- | :--- | :--- |
-| `GET` | `/api/public/schedules` | Anónimo | Lista todos los horarios activos (`IsActive = true`) ordenados por `DisplayOrder`, `DayOfWeek` y `StartTime`. | `200` |
+| `GET` | `/api/public/schedules` | Anónimo · `OutputCache` (`5 min`, `VaryByHeader("Origin")`) | Lista todos los horarios activos (`IsActive = true`) ordenados por `DisplayOrder`, `DayOfWeek` y `StartTime`. Invalidado automáticamente mediante `EvictByTagAsync("public-schedules")` en las mutaciones de `SchedulesController`. | `200` |
 
 ## 2. Endpoints Administrativos (`/api/ministries/{ministryId}/schedules`)
 

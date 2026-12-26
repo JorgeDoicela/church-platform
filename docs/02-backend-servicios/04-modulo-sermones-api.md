@@ -20,11 +20,14 @@ Implementados en [PublicSermonsController.cs](../../backend/src/ChurchPlatform.A
 
 | Método | Ruta | Protección | Descripción | Códigos HTTP |
 | :--- | :--- | :--- | :--- | :--- |
-| `GET` | `/api/public/sermons` | Anónimo | Catálogo paginado de sermones publicados con filtros `series`, `speaker`, `bibleBook`, `tag`, `search`, `page` (`1`), `pageSize` (`12`) y facetas dinámicas (`series`, `speakers`, `bibleBooks`). | `200` |
-| `GET` | `/api/public/sermons/featured?recentCount=3` | Anónimo | Devuelve el sermón destacado vigente (o el publicado más reciente) junto a los `recentCount` sermones publicados más recientes. | `200` |
-| `GET` | `/api/public/sermons/series` | Anónimo | Lista las series no archivadas que cuentan con al menos un sermón publicado. | `200` |
-| `GET` | `/api/public/sermons/{slug}` | Anónimo | Detalle completo del sermón publicado, incluyendo `relatedSermons` (misma serie o recientes). | `200`, `404` |
+| `GET` | `/api/public/sermons` | Anónimo · `OutputCache` (`2 min`, `VaryByQuery("*")`, `VaryByHeader("Origin")`) | Catálogo paginado de sermones publicados con filtros `series`, `speaker`, `bibleBook`, `tag`, `search`, `page` (`1`), `pageSize` (`12`) y facetas dinámicas (`series`, `speakers`, `bibleBooks`). | `200` |
+| `GET` | `/api/public/sermons/featured?recentCount=3` | Anónimo · `OutputCache` (`2 min`, `VaryByQuery("*")`, `VaryByHeader("Origin")`) | Devuelve el sermón destacado vigente (o el publicado más reciente) junto a los `recentCount` sermones publicados más recientes. | `200` |
+| `GET` | `/api/public/sermons/series` | Anónimo · `OutputCache` (`2 min`, `VaryByHeader("Origin")`) | Lista las series no archivadas que cuentan con al menos un sermón publicado. | `200` |
+| `GET` | `/api/public/sermons/{slug}` | Anónimo · `OutputCache` (`2 min`, `VaryByHeader("Origin")`) | Detalle completo del sermón publicado, incluyendo `relatedSermons` (misma serie o recientes). | `200`, `404` |
 | `POST` | `/api/public/sermons/{sermonId}/view` | Rate Limit `public-telemetry` (60/min) | Incremento atómico de `ViewCount` en SQL (`ExecuteUpdateAsync`). | `204`, `404`, `429` |
+
+> [!NOTE]
+> Los endpoints públicos `GET` utilizan la política `OutputCachePolicies.PublicSermons` (`public-sermons`), invalidada automáticamente mediante `IOutputCacheStore.EvictByTagAsync` en todas las mutaciones de `SermonsController` y `SermonSeriesController`.
 
 ## 3. Endpoints Administrativos RBAC
 
@@ -66,4 +69,4 @@ Implementado en [PublicWebpImageStorageService.cs](../../backend/src/ChurchPlatf
 1. Valida categoría permitida (`sermons`, `series`, `events`, `ministries`) y tamaño máximo (`PublicMedia:MaxUploadBytes`, 10 MiB por defecto).
 2. Verifica firma binaria (magic bytes) de PNG, JPEG, WebP o GIF; rechaza cualquier otro archivo independientemente de su extensión.
 3. Normaliza `slugHint` (o nombre de archivo) eliminando acentos y caracteres no ASCII, añade un sufijo hexadecimal de 8 caracteres y ejecuta FFmpeg (`-vf scale='min(1600,iw)':-2 -c:v libwebp -quality 82 -compression_level 6`).
-4. Mueve el resultado a `{PublicMedia:RootPath}/{category}/{yyyy}/{MM}/{slug}-{shortId}.webp` y retorna `{ relativeUrl, fileName, sizeBytes, contentType: "image/webp" }`.
+4. Procesa en el directorio temporal `{PublicMedia:RootPath}/.tmp` (mismo filesystem para `File.Move` atómico), mueve el resultado a `{PublicMedia:RootPath}/{category}/{yyyy}/{MM}/{slug}-{shortId}.webp` y retorna `{ relativeUrl, fileName, sizeBytes, contentType: "image/webp" }`.

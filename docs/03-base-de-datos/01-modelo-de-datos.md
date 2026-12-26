@@ -12,7 +12,7 @@ La persistencia se gestiona mediante EF Core 10 y `Npgsql.EntityFrameworkCore.Po
 > **Convención física en PostgreSQL:** los nombres de **schemas y tablas** están en `snake_case` (definidos explícitamente mediante `ToTable("...", "schema")`), pero EF Core no usa `EFCore.NamingConventions` ni `.HasColumnName(...)`, por lo que **todas las columnas físicas en PostgreSQL se crean en `PascalCase`** (por ejemplo, `"Id"`, `"MinistryId"`, `"CreatedAtUtc"`, `"TagsJson"`). En consultas SQL directas contra PostgreSQL, los nombres de columna deben citarse con comillas dobles.
 
 > [!NOTE]
-> **Columnas de auditoría (`AuditableEntity`):** las entidades auditables (`users`, `ministries`, `roles`, `user_passkeys`, `media_projects`, `coordination_tasks`, `live_broadcasts`, `broadcast_prayer_requests`, `sermon_series`, `sermons` y `service_schedules`) incluyen automáticamente las columnas `CreatedAtUtc` (`timestamptz`), `CreatedBy` (`uuid`, nullable), `UpdatedAtUtc` (`timestamptz`, nullable) y `UpdatedBy` (`uuid`, nullable), gestionadas por `ApplicationDbContext.SaveChangesAsync`.
+> **Columnas de auditoría (`AuditableEntity`):** las entidades auditables (`users`, `ministries`, `roles`, `user_passkeys`, `password_reset_tokens`, `media_projects`, `coordination_tasks`, `live_broadcasts`, `broadcast_prayer_requests`, `sermon_series`, `sermons` y `service_schedules`) incluyen automáticamente las columnas `CreatedAtUtc` (`timestamptz`), `CreatedBy` (`uuid`, nullable), `UpdatedAtUtc` (`timestamptz`, nullable) y `UpdatedBy` (`uuid`, nullable), gestionadas por `ApplicationDbContext.SaveChangesAsync`.
 
 ---
 
@@ -24,6 +24,7 @@ La persistencia se gestiona mediante EF Core 10 y `Npgsql.EntityFrameworkCore.Po
 erDiagram
     USERS ||--o{ USER_MINISTRY_ROLES : "has"
     USERS ||--o{ USER_PASSKEYS : "registers"
+    USERS ||--o{ PASSWORD_RESET_TOKENS : "requests"
     ROLES ||--o{ USER_MINISTRY_ROLES : "assigned_in"
     MINISTRIES ||--o{ USER_MINISTRY_ROLES : "scopes"
     ROLES ||--o{ ROLE_PERMISSIONS : "grants"
@@ -34,6 +35,7 @@ erDiagram
     USERS {
         uuid Id PK
         varchar Email UK
+        varchar Username UK
         varchar FullName
         varchar PasswordHash
         boolean IsActive
@@ -87,6 +89,16 @@ erDiagram
         varchar Transports
         boolean IsBackedUp
         timestamptz LastUsedAtUtc
+    }
+
+    PASSWORD_RESET_TOKENS {
+        uuid Id PK
+        uuid UserId FK
+        varchar TokenHash UK
+        timestamptz ExpiresAtUtc
+        timestamptz UsedAtUtc
+        timestamptz RevokedAtUtc
+        varchar RequestedFromIp
     }
 
     MEDIA_PROJECTS {
@@ -250,13 +262,14 @@ Configurado en [IdentityConfigurations.cs](../../backend/src/ChurchPlatform.Infr
 
 | Tabla | Llave primaria | Índices relevantes | Política de borrado FK |
 | :--- | :--- | :--- | :--- |
-| `identity.users` | `Id` (`uuid`) | `UNIQUE (Email)` | `Cascade` hacia `user_ministry_roles` y `user_passkeys` |
+| `identity.users` | `Id` (`uuid`) | `UNIQUE (Email)`, `UNIQUE (Username)` | `Cascade` hacia `user_ministry_roles`, `user_passkeys` y `password_reset_tokens` |
 | `identity.ministries` | `Id` (`uuid`) | `UNIQUE (Code)` | `Restrict` desde `user_ministry_roles` |
 | `identity.roles` | `Id` (`uuid`) | `UNIQUE (Name)` | `Restrict` desde `user_ministry_roles`; `Cascade` hacia `role_permissions` |
 | `identity.permissions` | `Id` (`uuid`) | `UNIQUE (Code)` | `Cascade` desde `role_permissions` |
 | `identity.role_permissions` | `(RoleId, PermissionId)` | PK compuesta | `Cascade` desde `roles` y `permissions` |
 | `identity.user_ministry_roles` | `Id` (`uuid`) | `UNIQUE (UserId, RoleId, MinistryId)` | `Cascade` desde `users`; `Restrict` desde `roles` y `ministries` |
 | `identity.user_passkeys` | `Id` (`uuid`) | `UNIQUE (CredentialId)`, `(UserId)`, `(UserHandle)` | `Cascade` desde `users` |
+| `identity.password_reset_tokens` | `Id` (`uuid`) | `UNIQUE (TokenHash)`, `(UserId)`, `(ExpiresAtUtc)` | `Cascade` desde `users` |
 
 ### 2.2 Schema `communications`
 
@@ -311,6 +324,9 @@ Ubicadas en [backend/src/ChurchPlatform.Infrastructure/Persistence/Migrations](.
 | 5 | `20261217211529_AddBroadcastingPrayers` | Tabla `broadcast_prayer_requests`. |
 | 6 | `20261218171611_AddSermonsModule` | Schema `sermons` con `sermon_series` y `sermons`. |
 | 7 | `20261224173804_AddSchedulesModule` | Schema `schedules` con tabla `service_schedules` e índices de consulta pública y administrativa. |
+| 8 | `20261224174905_AddPasswordResetTokens` | Tabla `identity.password_reset_tokens` e índices (`TokenHash` único, `UserId`, `ExpiresAtUtc`) para restablecimiento de contraseña. |
+| 9 | `20261224175243_AddUserUsername` | Columna `Username` (`varchar(100)`) e índice único `IX_users_Username` en `identity.users` con backfill SQL desde `Email`. |
+| 10 | `20261226042951_RemoveEphemeralMediaAndAddPerformanceIndexes` | Eliminación de `communications.media_jobs` y `communications.media_assets`; índices GIN en `sermons.TagsJson` y compuestos en `live_broadcasts (Status, EndedAtUtc)`, `broadcast_metric_snapshots (BroadcastId, CapturedAtUtc)` y `broadcast_engagement_events (BroadcastId, OccurredAtUtc)`. |
 
 ### Comandos de Generación y Aplicación
 

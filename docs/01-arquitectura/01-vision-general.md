@@ -32,6 +32,7 @@ flowchart LR
         CommsUI["Communications (/communications)"]
         BroadcastUI["Broadcasting (/broadcasting)"]
         SermonsAdminUI["Sermons Admin (/sermons)"]
+        SchedulesAdminUI["Schedules Admin (/schedules)"]
     end
 
     subgraph Backend ["Backend (.NET 10 - Clean Architecture)"]
@@ -49,11 +50,13 @@ flowchart LR
     Landing -->|"REST Público"| Api
     LiveUI -->|"REST Público + Telemetría"| Api
     SermonsUI -->|"REST Público"| Api
+    VisitUI -->|"REST Público"| Api
     AuthUI -->|"JWT / WebAuthn"| Api
     SecurityUI -->|"JWT / WebAuthn"| Api
     CommsUI -->|"REST + JWT"| Api
     BroadcastUI -->|"REST + JWT"| Api
     SermonsAdminUI -->|"REST + JWT + Upload WebP"| Api
+    SchedulesAdminUI -->|"REST + JWT"| Api
 
     Api --> App
     Api -.->|"Composición DI"| Infra

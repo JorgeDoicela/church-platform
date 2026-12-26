@@ -5,7 +5,7 @@
 El proyecto opera de forma nativa tanto en desarrollo local como en producción:
 
 - **PostgreSQL 17:** servicio nativo local (puerto configurable en `ConnectionStrings:DefaultConnection`, por ejemplo `5432` o `5433`) con schemas `identity`, `communications`, `broadcasting`, `sermons` y `schedules`.
-- **Almacenamiento público de imágenes WebP:** las portadas cargadas desde el panel administrativo se convierten con FFmpeg (`<= 10 MiB`, lectura por streaming acotada) y se almacenan de forma persistente en `PublicMedia:RootPath` (en local apunta a `frontend/public/images/uploads`; en producción a `/var/lib/church_platform/uploads`).
+- **Almacenamiento público de imágenes WebP:** las portadas cargadas desde el panel administrativo se convierten con FFmpeg (`<= 10 MiB`, lectura por streaming acotada y directorio temporal `PublicMedia:RootPath/.tmp` en el mismo filesystem para movimiento atómico) y se almacenan de forma persistente en `PublicMedia:RootPath` (en local apunta a `frontend/public/images/uploads`; en producción a `/var/lib/church_platform/uploads`).
 - **Frontend (Angular 21):** no almacena secretos; usa [environment.ts](../../frontend/src/environments/environment.ts) en desarrollo (`http://localhost:5000/api`) y [environment.prod.ts](../../frontend/src/environments/environment.prod.ts) en producción (`/api`).
 
 ## 2. Arquitectura de Configuración y Secretos (.NET 10 Nativo)
@@ -65,8 +65,8 @@ Toda la configuración del backend sigue el estándar nativo JSON de ASP.NET Cor
    dotnet ef database update --project backend/src/ChurchPlatform.Infrastructure --startup-project backend/src/ChurchPlatform.Api
    ```
 3. Ejecutar suites de pruebas automatizadas:
-   - **Backend (xUnit):** `dotnet test backend/ChurchPlatform.sln` (cubre `UserPasskeyTests`, `CommunicationsDomainTests`, `BroadcastingDomainTests` y `SermonsDomainTests`).
-   - **Frontend (Vitest):** `npm --prefix frontend test` (cubre `passkey-enrollment-prompt.component.spec.ts`, `top-navbar.component.spec.ts`, `live-helpers.util.spec.ts`, `sermon-format.util.spec.ts` y `visit-schedule.util.spec.ts`).
+   - **Backend (xUnit):** `dotnet test backend/ChurchPlatform.sln` (6 suites: `UserPasskeyTests`, `PasswordResetDomainTests`, `CommunicationsDomainTests`, `BroadcastingDomainTests`, `SermonsDomainTests` y `SchedulesDomainTests`).
+   - **Frontend (Vitest):** `npm --prefix frontend test` (10 suites: `passkey-enrollment-prompt.component.spec.ts`, `top-navbar.component.spec.ts`, `login.page.spec.ts`, `forgot-password.page.spec.ts`, `reset-password.page.spec.ts`, `live-helpers.util.spec.ts`, `sermon-format.util.spec.ts`, `visit-schedule.util.spec.ts`, `visit-map-3d.landmarks.spec.ts` y `public-schedule.utils.spec.ts`).
 4. Iniciar Backend: `dotnet run --project backend/src/ChurchPlatform.Api` y verificar `GET http://localhost:5000/health` (debe responder `200 Healthy`).
 5. Iniciar Frontend: `npm --prefix frontend start` y abrir `http://localhost:4200`.
 
@@ -93,28 +93,25 @@ node scripts/convert-to-webp.mjs --dir frontend/public/images --quality 82 --dry
 
 ## 5. CI/CD y Despliegue en Producción (AWS Lightsail)
 
-- **Integración Continua ([ci.yml](../../.github/workflows/ci.yml)):** En cada `push` o `pull_request` a `main`, compila `backend/ChurchPlatform.sln` en `Release`, ejecuta las pruebas unitarias de dominio (`ChurchPlatform.Domain.UnitTests`) y compila el bundle de producción de Angular (`npm run build`).
+- **Integración Continua ([ci.yml](../../.github/workflows/ci.yml)):** En cada `push` o `pull_request` a `main`, compila `backend/ChurchPlatform.sln` en `Release`, ejecuta las pruebas unitarias de dominio (`ChurchPlatform.Domain.UnitTests`), compila el bundle de producción de Angular (`npm run build`) y ejecuta las pruebas unitarias de frontend (`npx ng test --watch=false`).
 - **Despliegue ([deploy-lightsail.yml](../../.github/workflows/deploy-lightsail.yml)):** Se ejecuta en `push` a `main` o manualmente (`workflow_dispatch`) con control de concurrencia (`deploy-lightsail-production`). Requiere los secretos de GitHub Actions `LIGHTSAIL_HOST`, `LIGHTSAIL_USER` y `LIGHTSAIL_SSH_KEY`:
   - Publica `ChurchPlatform.Api` (`linux-x64`, `--no-self-contained`) y compila el frontend en configuración `production`.
   - Sincroniza artefactos vía `rsync` con verificación de host SSH (`StrictHostKeyChecking=yes`).
-  - Copia imágenes semilla de `/images/uploads/` hacia `/var/lib/church_platform/uploads/` con `--ignore-existing` (sin `--delete`) para preservar las subidas existentes de producción.
+  - Copia imágenes semilla de `/images/uploads/` hacia `/var/lib/church_platform/uploads/` con `--ignore-existing` (sin `--delete`) para preservar las subidas existentes de producción, y aplica `chown -R churchapp:www-data`, `chmod -R g+rX` y `chmod g+s` para heredar permisos de lectura para Nginx.
   - Reinicia `church_platform_api`, valida `nginx -t`, recarga `nginx` y verifica `GET /health`, `/api/public/sermons/featured?recentCount=3` y `/api/public/broadcasts/active`.
-- **Servicio systemd ([church_platform_api.service](../../deploy/lightsail/church_platform_api.service)):** Ejecuta `/opt/church_platform/backend/ChurchPlatform.Api.dll` bajo el usuario `churchapp` con `ASPNETCORE_ENVIRONMENT=Production`, `ASPNETCORE_URLS=http://127.0.0.1:5000`, dependencia sobre `postgresql.service`, cuotas de recursos (`CPUQuota=75%`, `MemoryHigh=512M`, `MemoryMax=768M`, `TimeoutStopSec=60`, `LimitNOFILE=65536`), hardening (`NoNewPrivileges=true`, `PrivateTmp=true`, `ProtectSystem=strict`, `ProtectHome=true`, `ProtectKernelTunables=true`, `ProtectControlGroups=true`, `RestrictSUIDSGID=true`, `LockPersonality=true`), lectura de configuración desde `/etc/church_platform/appsettings.Production.json` y escritura restringida a `/var/lib/church_platform/uploads`.
+- **Servicio systemd ([church_platform_api.service](../../deploy/lightsail/church_platform_api.service)):** Ejecuta `/opt/church_platform/backend/ChurchPlatform.Api.dll` bajo el usuario `churchapp` (`SupplementaryGroups=www-data`, `UMask=0027`) con `ASPNETCORE_ENVIRONMENT=Production`, `ASPNETCORE_URLS=http://127.0.0.1:5000`, dependencia sobre `postgresql.service`, cuotas de recursos (`CPUQuota=75%`, `MemoryHigh=450M`, `MemoryMax=640M`, `TimeoutStopSec=60`, `LimitNOFILE=65536`), hardening (`NoNewPrivileges=true`, `PrivateTmp=true`, `ProtectSystem=strict`, `ProtectHome=true`, `ProtectKernelTunables=true`, `ProtectControlGroups=true`, `RestrictSUIDSGID=true`, `LockPersonality=true`), lectura de configuración desde `/etc/church_platform/appsettings.Production.json` y escritura restringida a `/var/lib/church_platform/uploads`.
 - **Reverse Proxy Nginx ([nginx-church_platform.conf](../../deploy/lightsail/nginx-church_platform.conf)):**
   - Redirige HTTP (`80`) a HTTPS (`443`, `http2 on`, TLS 1.2/1.3, `server_tokens off`, `ssl_session_cache shared:SSL:10m`).
-  - Habilita compresión `gzip` (`comp_level 5`) para JSON, JS, CSS, SVG y WOFF2.
-  - Sirve el frontend estático desde `/var/www/church_platform` con caché `no-cache` para `index.html`, caché `public, immutable` de 1 año para bundles y assets con hash, fallback SPA (`/index.html`) y MIME `text/javascript` para `.mjs`.
+  - Habilita compresión `gzip` (`comp_level 5`) para JSON, JS (`text/javascript` y `application/javascript`), CSS y SVG.
+  - Sirve el frontend estático desde `/var/www/church_platform` con caché `no-cache` para `index.html`, caché `public, immutable` de 1 año para bundles y assets con hash, caché `public` de 7 días para `location ^~ /assets/maplibre/` (con MIME `text/javascript` para `maplibre-gl-worker.mjs` y estilos `maplibre-gl.css`), y fallback SPA (`/index.html`).
   - Sirve `/images/uploads/` directamente desde `/var/lib/church_platform/uploads/` mediante `location ^~ /images/uploads/` con caché inmutable de 30 días preservando las cabeceras de seguridad.
-  - Limita el cuerpo de peticiones a `15m` (`client_max_body_size 15m`) y reenvía `/api/` y `/health` a `http://127.0.0.1:5000` (timeouts de `60s`).
-  - Aplica cabeceras de seguridad: `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` y `Content-Security-Policy` con allowlist explícita de hosts de imágenes e iframes (Google Maps, YouTube, Facebook, TikTok y Vimeo).
-
-> [!WARNING]
-> La directiva `Content-Security-Policy` actual de [nginx-church_platform.conf](../../deploy/lightsail/nginx-church_platform.conf) define `connect-src 'self'` sin `worker-src blob:` ni hosts externos de tiles vectoriales/3D. En producción, para que `VisitMap3dComponent` (`maplibre-gl` + OpenFreeMap + Overture Maps vía `pmtiles`) cargue sus recursos sin bloqueos, se requiere ampliar `connect-src`, `worker-src` y `img-src` con dichos orígenes o mantener Google Maps como respaldo.
+  - Limita el cuerpo de peticiones a `15m` (`client_max_body_size 15m`) y reenvía `location ^~ /api/` y `location = /health` a `http://127.0.0.1:5000` (timeouts de `60s`).
+  - Aplica cabeceras de seguridad en todos los bloques: `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` y `Content-Security-Policy` con allowlist explícita (`worker-src 'self' blob:`, `connect-src` para OpenFreeMap y Overture Maps, e imágenes/iframes para Google Maps, YouTube, Facebook, TikTok y Vimeo).
 
 ### 5.1 Configuración Inicial / Migración en el Servidor Linux
 
 1. Crear `/etc/church_platform/appsettings.Production.json` basado en [appsettings.Production.example.json](../../deploy/lightsail/appsettings.Production.example.json) (con `Database:AutoMigrateOnStartup: true` y `PublicMedia:RootPath: /var/lib/church_platform/uploads`) con permisos restringidos (`chown root:churchapp` y `chmod 640`).
-2. Crear `/var/lib/church_platform/uploads` con dueño `churchapp:www-data` y permisos `750` (o `g+rX`) para que la API escriba y Nginx sirva los archivos WebP.
+2. Crear `/var/lib/church_platform/uploads` con dueño `churchapp:www-data`, permisos `750` (`g+rX`) y bit setgid (`chmod g+s`) para que la API escriba y Nginx sirva los archivos WebP.
 3. Asegurar que `/etc/systemd/system/church_platform_api.service` coincida con [church_platform_api.service](../../deploy/lightsail/church_platform_api.service) (incluyendo `/var/lib/church_platform/uploads` en `ReadWritePaths`).
 4. Recargar `systemd`, validar Nginx y reiniciar servicios: `sudo systemctl daemon-reload && sudo systemctl restart church_platform_api && sudo nginx -t && sudo systemctl reload nginx`.
 5. Verificar salud y endpoints públicos: `curl -fsS http://127.0.0.1:5000/health`, `/api/public/sermons/featured?recentCount=3` y `/api/public/broadcasts/active`.
