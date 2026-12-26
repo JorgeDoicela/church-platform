@@ -61,7 +61,7 @@ church_platform/
 ├── .github/                  # Workflows de CI y despliegue (ci.yml, deploy-lightsail.yml)
 ├── .gitignore                # Exclusiones de control de versiones
 ├── deploy/                   # Manifiestos de producción (systemd, Nginx y plantilla appsettings.Production.example.json)
-├── scripts/                  # Utilidades operativas (conversión recursiva de imágenes a WebP con FFmpeg)
+├── scripts/                  # Utilidades operativas (conversión recursiva de imágenes a WebP con cwebp)
 ├── README.md                 # Guía operativa de entrada del repositorio
 ├── backend/                  # Solución .NET 10 (Clean Architecture en 4 capas)
 │   ├── ChurchPlatform.sln

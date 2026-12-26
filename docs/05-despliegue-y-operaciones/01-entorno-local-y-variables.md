@@ -74,7 +74,7 @@ Toda la configuración del backend sigue el estándar nativo JSON de ASP.NET Cor
 
 ### 4.1 Conversión Recursiva de Imágenes a WebP ([scripts/convert-to-webp.mjs](../../scripts/convert-to-webp.mjs))
 
-Script Node.js sin dependencias npm externas que invoca FFmpeg (`libwebp`, `compression_level 6`) para optimizar imágenes estáticas (`.png`, `.jpg`, `.jpeg`, `.bmp`, `.tif`, `.tiff`) a `.webp`:
+Script Node.js sin dependencias npm externas que invoca `cwebp` (`libwebp`, `-m 6 -mt`) para optimizar imágenes estáticas (`.png`, `.jpg`, `.jpeg`, `.tif`, `.tiff`) a `.webp`:
 
 ```bash
 npm --prefix frontend run images:webp

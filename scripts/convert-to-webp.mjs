@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 
 /**
- * Convierte recursivamente imagenes raster (.png, .jpg, .jpeg, .bmp, .tif, .tiff)
- * a formato WebP utilizando FFmpeg (libwebp) sin dependencias npm externas.
+ * Convierte recursivamente imagenes raster (.png, .jpg, .jpeg, .tif, .tiff)
+ * a formato WebP utilizando cwebp (libwebp) sin dependencias npm externas.
  *
  * Uso:
  *   node scripts/convert-to-webp.mjs [opciones]
@@ -23,7 +23,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
-const SUPPORTED_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.bmp', '.tif', '.tiff']);
+const SUPPORTED_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.tif', '.tiff']);
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_DIR = path.join(REPO_ROOT, 'frontend', 'public', 'images');
 const DEFAULT_QUALITY = 82;
@@ -97,11 +97,11 @@ function parseArgs(argv) {
   return options;
 }
 
-function assertFfmpegAvailable() {
-  const check = spawnSync('ffmpeg', ['-version'], { encoding: 'utf8' });
+function assertCwebpAvailable() {
+  const check = spawnSync('cwebp', ['-version'], { encoding: 'utf8' });
   if (check.error || check.status !== 0) {
     throw new Error(
-      'FFmpeg no esta disponible en el PATH. Instalalo y asegurate de poder ejecutar "ffmpeg -version".'
+      'cwebp no esta disponible en el PATH. Instala el paquete webp y asegurate de poder ejecutar "cwebp -version".'
     );
   }
 }
@@ -141,33 +141,23 @@ async function isUpToDate(sourcePath, targetPath) {
 }
 
 function convertFile(sourcePath, targetPath, options) {
-  const ffmpegArgs = [
-    '-y',
-    '-loglevel',
-    'error',
-    '-i',
-    sourcePath,
-    '-c:v',
-    'libwebp',
-    '-compression_level',
-    '6',
-  ];
+  const cwebpArgs = ['-m', '6', '-mt', '-quiet'];
 
   if (options.lossless) {
-    ffmpegArgs.push('-lossless', '1');
+    cwebpArgs.push('-lossless');
   } else {
-    ffmpegArgs.push('-quality', String(options.quality));
+    cwebpArgs.push('-q', String(options.quality));
   }
 
-  ffmpegArgs.push(targetPath);
+  cwebpArgs.push(sourcePath, '-o', targetPath);
 
-  const result = spawnSync('ffmpeg', ffmpegArgs, { encoding: 'utf8' });
+  const result = spawnSync('cwebp', cwebpArgs, { encoding: 'utf8' });
   if (result.error) {
     throw result.error;
   }
   if (result.status !== 0) {
     const stderr = (result.stderr || '').trim();
-    throw new Error(stderr || `ffmpeg finalizo con codigo ${result.status}`);
+    throw new Error(stderr || `cwebp finalizo con codigo ${result.status}`);
   }
 }
 
@@ -178,7 +168,7 @@ async function main() {
     return;
   }
 
-  assertFfmpegAvailable();
+  assertCwebpAvailable();
 
   let dirStat;
   try {
